@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+<title>PoE Crafting Overlay</title>
+<style>
+  :root { --bg: #100e0b; --panel: #17140f; --line: #3d3528; --ink: #ece4d2; --muted: #a89f8c; --accent: #d1a650; --accent-ink: #1a1306; --warn: #e0a050; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 24px 20px; display: grid; gap: 14px; }
+  h1 { margin: 0; font: 600 26px/1.1 Georgia, serif; color: #ecd27e; }
+  p { margin: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  ol { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+  form { display: flex; gap: 8px; flex-wrap: wrap; }
+  input { flex: 1 1 320px; min-height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+  button { min-height: 40px; padding: 0 18px; border-radius: 8px; border: 0; background: var(--accent); color: var(--accent-ink); font: 700 15px/1 inherit; cursor: pointer; }
+  #say { color: var(--warn); min-height: 1.5em; }
+  kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; font: 13px/1.6 ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PoE Crafting Overlay</h1>
+  <p>Your plan's step cards, over the game. They move on by themselves when you check your item.</p>
+  <ol>
+    <li>Set the game to <b>Windowed Fullscreen</b> (Options, Graphics), so this window can sit on top.</li>
+    <li>On poecraftingsolver.com, open a plan and press <b>Open this plan in the overlay</b>, or copy its share link: this window picks it up.</li>
+    <li>Use the orb, hover your item, press <kbd>Alt</kbd>+<kbd>S</kbd>. The card moves to where your item is.</li>
+  </ol>
+  <form id="open">
+    <input id="link" type="text" placeholder="Or paste a plan's share link here" aria-label="Plan link" autocomplete="off">
+    <button type="submit">Open plan</button>
+  </form>
+  <p id="say" role="status"></p>
+  <p class="muted"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> hides and shows this window, <kbd>Esc</kbd> goes back to the game, and the tray icon has Settings to change the keys. It reads only the item text the game copies. The one key it presses is the game's copy key (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>), once each time you press <kbd>Alt</kbd>+<kbd>S</kbd> over the game: no memory reading, no clicks in the game.</p>
+</main>
+<script src="start.cjs"></script>
+</body>
+</html>

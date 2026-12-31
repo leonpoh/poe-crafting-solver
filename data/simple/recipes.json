@@ -1,0 +1,2148 @@
+{
+  "about": "The recipe library on the simple page (src/simple/recipes.ts, RecipeLibrary.tsx), and the crafts 'Try an example' and 'Popular crafts' offer (those marked with an `example` grade). Each recipe is a white base by its in-game name, an item level, the wanted mods by id, and runes. A grade asks every wanted mod at its floor tier or better, capped where the mod has fewer tiers or the item level gates the better ones. A grade's `share` is a plan saved on the server (GET /api/share/<id>), with the cost, bound, price date and divine rate it was worked out at: fill them with `node tools/recipes/presolve.mjs` (every grade with no plan, worked out in a real browser; tools/recipes/publish.mjs carries plans worked out on a local copy to the live site) or `node tools/recipes/fill.mjs <recipe> <grade> <share link>`, never by hand. A card offers only its grades with a cost (libraryBrowse.ts `pickEntry`). The solve server re-prices a grade with a saved plan at today's prices (GET /api/recipes, server/recipePrices.mjs); these fields are what a card shows when it can't. recipes.test.ts checks every recipe against the game data. Every recipe is the project's own pick.",
+  "grades": [
+    {
+      "id": "t1",
+      "label": "All tier 1",
+      "floor": 1
+    },
+    {
+      "id": "t12",
+      "label": "Tier 1 to 2",
+      "floor": 2
+    },
+    {
+      "id": "t14",
+      "label": "Tier 1 to 4",
+      "floor": 4
+    }
+  ],
+  "slots": [
+    "Weapon",
+    "Armour",
+    "Jewellery",
+    "Jewel"
+  ],
+  "recipes": [
+    {
+      "id": "caster-wand",
+      "title": "Caster wand",
+      "base": "Acrid Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/IncreasedCastSpeed"
+      ],
+      "example": "t14",
+      "grades": {}
+    },
+    {
+      "id": "speed-boots",
+      "title": "Speed boots",
+      "base": "Bladed Shoes",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_dex_int/MovementVelocity",
+        "Boots_dex_int/IncreasedLife",
+        "Boots_dex_int/FireResistance"
+      ],
+      "example": "t14",
+      "grades": {}
+    },
+    {
+      "id": "resistance-ring",
+      "title": "Resistance ring",
+      "base": "Sapphire Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/FireResistance",
+        "Rings/ColdResistance",
+        "Rings/LightningResistance"
+      ],
+      "example": "t14",
+      "grades": {}
+    },
+    {
+      "id": "life-amulet",
+      "title": "Life amulet",
+      "base": "Lapis Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/FireResistance"
+      ],
+      "example": "t14",
+      "grades": {}
+    },
+    {
+      "id": "elemental-quarterstaff",
+      "title": "Elemental crit quarterstaff",
+      "base": "Striking Quarterstaff",
+      "level": 81,
+      "slot": "Weapon",
+      "mods": [
+        "Quarterstaves/LocalFireDamage",
+        "Quarterstaves/LocalColdDamage",
+        "Quarterstaves/LocalLightningDamage",
+        "Quarterstaves/LocalCriticalStrikeChance",
+        "Quarterstaves/LocalCriticalStrikeMultiplier",
+        "Quarterstaves/GlobalIncreaseMeleeSkillGemLevelWeapon",
+        "Quarterstaves/LocalIncreasedAttackSpeed"
+      ],
+      "runes": [
+        "serles-triumph"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-bow",
+      "title": "Physical bow",
+      "base": "Warmonger Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/LocalPhysicalDamagePercent",
+        "Bows/LocalPhysicalDamage",
+        "Bows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Bows/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spell-staff",
+      "title": "Spell levels staff",
+      "base": "Dark Staff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Staves/StaffMoreSpellDamage",
+        "Staves/GlobalIncreaseSpellSkillGemLevelWeapon",
+        "Staves/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "attack-gloves",
+      "title": "Attack gloves",
+      "base": "Spiked Bracers",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_dex/PhysicalDamage",
+        "Gloves_dex/IncreasedLife",
+        "Gloves_dex/IncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-helmet",
+      "title": "Energy shield helmet",
+      "base": "Sorcerous Tiara",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_int/LocalEnergyShieldPercent",
+        "Helmets_int/LocalEnergyShield",
+        "Helmets_int/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "life-robe",
+      "title": "Life and resistances robe",
+      "base": "Vile Robe",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_int/IncreasedLife",
+        "Body_Armours_int/FireResistance",
+        "Body_Armours_int/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "resistance-belt",
+      "title": "Life and chaos resistance belt",
+      "base": "Plate Belt",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Belts/IncreasedLife",
+        "Belts/ChaosResistance",
+        "Belts/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "fire-ruby",
+      "title": "Fire damage ruby",
+      "base": "Ruby",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelFireDamage",
+        "Jewels/JewelAttackDamage",
+        "Jewels/JewelLifeRegeneration"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-spell-wand",
+      "title": "Crit spell wand",
+      "base": "Acrid Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/SpellCriticalStrikeChance",
+        "Wands/SpellCriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spell-level-wand",
+      "title": "Spell level wand",
+      "base": "Attuned Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/GlobalIncreaseSpellSkillGemLevelWeapon",
+        "Wands/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "fire-wand",
+      "title": "Fire wand",
+      "base": "Volatile Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/GlobalIncreaseFireSpellSkillGemLevelWeapon",
+        "Wands/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "cold-wand",
+      "title": "Cold wand",
+      "base": "Frigid Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/GlobalIncreaseColdSpellSkillGemLevelWeapon",
+        "Wands/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "lightning-wand",
+      "title": "Lightning wand",
+      "base": "Galvanic Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+        "Wands/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "chaos-wand",
+      "title": "Chaos wand",
+      "base": "Withered Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+        "Wands/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-spell-wand",
+      "title": "Physical spell wand",
+      "base": "Bone Wand",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Wands/WandMoreSpellDamage",
+        "Wands/GlobalIncreasePhysicalSpellSkillGemLevelWeapon"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "fire-staff",
+      "title": "Fire staff",
+      "base": "Pyrophyte Staff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Staves/StaffMoreSpellDamage",
+        "Staves/DamageGainedAsFire",
+        "Staves/GlobalIncreaseFireSpellSkillGemLevelWeapon"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "cold-staff",
+      "title": "Cold staff",
+      "base": "Icicle Staff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Staves/StaffMoreSpellDamage",
+        "Staves/GlobalIncreaseColdSpellSkillGemLevelWeapon",
+        "Staves/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "lightning-staff",
+      "title": "Lightning staff",
+      "base": "Voltaic Staff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Staves/StaffMoreSpellDamage",
+        "Staves/GlobalIncreaseLightningSpellSkillGemLevelWeapon",
+        "Staves/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "chaos-staff",
+      "title": "Chaos staff",
+      "base": "Rending Staff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Staves/StaffMoreSpellDamage",
+        "Staves/GlobalIncreaseChaosSpellSkillGemLevelWeapon",
+        "Staves/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-staff",
+      "title": "Crit spell staff",
+      "base": "Dark Staff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Staves/StaffMoreSpellDamage",
+        "Staves/SpellCriticalStrikeChance",
+        "Staves/SpellCriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-quarterstaff",
+      "title": "Physical quarterstaff",
+      "base": "Striking Quarterstaff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Quarterstaves/LocalPhysicalDamagePercent",
+        "Quarterstaves/LocalPhysicalDamage",
+        "Quarterstaves/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-quarterstaff",
+      "title": "Crit quarterstaff",
+      "base": "Sinister Quarterstaff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Quarterstaves/LocalPhysicalDamage",
+        "Quarterstaves/LocalCriticalStrikeChance",
+        "Quarterstaves/LocalCriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "melee-level-quarterstaff",
+      "title": "Melee level quarterstaff",
+      "base": "Aegis Quarterstaff",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Quarterstaves/LocalPhysicalDamagePercent",
+        "Quarterstaves/GlobalIncreaseMeleeSkillGemLevelWeapon",
+        "Quarterstaves/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "lightning-bow",
+      "title": "Lightning bow",
+      "base": "Gemini Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/LocalLightningDamage",
+        "Bows/IncreasedWeaponElementalDamagePercent",
+        "Bows/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {
+        "t1": {
+          "share": "yJnFzb7XR34BjlhU3pGVgo",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb3dzIiwibiI6IkdlbWluaSBCb3ciLCJsdiI6ODIsInQiOltbIkJvd3MvTG9jYWxMaWdodG5pbmdEYW1hZ2UiLDFdLFsiQm93cy9JbmNyZWFzZWRXZWFwb25FbGVtZW50YWxEYW1hZ2VQZXJjZW50IiwxXSxbIkJvd3MvTG9jYWxJbmNyZWFzZWRBdHRhY2tTcGVlZCIsMV1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 46559.80445354868,
+          "bound": "exact",
+          "pricesOf": "2026-12-30",
+          "divine": 352.6
+        },
+        "t12": {
+          "share": "wO4CxTuYw627g_koEHibK9",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb3dzIiwibiI6IkdlbWluaSBCb3ciLCJsdiI6ODIsInQiOltbIkJvd3MvTG9jYWxMaWdodG5pbmdEYW1hZ2UiLDJdLFsiQm93cy9JbmNyZWFzZWRXZWFwb25FbGVtZW50YWxEYW1hZ2VQZXJjZW50IiwyXSxbIkJvd3MvTG9jYWxJbmNyZWFzZWRBdHRhY2tTcGVlZCIsMl1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 17993.343754794147,
+          "bound": "exact",
+          "pricesOf": "2026-12-30",
+          "divine": 352.6
+        },
+        "t14": {
+          "share": "D3Ccoo1PZ0qc25vfDDy4ui",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb3dzIiwibiI6IkdlbWluaSBCb3ciLCJsdiI6ODIsInQiOltbIkJvd3MvTG9jYWxMaWdodG5pbmdEYW1hZ2UiLDRdLFsiQm93cy9JbmNyZWFzZWRXZWFwb25FbGVtZW50YWxEYW1hZ2VQZXJjZW50Iiw0XSxbIkJvd3MvTG9jYWxJbmNyZWFzZWRBdHRhY2tTcGVlZCIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 3725.551105537821,
+          "bound": "exact",
+          "pricesOf": "2026-12-30",
+          "divine": 352.6
+        }
+      }
+    },
+    {
+      "id": "arrow-bow",
+      "title": "Extra arrow bow",
+      "base": "Warmonger Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Bows/AdditionalArrowChanceCanExceed100%",
+        "Bows/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-bow",
+      "title": "Crit bow",
+      "base": "Warmonger Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/LocalPhysicalDamage",
+        "Bows/LocalCriticalStrikeChance",
+        "Bows/LocalCriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-crossbow",
+      "title": "Physical crossbow",
+      "base": "Siege Crossbow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Crossbows/LocalPhysicalDamagePercent",
+        "Crossbows/LocalPhysicalDamage",
+        "Crossbows/AdditionalAmmo"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "elemental-crossbow",
+      "title": "Elemental crossbow",
+      "base": "Siege Crossbow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Crossbows/LocalFireDamage",
+        "Crossbows/LocalColdDamage",
+        "Crossbows/GlobalIncreaseProjectileSkillGemLevelWeapon"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-spear",
+      "title": "Physical spear",
+      "base": "Flying Spear",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Spears/LocalPhysicalDamagePercent",
+        "Spears/LocalPhysicalDamage",
+        "Spears/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "lightning-spear",
+      "title": "Lightning spear",
+      "base": "Flying Spear",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Spears/LocalLightningDamage",
+        "Spears/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Spears/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {
+        "t1": {
+          "share": "1FCZ2_nbJsekVU68Khn_0E",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJTcGVhcnMiLCJuIjoiRmx5aW5nIFNwZWFyIiwibHYiOjgyLCJ0IjpbWyJTcGVhcnMvTG9jYWxMaWdodG5pbmdEYW1hZ2UiLDFdLFsiU3BlYXJzL0dsb2JhbEluY3JlYXNlUHJvamVjdGlsZVNraWxsR2VtTGV2ZWxXZWFwb24iLDFdLFsiU3BlYXJzL0xvY2FsSW5jcmVhc2VkQXR0YWNrU3BlZWQiLDFdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 289021.2792369771,
+          "bound": "exact",
+          "pricesOf": "2026-12-30",
+          "divine": 352.6
+        },
+        "t12": {
+          "share": "bi677YSa60cZlyeJZfmCZT",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJTcGVhcnMiLCJuIjoiRmx5aW5nIFNwZWFyIiwibHYiOjgyLCJ0IjpbWyJTcGVhcnMvTG9jYWxMaWdodG5pbmdEYW1hZ2UiLDJdLFsiU3BlYXJzL0dsb2JhbEluY3JlYXNlUHJvamVjdGlsZVNraWxsR2VtTGV2ZWxXZWFwb24iLDJdLFsiU3BlYXJzL0xvY2FsSW5jcmVhc2VkQXR0YWNrU3BlZWQiLDJdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 67278.96877718891,
+          "bound": "exact",
+          "pricesOf": "2026-12-30",
+          "divine": 352.6
+        },
+        "t14": {
+          "share": "8RQHvJMubkJfyegK5XPPML",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJTcGVhcnMiLCJuIjoiRmx5aW5nIFNwZWFyIiwibHYiOjgyLCJ0IjpbWyJTcGVhcnMvTG9jYWxMaWdodG5pbmdEYW1hZ2UiLDRdLFsiU3BlYXJzL0dsb2JhbEluY3JlYXNlUHJvamVjdGlsZVNraWxsR2VtTGV2ZWxXZWFwb24iLDRdLFsiU3BlYXJzL0xvY2FsSW5jcmVhc2VkQXR0YWNrU3BlZWQiLDRdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 14178.589247066762,
+          "bound": "exact",
+          "pricesOf": "2026-12-30",
+          "divine": 352.6
+        }
+      }
+    },
+    {
+      "id": "physical-mace",
+      "title": "Physical one-hand mace",
+      "base": "Marauding Mace",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "OneHand_Maces/LocalPhysicalDamagePercent",
+        "OneHand_Maces/LocalPhysicalDamage",
+        "OneHand_Maces/GlobalIncreaseMeleeSkillGemLevel"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-maul",
+      "title": "Physical two-hand mace",
+      "base": "Ruination Maul",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "TwoHand_Maces/LocalPhysicalDamagePercent",
+        "TwoHand_Maces/LocalPhysicalDamage",
+        "TwoHand_Maces/GlobalIncreaseMeleeSkillGemLevelWeapon"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-maul",
+      "title": "Crit two-hand mace",
+      "base": "Ruination Maul",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "TwoHand_Maces/LocalPhysicalDamage",
+        "TwoHand_Maces/LocalCriticalStrikeChance",
+        "TwoHand_Maces/LocalCriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "minion-sceptre",
+      "title": "Minion sceptre",
+      "base": "Omen Sceptre",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Sceptres/AlliesInPresenceAllDamage",
+        "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+        "Sceptres/MinionLife"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spirit-sceptre",
+      "title": "Spirit sceptre",
+      "base": "Shrine Sceptre",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Sceptres/LocalIncreasedSpiritPercent",
+        "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "ally-speed-sceptre",
+      "title": "Ally speed sceptre",
+      "base": "Omen Sceptre",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Sceptres/AlliesInPresenceAllDamage",
+        "Sceptres/AlliesInPresenceIncreasedAttackSpeed",
+        "Sceptres/AlliesInPresenceIncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-focus",
+      "title": "Energy shield focus",
+      "base": "Sacred Focus",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Foci/LocalEnergyShieldPercent",
+        "Foci/LocalEnergyShield",
+        "Foci/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spell-focus",
+      "title": "Spell focus",
+      "base": "Sacred Focus",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Foci/FocusMoreSpellDamage",
+        "Foci/GlobalIncreaseSpellSkillGemLevel",
+        "Foci/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-talisman",
+      "title": "Physical talisman",
+      "base": "Fury Talisman",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Talismans/LocalPhysicalDamagePercent",
+        "Talismans/LocalPhysicalDamage",
+        "Talismans/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "bow-quiver",
+      "title": "Bow damage quiver",
+      "base": "Visceral Quiver",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Quivers/DamageWithBowSkills",
+        "Quivers/IncreasedAttackSpeed",
+        "Quivers/GlobalIncreaseProjectileSkillGemLevel"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-quiver",
+      "title": "Crit quiver",
+      "base": "Visceral Quiver",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Quivers/PhysicalDamage",
+        "Quivers/AttackCriticalStrikeChance",
+        "Quivers/AttackCriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "evasion-boots",
+      "title": "Evasion speed boots",
+      "base": "Dragonscale Boots",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_dex/MovementVelocity",
+        "Boots_dex/IncreasedLife",
+        "Boots_dex/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-boots",
+      "title": "Energy shield boots",
+      "base": "Luxurious Slippers",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_int/MovementVelocity",
+        "Boots_int/LocalEnergyShield",
+        "Boots_int/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "armour-boots",
+      "title": "Armour speed boots",
+      "base": "Ornate Greaves",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_str/MovementVelocity",
+        "Boots_str/IncreasedLife",
+        "Boots_str/FireResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "resistance-boots",
+      "title": "Resistance boots",
+      "base": "Fortress Sabatons",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_str_dex/MovementVelocity",
+        "Boots_str_dex/FireResistance",
+        "Boots_str_dex/ColdResistance",
+        "Boots_str_dex/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "chaos-boots",
+      "title": "Chaos resistance boots",
+      "base": "Bladed Shoes",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_dex_int/MovementVelocity",
+        "Boots_dex_int/IncreasedLife",
+        "Boots_dex_int/ChaosResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "stun-boots",
+      "title": "Stun threshold boots",
+      "base": "Pious Leggings",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_str_int/MovementVelocity",
+        "Boots_str_int/IncreasedLife",
+        "Boots_str_int/StunThreshold"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "evasion-helmet",
+      "title": "Evasion life helmet",
+      "base": "Freebooter Cap",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_dex/IncreasedLife",
+        "Helmets_dex/LocalEvasionRatingIncreasePercent",
+        "Helmets_dex/FireResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "minion-helmet",
+      "title": "Minion helmet",
+      "base": "Kamasan Tiara",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_int/IncreasedLife",
+        "Helmets_int/LocalEnergyShieldPercent",
+        "Helmets_int/GlobalIncreaseMinionSpellSkillGemLevel"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-helmet",
+      "title": "Crit helmet",
+      "base": "Faridun Mask",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_dex_int/IncreasedLife",
+        "Helmets_dex_int/CriticalStrikeChance",
+        "Helmets_dex_int/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "armour-helmet",
+      "title": "Armour life helmet",
+      "base": "Imperial Greathelm",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_str/IncreasedLife",
+        "Helmets_str/LocalPhysicalDamageReductionRatingPercent",
+        "Helmets_str/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "resistance-helmet",
+      "title": "Resistance helmet",
+      "base": "Divine Crown",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_str_int/FireResistance",
+        "Helmets_str_int/ColdResistance",
+        "Helmets_str_int/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "rarity-helmet",
+      "title": "Rarity helmet",
+      "base": "Kamasan Tiara",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_int/ItemFoundRarityIncreasePrefix",
+        "Helmets_int/IncreasedLife",
+        "Helmets_int/ItemFoundRarityIncrease"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "melee-gloves",
+      "title": "Melee gloves",
+      "base": "Destroyer Mitts",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_str/IncreasedLife",
+        "Gloves_str/GlobalIncreaseMeleeSkillGemLevel",
+        "Gloves_str/IncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-gloves",
+      "title": "Energy shield gloves",
+      "base": "Opulent Gloves",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_int/LocalEnergyShieldPercent",
+        "Gloves_int/LocalEnergyShield",
+        "Gloves_int/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-gloves",
+      "title": "Crit gloves",
+      "base": "Furtive Wraps",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_dex_int/PhysicalDamage",
+        "Gloves_dex_int/IncreasedAttackSpeed",
+        "Gloves_dex_int/CriticalStrikeChance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "elemental-gloves",
+      "title": "Elemental damage gloves",
+      "base": "Commander Gauntlets",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_str_dex/FireDamage",
+        "Gloves_str_dex/ColdDamage",
+        "Gloves_str_dex/LightningDamage"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "resistance-gloves",
+      "title": "Life and resistance gloves",
+      "base": "Righteous Cuffs",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_str_int/IncreasedLife",
+        "Gloves_str_int/FireResistance",
+        "Gloves_str_int/ChaosResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "rarity-gloves",
+      "title": "Rarity gloves",
+      "base": "Spiked Bracers",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_dex/IncreasedLife",
+        "Gloves_dex/ItemFoundRarityIncrease",
+        "Gloves_dex/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "armour-plate",
+      "title": "Armour body armour",
+      "base": "Glorious Plate",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_str/IncreasedLife",
+        "Body_Armours_str/LocalPhysicalDamageReductionRatingPercent",
+        "Body_Armours_str/FireResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "evasion-vest",
+      "title": "Evasion body armour",
+      "base": "Exquisite Vest",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_dex/IncreasedLife",
+        "Body_Armours_dex/LocalEvasionRatingIncreasePercent",
+        "Body_Armours_dex/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spirit-garb",
+      "title": "Spirit body armour",
+      "base": "Assassin Garb",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_dex_int/BaseSpirit",
+        "Body_Armours_dex_int/IncreasedLife",
+        "Body_Armours_dex_int/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-robe",
+      "title": "Energy shield robe",
+      "base": "Vile Robe",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_int/LocalEnergyShieldPercent",
+        "Body_Armours_int/LocalEnergyShield",
+        "Body_Armours_int/ChaosResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "hybrid-mail",
+      "title": "Armour and evasion body armour",
+      "base": "Gladiator Armour",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_str_dex/IncreasedLife",
+        "Body_Armours_str_dex/LocalArmourAndEvasion",
+        "Body_Armours_str_dex/FireResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spirit-mantle",
+      "title": "Spirit mantle",
+      "base": "Conjurer Mantle",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_str_int/BaseSpirit",
+        "Body_Armours_str_int/IncreasedLife",
+        "Body_Armours_str_int/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "regen-plate",
+      "title": "Life regeneration body armour",
+      "base": "Glorious Plate",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_str/IncreasedLife",
+        "Body_Armours_str/LifeRegeneration",
+        "Body_Armours_str/StunThreshold"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "max-fire-shield",
+      "title": "Max fire resistance shield",
+      "base": "Blacksteel Tower Shield",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Shields_str/IncreasedLife",
+        "Shields_str/FireResistance",
+        "Shields_str/MaximumFireResist"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "block-shield",
+      "title": "Block shield",
+      "base": "Blacksteel Tower Shield",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Shields_str/IncreasedLife",
+        "Shields_str/LocalIncreasedBlockPercentage",
+        "Shields_str/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "evasion-buckler",
+      "title": "Evasion buckler",
+      "base": "Array Buckler",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Bucklers/IncreasedLife",
+        "Bucklers/LocalEvasionRatingIncreasePercent",
+        "Bucklers/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "max-resistance-buckler",
+      "title": "Max resistance buckler",
+      "base": "Array Buckler",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Bucklers/IncreasedLife",
+        "Bucklers/MaximumElementalResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "chaos-crest-shield",
+      "title": "Max chaos resistance shield",
+      "base": "Blacksteel Crest Shield",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Shields_str_int/IncreasedLife",
+        "Shields_str_int/ChaosResistance",
+        "Shields_str_int/MaximumChaosResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "resistance-targe",
+      "title": "Resistance targe",
+      "base": "Golden Targe",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Shields_str_dex/IncreasedLife",
+        "Shields_str_dex/FireResistance",
+        "Shields_str_dex/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "life-ring",
+      "title": "Life and resistance ring",
+      "base": "Prismatic Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/IncreasedLife",
+        "Rings/FireResistance",
+        "Rings/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "attack-ring",
+      "title": "Attack ring",
+      "base": "Iron Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/PhysicalDamage",
+        "Rings/IncreasedAccuracy",
+        "Rings/IncreasedLife"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "caster-ring",
+      "title": "Caster ring",
+      "base": "Amethyst Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/IncreasedMana",
+        "Rings/IncreasedCastSpeed",
+        "Rings/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "rarity-ring",
+      "title": "Rarity ring",
+      "base": "Gold Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/ItemFoundRarityIncreasePrefix",
+        "Rings/IncreasedLife",
+        "Rings/ItemFoundRarityIncrease"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "chaos-ring",
+      "title": "Chaos damage ring",
+      "base": "Amethyst Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/IncreasedChaosDamage",
+        "Rings/IncreasedLife",
+        "Rings/ChaosResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "fire-ring",
+      "title": "Fire damage ring",
+      "base": "Ruby Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/FireDamage",
+        "Rings/FireDamagePercentage",
+        "Rings/FireResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "cold-ring",
+      "title": "Cold damage ring",
+      "base": "Sapphire Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/ColdDamage",
+        "Rings/ColdDamagePercentage",
+        "Rings/ColdResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "lightning-ring",
+      "title": "Lightning damage ring",
+      "base": "Topaz Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/LightningDamage",
+        "Rings/LightningDamagePercentage",
+        "Rings/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "attribute-ring",
+      "title": "All attributes ring",
+      "base": "Emerald Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/IncreasedLife",
+        "Rings/AllAttributes",
+        "Rings/AllResistances"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spell-amulet",
+      "title": "Spell level amulet",
+      "base": "Lapis Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/SpellDamage",
+        "Amulets/GlobalIncreaseSpellSkillGemLevel",
+        "Amulets/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "melee-amulet",
+      "title": "Melee level amulet",
+      "base": "Amber Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/GlobalIncreaseMeleeSkillGemLevel",
+        "Amulets/CriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "projectile-amulet",
+      "title": "Projectile level amulet",
+      "base": "Jade Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/GlobalIncreaseProjectileSkillGemLevel",
+        "Amulets/CriticalStrikeChance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "minion-amulet",
+      "title": "Minion level amulet",
+      "base": "Solar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/BaseSpirit",
+        "Amulets/IncreasedLife",
+        "Amulets/GlobalIncreaseMinionSpellSkillGemLevel"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spirit-amulet",
+      "title": "Spirit amulet",
+      "base": "Solar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/BaseSpirit",
+        "Amulets/IncreasedLife",
+        "Amulets/AllResistances"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-amulet",
+      "title": "Energy shield amulet",
+      "base": "Azure Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/EnergyShield",
+        "Amulets/GlobalEnergyShieldPercent",
+        "Amulets/IncreasedCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "rarity-amulet",
+      "title": "Rarity amulet",
+      "base": "Gold Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/ItemFoundRarityIncreasePrefix",
+        "Amulets/IncreasedLife",
+        "Amulets/ItemFoundRarityIncrease"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-amulet",
+      "title": "Crit amulet",
+      "base": "Lapis Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/CriticalStrikeChance",
+        "Amulets/CriticalStrikeMultiplier"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "life-belt",
+      "title": "Life and resistance belt",
+      "base": "Heavy Belt",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Belts/IncreasedLife",
+        "Belts/FireResistance",
+        "Belts/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "flask-belt",
+      "title": "Life flask belt",
+      "base": "Utility Belt",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Belts/IncreasedLife",
+        "Belts/BeltFlaskLifeRecoveryRate",
+        "Belts/BeltIncreasedFlaskChargesGained"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "armour-belt",
+      "title": "Armour belt",
+      "base": "Plate Belt",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Belts/IncreasedLife",
+        "Belts/PhysicalDamageReductionRating",
+        "Belts/StunThreshold"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "charm-belt",
+      "title": "Charm belt",
+      "base": "Heavy Belt",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Belts/IncreasedLife",
+        "Belts/BeltIncreasedCharmDuration",
+        "Belts/BeltIncreasedCharmChargesGained"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "attack-emerald",
+      "title": "Attack emerald",
+      "base": "Emerald",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelAttackDamage",
+        "Jewels/JewelAttackSpeed",
+        "Jewels/JewelCriticalDamage"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "bow-emerald",
+      "title": "Bow emerald",
+      "base": "Emerald",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelBowDamage",
+        "Jewels/JewelProjectileDamage",
+        "Jewels/JewelAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spell-sapphire",
+      "title": "Spell sapphire",
+      "base": "Sapphire",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelSpellDamage",
+        "Jewels/JewelCastSpeed",
+        "Jewels/JewelSpellCriticalChance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "minion-sapphire",
+      "title": "Minion sapphire",
+      "base": "Sapphire",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelMinionDamage",
+        "Jewels/JewelMinionAttackandCastSpeed",
+        "Jewels/JewelMinionResistances"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "energy-shield-sapphire",
+      "title": "Energy shield sapphire",
+      "base": "Sapphire",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelEnergyShield",
+        "Jewels/JewelEnergyShieldDelay",
+        "Jewels/JewelCastSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "melee-ruby",
+      "title": "Melee ruby",
+      "base": "Ruby",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelMeleeDamage",
+        "Jewels/JewelPhysicalDamage",
+        "Jewels/JewelStunBuildup"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "crit-diamond",
+      "title": "Crit diamond",
+      "base": "Diamond",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelAttackDamage",
+        "Jewels/JewelAttackSpeed",
+        "Jewels/JewelCriticalDamage"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "quarterstaff-emerald",
+      "title": "Quarterstaff emerald",
+      "base": "Emerald",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelQuarterstaffDamage",
+        "Jewels/JewelAttackSpeed",
+        "Jewels/JewelCriticalDamage"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "cold-sapphire",
+      "title": "Cold sapphire",
+      "base": "Sapphire",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelColdDamage",
+        "Jewels/JewelColdPenetration",
+        "Jewels/JewelFreezeAmount"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "lightning-emerald",
+      "title": "Lightning emerald",
+      "base": "Emerald",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelLightningDamage",
+        "Jewels/JewelLightningPenetration",
+        "Jewels/JewelShockChance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "melee-time-lost-ruby",
+      "title": "Melee Time-Lost ruby",
+      "base": "Time-Lost Ruby",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelRadiusMeleeDamage",
+        "Jewels/JewelRadiusPhysicalDamage",
+        "Jewels/JewelRadiusSmallNodeEffect"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "spell-time-lost-sapphire",
+      "title": "Spell Time-Lost sapphire",
+      "base": "Time-Lost Sapphire",
+      "level": 82,
+      "slot": "Jewel",
+      "mods": [
+        "Jewels/JewelRadiusSpellDamage",
+        "Jewels/JewelRadiusCastSpeed",
+        "Jewels/JewelRadiusSmallNodeEffect"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "es-resistance-robe",
+      "title": "Energy shield resistance robe",
+      "base": "Vile Robe",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Body_Armours_int/LocalIncreasedEnergyShieldAndBase",
+        "Body_Armours_int/LocalEnergyShieldPercent",
+        "Body_Armours_int/LocalEnergyShield",
+        "Body_Armours_int/FireResistance",
+        "Body_Armours_int/ColdResistance",
+        "Body_Armours_int/LightningResistance"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "physical-crit-crossbow",
+      "title": "Crit physical crossbow",
+      "base": "Desolate Crossbow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Crossbows/LocalPhysicalDamagePercent",
+        "Crossbows/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "Crossbows/LocalPhysicalDamage",
+        "Crossbows/LocalCriticalStrikeChance",
+        "Crossbows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Crossbows/LocalIncreasedAttackSpeed"
+      ],
+      "grades": {}
+    },
+    {
+      "id": "best-physical-bow",
+      "title": "Best physical bow",
+      "base": "Warmonger Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/LocalPhysicalDamage",
+        "Bows/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "Bows/LocalPhysicalDamagePercent",
+        "Bows/AdditionalArrowChanceCanExceed100%",
+        "Bows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Bows/LocalIncreasedAttackSpeed"
+      ],
+      "runes": [],
+      "grades": {
+        "t1": {
+          "share": "35ZbmMYyepd-isKIMTl22x",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb3dzIiwibiI6Ildhcm1vbmdlciBCb3ciLCJsdiI6ODIsInQiOltbIkJvd3MvTG9jYWxQaHlzaWNhbERhbWFnZSIsMV0sWyJCb3dzL0xvY2FsSW5jcmVhc2VkUGh5c2ljYWxEYW1hZ2VQZXJjZW50QW5kQWNjdXJhY3lSYXRpbmciLDFdLFsiQm93cy9Mb2NhbFBoeXNpY2FsRGFtYWdlUGVyY2VudCIsMV0sWyJCb3dzL0FkZGl0aW9uYWxBcnJvd0NoYW5jZUNhbkV4Y2VlZDEwMCUiLDFdLFsiQm93cy9HbG9iYWxJbmNyZWFzZVByb2plY3RpbGVTa2lsbEdlbUxldmVsV2VhcG9uIiwxXSxbIkJvd3MvTG9jYWxJbmNyZWFzZWRBdHRhY2tTcGVlZCIsMV1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 1459676.85363245,
+          "bound": "exact",
+          "pricesOf": "2026-12-21",
+          "divine": 322.9
+        }
+      }
+    },
+    {
+      "id": "best-physical-bow-strong",
+      "title": "Best physical bow (5 modifiers)",
+      "base": "Warmonger Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/LocalPhysicalDamage",
+        "Bows/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "Bows/AdditionalArrowChanceCanExceed100%",
+        "Bows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Bows/LocalIncreasedAttackSpeed"
+      ],
+      "runes": [],
+      "grades": {
+        "t12": {
+          "share": "-7XjA93WAOWETBqKHqGNF1",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb3dzIiwibiI6Ildhcm1vbmdlciBCb3ciLCJsdiI6ODIsInQiOltbIkJvd3MvTG9jYWxQaHlzaWNhbERhbWFnZSIsMl0sWyJCb3dzL0xvY2FsSW5jcmVhc2VkUGh5c2ljYWxEYW1hZ2VQZXJjZW50QW5kQWNjdXJhY3lSYXRpbmciLDJdLFsiQm93cy9BZGRpdGlvbmFsQXJyb3dDaGFuY2VDYW5FeGNlZWQxMDAlIiwyXSxbIkJvd3MvR2xvYmFsSW5jcmVhc2VQcm9qZWN0aWxlU2tpbGxHZW1MZXZlbFdlYXBvbiIsMl0sWyJCb3dzL0xvY2FsSW5jcmVhc2VkQXR0YWNrU3BlZWQiLDJdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 183871.180282004,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-physical-bow-starter",
+      "title": "Best physical bow (3 modifiers)",
+      "base": "Warmonger Bow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Bows/LocalPhysicalDamage",
+        "Bows/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "Bows/AdditionalArrowChanceCanExceed100%"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "3AOHNpAm9xdqmDQ07oK9J5",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb3dzIiwibiI6Ildhcm1vbmdlciBCb3ciLCJsdiI6ODIsInQiOltbIkJvd3MvTG9jYWxQaHlzaWNhbERhbWFnZSIsNF0sWyJCb3dzL0xvY2FsSW5jcmVhc2VkUGh5c2ljYWxEYW1hZ2VQZXJjZW50QW5kQWNjdXJhY3lSYXRpbmciLDRdLFsiQm93cy9BZGRpdGlvbmFsQXJyb3dDaGFuY2VDYW5FeGNlZWQxMDAlIiw0XV0sImJkIjoiMSIsInNwIjoxLCJvIjoiYSIsImZyIjoxLCJ3aCI6MX0",
+          "cost": 7657.05174718872,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-physical-crossbow",
+      "title": "Best physical crossbow",
+      "base": "Siege Crossbow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Crossbows/LocalPhysicalDamagePercent",
+        "Crossbows/LocalPhysicalDamage",
+        "Crossbows/IncreasedWeaponElementalDamagePercent",
+        "Crossbows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Crossbows/LocalIncreasedAttackSpeed",
+        "Crossbows/LocalCriticalStrikeChance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-physical-crossbow-strong",
+      "title": "Best physical crossbow (5 modifiers)",
+      "base": "Siege Crossbow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Crossbows/LocalPhysicalDamagePercent",
+        "Crossbows/LocalPhysicalDamage",
+        "Crossbows/IncreasedWeaponElementalDamagePercent",
+        "Crossbows/GlobalIncreaseProjectileSkillGemLevelWeapon",
+        "Crossbows/LocalCriticalStrikeChance"
+      ],
+      "runes": [],
+      "grades": {
+        "t12": {
+          "share": "o_HijxwZ0zzy7UJJtJRmAT",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJDcm9zc2Jvd3MiLCJuIjoiU2llZ2UgQ3Jvc3Nib3ciLCJsdiI6ODIsInQiOltbIkNyb3NzYm93cy9Mb2NhbFBoeXNpY2FsRGFtYWdlUGVyY2VudCIsMl0sWyJDcm9zc2Jvd3MvTG9jYWxQaHlzaWNhbERhbWFnZSIsMl0sWyJDcm9zc2Jvd3MvSW5jcmVhc2VkV2VhcG9uRWxlbWVudGFsRGFtYWdlUGVyY2VudCIsMl0sWyJDcm9zc2Jvd3MvR2xvYmFsSW5jcmVhc2VQcm9qZWN0aWxlU2tpbGxHZW1MZXZlbFdlYXBvbiIsMl0sWyJDcm9zc2Jvd3MvTG9jYWxDcml0aWNhbFN0cmlrZUNoYW5jZSIsMl1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 141021.892759917,
+          "bound": "exact",
+          "pricesOf": "2026-12-21",
+          "divine": 322.9
+        }
+      }
+    },
+    {
+      "id": "best-physical-crossbow-starter",
+      "title": "Best physical crossbow (3 modifiers)",
+      "base": "Siege Crossbow",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Crossbows/LocalPhysicalDamagePercent",
+        "Crossbows/LocalPhysicalDamage",
+        "Crossbows/IncreasedWeaponElementalDamagePercent"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "EQbCjHzvwL35N_OjsTzEaN",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJDcm9zc2Jvd3MiLCJuIjoiU2llZ2UgQ3Jvc3Nib3ciLCJsdiI6ODIsInQiOltbIkNyb3NzYm93cy9Mb2NhbFBoeXNpY2FsRGFtYWdlUGVyY2VudCIsNF0sWyJDcm9zc2Jvd3MvTG9jYWxQaHlzaWNhbERhbWFnZSIsNF0sWyJDcm9zc2Jvd3MvSW5jcmVhc2VkV2VhcG9uRWxlbWVudGFsRGFtYWdlUGVyY2VudCIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 9824.68249630651,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-melee-two-hand-sword",
+      "title": "Best melee two-hand sword",
+      "base": "Vampiric Longsword",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "TwoHand_Swords/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "TwoHand_Swords/LocalPhysicalDamage",
+        "TwoHand_Swords/LocalPhysicalDamagePercent",
+        "TwoHand_Swords/GlobalIncreaseMeleeSkillGemLevelWeapon",
+        "TwoHand_Swords/LocalIncreasedAttackSpeed",
+        "TwoHand_Swords/LocalCriticalStrikeChance"
+      ],
+      "runes": [],
+      "grades": {
+        "t1": {
+          "share": "2naqprKa57gRTLTzkKgpLR",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJUd29IYW5kX1N3b3JkcyIsIm4iOiJWYW1waXJpYyBMb25nc3dvcmQiLCJsdiI6ODIsInQiOltbIlR3b0hhbmRfU3dvcmRzL0xvY2FsSW5jcmVhc2VkUGh5c2ljYWxEYW1hZ2VQZXJjZW50QW5kQWNjdXJhY3lSYXRpbmciLDFdLFsiVHdvSGFuZF9Td29yZHMvTG9jYWxQaHlzaWNhbERhbWFnZSIsMV0sWyJUd29IYW5kX1N3b3Jkcy9Mb2NhbFBoeXNpY2FsRGFtYWdlUGVyY2VudCIsMV0sWyJUd29IYW5kX1N3b3Jkcy9HbG9iYWxJbmNyZWFzZU1lbGVlU2tpbGxHZW1MZXZlbFdlYXBvbiIsMV0sWyJUd29IYW5kX1N3b3Jkcy9Mb2NhbEluY3JlYXNlZEF0dGFja1NwZWVkIiwxXSxbIlR3b0hhbmRfU3dvcmRzL0xvY2FsQ3JpdGljYWxTdHJpa2VDaGFuY2UiLDFdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 1726389.40315435,
+          "bound": "exact",
+          "pricesOf": "2026-12-21",
+          "divine": 322.9
+        }
+      }
+    },
+    {
+      "id": "best-melee-two-hand-sword-strong",
+      "title": "Best melee two-hand sword (5 modifiers)",
+      "base": "Vampiric Longsword",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "TwoHand_Swords/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "TwoHand_Swords/LocalPhysicalDamage",
+        "TwoHand_Swords/GlobalIncreaseMeleeSkillGemLevelWeapon",
+        "TwoHand_Swords/LocalIncreasedAttackSpeed",
+        "TwoHand_Swords/LocalCriticalStrikeChance"
+      ],
+      "runes": [],
+      "grades": {
+        "t12": {
+          "share": "xoRSkuT9j4oKuZIg9AiFf_",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJUd29IYW5kX1N3b3JkcyIsIm4iOiJWYW1waXJpYyBMb25nc3dvcmQiLCJsdiI6ODIsInQiOltbIlR3b0hhbmRfU3dvcmRzL0xvY2FsSW5jcmVhc2VkUGh5c2ljYWxEYW1hZ2VQZXJjZW50QW5kQWNjdXJhY3lSYXRpbmciLDJdLFsiVHdvSGFuZF9Td29yZHMvTG9jYWxQaHlzaWNhbERhbWFnZSIsMl0sWyJUd29IYW5kX1N3b3Jkcy9HbG9iYWxJbmNyZWFzZU1lbGVlU2tpbGxHZW1MZXZlbFdlYXBvbiIsMl0sWyJUd29IYW5kX1N3b3Jkcy9Mb2NhbEluY3JlYXNlZEF0dGFja1NwZWVkIiwyXSxbIlR3b0hhbmRfU3dvcmRzL0xvY2FsQ3JpdGljYWxTdHJpa2VDaGFuY2UiLDJdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 247552.33620821,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-melee-two-hand-sword-starter",
+      "title": "Best melee two-hand sword (3 modifiers)",
+      "base": "Vampiric Longsword",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "TwoHand_Swords/LocalIncreasedPhysicalDamagePercentAndAccuracyRating",
+        "TwoHand_Swords/GlobalIncreaseMeleeSkillGemLevelWeapon",
+        "TwoHand_Swords/LocalIncreasedAttackSpeed"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "fYQnUUrXHz375ZDk3Vsz_H",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJUd29IYW5kX1N3b3JkcyIsIm4iOiJWYW1waXJpYyBMb25nc3dvcmQiLCJsdiI6ODIsInQiOltbIlR3b0hhbmRfU3dvcmRzL0xvY2FsSW5jcmVhc2VkUGh5c2ljYWxEYW1hZ2VQZXJjZW50QW5kQWNjdXJhY3lSYXRpbmciLDRdLFsiVHdvSGFuZF9Td29yZHMvR2xvYmFsSW5jcmVhc2VNZWxlZVNraWxsR2VtTGV2ZWxXZWFwb24iLDRdLFsiVHdvSGFuZF9Td29yZHMvTG9jYWxJbmNyZWFzZWRBdHRhY2tTcGVlZCIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 9601.36760384936,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-minion-sceptre",
+      "title": "Best minion sceptre",
+      "base": "Omen Sceptre",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Sceptres/LocalIncreasedSpiritPercent",
+        "Sceptres/LocalIncreasedSpiritAndMana",
+        "Sceptres/AlliesInPresenceAllDamage",
+        "Sceptres/MinionLife",
+        "Sceptres/AlliesInPresenceIncreasedAttackSpeed",
+        "Sceptres/AlliesInPresenceAllResistances"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-minion-sceptre-strong",
+      "title": "Best minion sceptre (5 modifiers)",
+      "base": "Omen Sceptre",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Sceptres/LocalIncreasedSpiritAndMana",
+        "Sceptres/AlliesInPresenceAllDamage",
+        "Sceptres/MinionLife",
+        "Sceptres/AlliesInPresenceIncreasedAttackSpeed",
+        "Sceptres/AlliesInPresenceAllResistances"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-minion-sceptre-starter",
+      "title": "Best minion sceptre (3 modifiers)",
+      "base": "Omen Sceptre",
+      "level": 82,
+      "slot": "Weapon",
+      "mods": [
+        "Sceptres/MinionLife",
+        "Sceptres/AlliesInPresenceIncreasedAttackSpeed",
+        "Sceptres/AlliesInPresenceAllResistances"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "6e2OxN3csLVu_GgBSzT9er",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJTY2VwdHJlcyIsIm4iOiJPbWVuIFNjZXB0cmUiLCJsdiI6ODIsInQiOltbIlNjZXB0cmVzL01pbmlvbkxpZmUiLDRdLFsiU2NlcHRyZXMvQWxsaWVzSW5QcmVzZW5jZUluY3JlYXNlZEF0dGFja1NwZWVkIiw0XSxbIlNjZXB0cmVzL0FsbGllc0luUHJlc2VuY2VBbGxSZXNpc3RhbmNlcyIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 2421.39322588847,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-energy-shield-helmet",
+      "title": "Best energy shield helmet",
+      "base": "Sorcerous Tiara",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_int/LocalIncreasedEnergyShieldAndLife",
+        "Helmets_int/LocalEnergyShieldPercent",
+        "Helmets_int/IncreasedLife",
+        "Helmets_int/Intelligence",
+        "Helmets_int/ItemFoundRarityIncrease",
+        "Helmets_int/FireResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-energy-shield-helmet-strong",
+      "title": "Best energy shield helmet (5 modifiers)",
+      "base": "Sorcerous Tiara",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_int/LocalIncreasedEnergyShieldAndLife",
+        "Helmets_int/LocalEnergyShieldPercent",
+        "Helmets_int/IncreasedLife",
+        "Helmets_int/Intelligence",
+        "Helmets_int/ItemFoundRarityIncrease"
+      ],
+      "runes": [],
+      "grades": {
+        "t12": {
+          "share": "woXrwNzHhG9zJKTLycgJHT",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJIZWxtZXRzX2ludCIsIm4iOiJTb3JjZXJvdXMgVGlhcmEiLCJsdiI6ODIsInQiOltbIkhlbG1ldHNfaW50L0xvY2FsSW5jcmVhc2VkRW5lcmd5U2hpZWxkQW5kTGlmZSIsMl0sWyJIZWxtZXRzX2ludC9Mb2NhbEVuZXJneVNoaWVsZFBlcmNlbnQiLDJdLFsiSGVsbWV0c19pbnQvSW5jcmVhc2VkTGlmZSIsMl0sWyJIZWxtZXRzX2ludC9JbnRlbGxpZ2VuY2UiLDJdLFsiSGVsbWV0c19pbnQvSXRlbUZvdW5kUmFyaXR5SW5jcmVhc2UiLDJdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 13928.1843921654,
+          "bound": "exact",
+          "pricesOf": "2026-12-21",
+          "divine": 322.9
+        }
+      }
+    },
+    {
+      "id": "best-energy-shield-helmet-starter",
+      "title": "Best energy shield helmet (3 modifiers)",
+      "base": "Sorcerous Tiara",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Helmets_int/LocalIncreasedEnergyShieldAndLife",
+        "Helmets_int/IncreasedLife",
+        "Helmets_int/Intelligence"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "7HblGIwTENEUvg-kuq7Y4G",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJIZWxtZXRzX2ludCIsIm4iOiJTb3JjZXJvdXMgVGlhcmEiLCJsdiI6ODIsInQiOltbIkhlbG1ldHNfaW50L0xvY2FsSW5jcmVhc2VkRW5lcmd5U2hpZWxkQW5kTGlmZSIsNF0sWyJIZWxtZXRzX2ludC9JbmNyZWFzZWRMaWZlIiw0XSxbIkhlbG1ldHNfaW50L0ludGVsbGlnZW5jZSIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 1303.18215756817,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-attack-gloves",
+      "title": "Best attack gloves",
+      "base": "Vaal Wraps",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_dex_int/PhysicalDamage",
+        "Gloves_dex_int/ColdDamage",
+        "Gloves_dex_int/IncreasedLife",
+        "Gloves_dex_int/IncreasedAttackSpeed",
+        "Gloves_dex_int/FireResistance",
+        "Gloves_dex_int/LightningResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-attack-gloves-strong",
+      "title": "Best attack gloves (5 modifiers)",
+      "base": "Vaal Wraps",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_dex_int/PhysicalDamage",
+        "Gloves_dex_int/ColdDamage",
+        "Gloves_dex_int/IncreasedLife",
+        "Gloves_dex_int/FireResistance",
+        "Gloves_dex_int/LightningResistance"
+      ],
+      "runes": [],
+      "grades": {
+        "t12": {
+          "share": "Y2eNRbldFPwlrejCWk42M6",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJHbG92ZXNfZGV4X2ludCIsIm4iOiJWYWFsIFdyYXBzIiwibHYiOjgyLCJ0IjpbWyJHbG92ZXNfZGV4X2ludC9QaHlzaWNhbERhbWFnZSIsMl0sWyJHbG92ZXNfZGV4X2ludC9Db2xkRGFtYWdlIiwyXSxbIkdsb3Zlc19kZXhfaW50L0luY3JlYXNlZExpZmUiLDJdLFsiR2xvdmVzX2RleF9pbnQvRmlyZVJlc2lzdGFuY2UiLDJdLFsiR2xvdmVzX2RleF9pbnQvTGlnaHRuaW5nUmVzaXN0YW5jZSIsMl1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 37928.5248257106,
+          "bound": "exact",
+          "pricesOf": "2026-12-21",
+          "divine": 322.9
+        }
+      }
+    },
+    {
+      "id": "best-attack-gloves-starter",
+      "title": "Best attack gloves (3 modifiers)",
+      "base": "Vaal Wraps",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Gloves_dex_int/PhysicalDamage",
+        "Gloves_dex_int/ColdDamage",
+        "Gloves_dex_int/IncreasedLife"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "uZpxPKMn3AOBOy17jLh1Dr",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJHbG92ZXNfZGV4X2ludCIsIm4iOiJWYWFsIFdyYXBzIiwibHYiOjgyLCJ0IjpbWyJHbG92ZXNfZGV4X2ludC9QaHlzaWNhbERhbWFnZSIsNF0sWyJHbG92ZXNfZGV4X2ludC9Db2xkRGFtYWdlIiw0XSxbIkdsb3Zlc19kZXhfaW50L0luY3JlYXNlZExpZmUiLDRdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 3136.49675874066,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-energy-shield-boots",
+      "title": "Best energy shield boots",
+      "base": "Luxurious Slippers",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_int/MovementVelocity",
+        "Boots_int/LocalEnergyShieldPercent",
+        "Boots_int/LocalEnergyShield",
+        "Boots_int/FireResistance",
+        "Boots_int/ColdResistance",
+        "Boots_int/Intelligence"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-energy-shield-boots-strong",
+      "title": "Best energy shield boots (5 modifiers)",
+      "base": "Luxurious Slippers",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_int/MovementVelocity",
+        "Boots_int/LocalEnergyShieldPercent",
+        "Boots_int/LocalEnergyShield",
+        "Boots_int/FireResistance",
+        "Boots_int/Intelligence"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-energy-shield-boots-starter",
+      "title": "Best energy shield boots (3 modifiers)",
+      "base": "Luxurious Slippers",
+      "level": 82,
+      "slot": "Armour",
+      "mods": [
+        "Boots_int/MovementVelocity",
+        "Boots_int/LocalEnergyShieldPercent",
+        "Boots_int/LocalEnergyShield"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "z4WCQgQKYWLWgjY0BAPITJ",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJCb290c19pbnQiLCJuIjoiTHV4dXJpb3VzIFNsaXBwZXJzIiwibHYiOjgyLCJ0IjpbWyJCb290c19pbnQvTW92ZW1lbnRWZWxvY2l0eSIsNF0sWyJCb290c19pbnQvTG9jYWxFbmVyZ3lTaGllbGRQZXJjZW50Iiw0XSxbIkJvb3RzX2ludC9Mb2NhbEVuZXJneVNoaWVsZCIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjF9",
+          "cost": 680.523316498661,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    },
+    {
+      "id": "best-energy-shield-amulet",
+      "title": "Best energy shield amulet",
+      "base": "Stellar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/BaseSpirit",
+        "Amulets/GlobalEnergyShieldPercent",
+        "Amulets/EnergyShield",
+        "Amulets/AllResistances",
+        "Amulets/AllAttributes",
+        "Amulets/FireResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-energy-shield-amulet-strong",
+      "title": "Best energy shield amulet (5 modifiers)",
+      "base": "Stellar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/BaseSpirit",
+        "Amulets/GlobalEnergyShieldPercent",
+        "Amulets/EnergyShield",
+        "Amulets/AllAttributes",
+        "Amulets/FireResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-energy-shield-amulet-starter",
+      "title": "Best energy shield amulet (3 modifiers)",
+      "base": "Stellar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/BaseSpirit",
+        "Amulets/GlobalEnergyShieldPercent",
+        "Amulets/FireResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-life-amulet",
+      "title": "Best life amulet",
+      "base": "Stellar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/BaseSpirit",
+        "Amulets/ItemFoundRarityIncreasePrefix",
+        "Amulets/AllResistances",
+        "Amulets/AllAttributes",
+        "Amulets/ColdResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-life-amulet-strong",
+      "title": "Best life amulet (5 modifiers)",
+      "base": "Stellar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/BaseSpirit",
+        "Amulets/ItemFoundRarityIncreasePrefix",
+        "Amulets/AllAttributes",
+        "Amulets/ColdResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-life-amulet-starter",
+      "title": "Best life amulet (3 modifiers)",
+      "base": "Stellar Amulet",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Amulets/IncreasedLife",
+        "Amulets/BaseSpirit",
+        "Amulets/ColdResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-attack-ring",
+      "title": "Best attack ring",
+      "base": "Prismatic Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/LightningDamage",
+        "Rings/FireDamage",
+        "Rings/ItemFoundRarityIncreasePrefix",
+        "Rings/AllResistances",
+        "Rings/Strength",
+        "Rings/ColdResistance"
+      ],
+      "runes": [],
+      "grades": {}
+    },
+    {
+      "id": "best-attack-ring-strong",
+      "title": "Best attack ring (5 modifiers)",
+      "base": "Prismatic Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/LightningDamage",
+        "Rings/FireDamage",
+        "Rings/ItemFoundRarityIncreasePrefix",
+        "Rings/AllResistances",
+        "Rings/Strength"
+      ],
+      "runes": [],
+      "grades": {
+        "t12": {
+          "share": "WXfPId7hHGyOHtpqjtOrXy",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJSaW5ncyIsIm4iOiJQcmlzbWF0aWMgUmluZyIsImx2Ijo4MiwidCI6W1siUmluZ3MvTGlnaHRuaW5nRGFtYWdlIiwyXSxbIlJpbmdzL0ZpcmVEYW1hZ2UiLDJdLFsiUmluZ3MvSXRlbUZvdW5kUmFyaXR5SW5jcmVhc2VQcmVmaXgiLDJdLFsiUmluZ3MvQWxsUmVzaXN0YW5jZXMiLDJdLFsiUmluZ3MvU3RyZW5ndGgiLDJdXSwiYmQiOiIxIiwic3AiOjEsIm8iOiJhIiwiZnIiOjEsIndoIjoxfQ",
+          "cost": 44073.7691227783,
+          "bound": "exact",
+          "pricesOf": "2026-12-21",
+          "divine": 322.9
+        }
+      }
+    },
+    {
+      "id": "best-attack-ring-starter",
+      "title": "Best attack ring (3 modifiers)",
+      "base": "Prismatic Ring",
+      "level": 82,
+      "slot": "Jewellery",
+      "mods": [
+        "Rings/LightningDamage",
+        "Rings/ItemFoundRarityIncreasePrefix",
+        "Rings/AllResistances"
+      ],
+      "runes": [],
+      "grades": {
+        "t14": {
+          "share": "I_2mGSoIrsM4fRS6Qttcs4",
+          "craft": "eyJ2IjoxLCJtIjoidyIsImIiOiJSaW5ncyIsIm4iOiJQcmlzbWF0aWMgUmluZyIsImx2Ijo4MiwidCI6W1siUmluZ3MvTGlnaHRuaW5nRGFtYWdlIiw0XSxbIlJpbmdzL0l0ZW1Gb3VuZFJhcml0eUluY3JlYXNlUHJlZml4IiwzXSxbIlJpbmdzL0FsbFJlc2lzdGFuY2VzIiw0XV0sImJkIjoiMSIsInNwIjoxLCJvIjoiYSIsImZyIjoxLCJ3aCI6MX0",
+          "cost": 6969.2853448457,
+          "bound": "exact",
+          "pricesOf": "2026-12-23",
+          "divine": 303.4
+        }
+      }
+    }
+  ]
+}

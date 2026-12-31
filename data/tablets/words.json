@@ -1,0 +1,10 @@
+{
+  "source": "Exiled Exchange 2 stats.ndjson (MIT), commit 572c1925e4737d2c5f79143d03280df9660c1d8f: the game's wording of each stat, the rolled-number form",
+  "note": "Precursor Tablet modifiers RePoE words nowhere (no text in its export, none in tablet_stat_descriptions, 2026-12-15). apply_tablets.mjs words a mod from here only when both leave it without text. Keyed by the game's stat id.",
+  "words": {
+    "map_expedition_first_X_unearthed_runic_monsters_are_rare": "The first # unearthed Runic Monsters will be Rare Monsters in Map",
+    "map_expedition_num_sentinels_+": "Expeditions contain # Additional Verisium Sentries in Map",
+    "map_expedition_num_buried_strongboxes_+": "Expeditions contain # buried Strongboxes in Map",
+    "map_expedition_num_vaal_relics_+": "Expeditions contain # Vaal Relics in Map"
+  }
+}

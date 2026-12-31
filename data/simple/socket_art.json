@@ -1,0 +1,35 @@
+{
+  "source": "The trade site's item pictures (pathofexile.com/trade2), read 2026-12-10: a filled rune socket is drawn with a picture that depends on what is socketed, not with the rune's own icon. Each picture is the game's 2DArt/UIImages/InGame/<name>, saved under public/sockets/<name>.png; Empty.png is the empty rune socket (the trade site's socket2 sprite). byStart covers a family seen by one of its members (one Atziri's Soul Core, ordinary soul cores, the named runes).",
+  "empty": "Empty",
+  "default": "RuneSocketFilled",
+  "byName": {
+    "Perfect Iron Rune": "EndgameRuneSocketFilled",
+    "Warding Rune of Reinforcement": "WardicRuneSocketFilled",
+    "Rune of Foundations": "RuneSocketFilledSpecial",
+    "Serle's Triumph": "WarpedRuneSocketFilledSpecial",
+    "Astrid's Creativity": "WarpedRuneSocketFilledSpecial",
+    "Cadigan's Epiphany": "WarpedRuneSocketFilledSpecial",
+    "Thrud's Might": "RuneSocketFilledFire",
+    "Passion of Aldur": "RuneSocketFilledFire",
+    "Breath of Aldur": "RuneSocketFilledCold",
+    "Ire of Aldur": "RuneSocketFilledLightning",
+    "Katla's Gloom": "RuneSocketFilledChaos",
+    "Kolr's Hunt": "RuneSocketFilledDex",
+    "Uhtred's Sidereus": "RuneSocketFilledTime",
+    "Atziri's Soul Core of Devotion": "SoulCoresSocketFilledSpecial",
+    "Fox Idol": "AzmeriSocketFilledSacred",
+    "Rabbit Idol": "AzmeriSocketFilledSacred",
+    "Eramir Idol": "AzmeriSocketFilledSacred",
+    "Panther Idol": "AzmeriSocketFilledWild",
+    "Idol of Sirrius": "AzmeriSocketFilledVividSpecial",
+    "Tecrod's Gaze": "AbyssSocketFilledTecrod"
+  },
+  "byStart": {
+    "Courtesan Mannan's": "RuneSocketFilledSpecial",
+    "The Greatwolf's": "RuneSocketFilledSpecial",
+    "Countess Seske's": "RuneSocketFilledSpecial",
+    "Atziri's Soul Core": "SoulCoresSocketFilledSpecial",
+    "Soul Core of": "SoulCoresSocketFilled"
+  },
+  "unseen": "Not seen on the trade site 2026-12-10, so drawn with the default: Vorana's Carnage, Medved's Tending, Betrayal of Aldur."
+}

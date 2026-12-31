@@ -1,0 +1,180 @@
+# The site's front door: HTTPS for {$DOMAIN} (Caddy gets and renews the certificate itself), the built pages,
+# and /api/solve, /api/share, /api/library and /api/recipes passed to the solve server. The headers are vercel.json's, kept in step with it.
+
+# Behind Cloudflare's CDN (deploy/README.md step 8) every request arrives from a Cloudflare address. A request from one
+# of Cloudflare's published ranges (https://www.cloudflare.com/ips/, read 2026-12-04) is trusted to name the player in
+# CF-Connecting-IP; from anywhere else that header is ignored, so nobody can claim an address by sending it. Without the
+# CDN nothing changes: the player's own address is the one Caddy sees.
+{
+	servers {
+		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
+		client_ip_headers CF-Connecting-IP
+	}
+}
+
+# The solve server, told the player's address: X-Forwarded-For is set to that one address ({client_ip}, above), which
+# server/solveServer.mjs `addressOf` reads for its per-player limits. Without this it would be the CDN's address, and
+# every player behind one Cloudflare city would share a limit.
+(app) {
+	reverse_proxy app:8787 {
+		header_up X-Forwarded-For {client_ip}
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https://repoe-fork.github.io; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://*.sentry.io https://cloudflareinsights.com; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'; object-src 'none'"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		# Cross-origin isolation: lets a big split solve run its pieces side by side (src/lib/splitLanes.ts).
+		# "credentialless" keeps the item art and fonts from other sites loading without asking them to opt in.
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Embedder-Policy "credentialless"
+		-Server
+	}
+
+	# www.<domain> sends visitors (and Google) to the bare domain, so search sees one address for the site.
+	# Matched by host because DOMAIN in deploy/.env may list both names; {labels.1}.{labels.0} is the bare domain.
+	@www host www.*.*
+	redir @www https://{labels.1}.{labels.0}{uri} permanent
+
+	handle /api/solve* {
+		import app
+	}
+
+	# Shared crafts (server/shares.mjs): a plan a player shared, kept for good.
+	handle /api/share* {
+		import app
+	}
+
+	# The craft library: crafts players worked out, how many opened each, their costs by day (server/craftIndex.mjs).
+	handle /api/library* {
+		import app
+	}
+
+	# A creator's link opened (server/creatorVisits.mjs): counted per month, bots left out, nothing about the visitor kept.
+	handle /api/ref {
+		import app
+	}
+
+	# Returning visitors (server/returningVisitors.mjs): a browser's random id, once a day; and the owner's report, for
+	# the owner's key only.
+	handle /api/seen {
+		import app
+	}
+	# How far a visit got before it left (server/visitSteps.mjs).
+	handle /api/steps {
+		import app
+	}
+	# Searches and pasted lines the page could not read (server/failedText.mjs).
+	handle /api/failed {
+		import app
+	}
+	# Errors a visitor's page hit (server/siteErrors.mjs).
+	handle /api/errors {
+		import app
+	}
+	handle /api/stats {
+		import app
+	}
+
+	# The recipe library's costs at today's prices (server/recipePrices.mjs).
+	# The shared price list (server/sellPrices.mjs): what finished crafts sell for, from players' price checks.
+	handle /api/sellprice* {
+		import app
+	}
+
+	handle /api/recipes {
+		import app
+	}
+
+	# Profit crafts players found and worked out (server/profitCrafts.mjs).
+	handle /api/profit* {
+		import app
+	}
+
+	# The simple page is the site. The old full planner (index.html) is hidden (the maintainer's call, 2026-12-06):
+	# its old address, and the page's own file name, send the visitor to the home page. A permanent redirect
+	# (2026-12-20): with a temporary one Google kept /planner in its results under our name, where nobody clicked it.
+	@planner path /planner /planner/ /index.html
+	redir @planner / 301
+	# The home page in another language (/?lang=de): the build's own copy of the page for that language, its head and
+	# first text translated, so search finds it (src/lib/langPages.ts). Listed codes only; a shared plan's link
+	# (p=) keeps the page below, whose preview names the craft. Before @home: Caddy applies the first rewrite that matches.
+	@lang {
+		path /
+		expression `{query.lang} in ['de', 'ko', 'pt-BR', 'ru', 'zh-CN', 'fr', 'es', 'ja']`
+		not query p=*
+	}
+	rewrite @lang /lang/{query.lang}.html
+	@home path /
+	rewrite @home /simple.html
+	# The owner's returning-visitors page (visitors.html, src/visitors/): opens only with the owner's key.
+	@visitors path /stats /stats/
+	rewrite @visitors /visitors.html
+
+	# A shared plan's link (/?c=…&p=<id>): the solve server serves the page with a link preview naming the craft and
+	# its cost (server/sharePreview.mjs). Matched after the rewrite above, so on /simple.html.
+	@sharedPlan {
+		path /simple.html
+		query p=*
+	}
+	handle @sharedPlan {
+		import app
+	}
+
+	# The in-game overlay's installer (overlay-app/), put here by deploy/publish-overlay.sh into the downloads volume.
+	# Every version has a file name of its own, so it is cached for good, by browsers and by a CDN in front of the
+	# site; overlay.json names the latest and is cached for minutes only, so a new version shows up quickly. latest.yml
+	# is what an installed overlay reads to update itself (overlay-app/update.cjs): minutes too. A .blockmap is named by
+	# its version like the installer.
+	@download path /downloads/*.exe /downloads/*.exe.blockmap
+	header @download Cache-Control "public, max-age=31536000, immutable"
+	header @download Content-Disposition "attachment"
+	@downloadIndex path /downloads/overlay.json /downloads/latest.yml
+	header @downloadIndex Cache-Control "public, max-age=300"
+
+	# A tab opened before an update still asks for the files of its own build, and a search failed when they were gone
+	# (2026-12-24): every build's hashed files are kept a week (deploy/web-start.sh), and answered from there.
+	@older {
+		path /static/*
+		not file {
+			root /srv
+		}
+		file {
+			root /old
+		}
+	}
+	handle @older {
+		root * /old
+		file_server
+	}
+
+	@hashed path /static/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	# The game data the page downloads (mods, bases, prices: static/json/<name>-<hash>.json) is for the app, not for
+	# search. Google found these files and listed them as pages it would not index, and every daily build's new hash
+	# left the old address as a "Not found (404)" (Search Console, 2026-12-21). noindex keeps them out of the index
+	# while Google can still fetch them to draw the page; robots.txt must not block them, or Google could not.
+	@data path /static/json/*
+	header @data X-Robots-Tag "noindex"
+	@pages path /simple.html /lang/* /visitors.html /simulator/ /simulator/index.html
+	header @pages Cache-Control "public, max-age=0, must-revalidate"
+	# Files with no hash in their name (fonts, tooltip art, icons, the share image): kept a week, then checked again.
+	@fixed path /fonts/* /tip/* /icon* /apple-touch-icon.png /og.jpg /site.webmanifest
+	header @fixed Cache-Control "public, max-age=604800"
+
+	# A page that does not exist: a short page that says so and links home, with a 404 status.
+	handle_errors 404 {
+		root * /srv
+		rewrite * /404.html
+		file_server
+	}
+
+	handle {
+		root * /srv
+		file_server
+	}
+}

@@ -1,0 +1,53 @@
+# PoE Crafting Solver
+
+> Free Path of Exile 2 crafting solver (a Path of Exile crafting calculator for PoE2) at https://poecraftingsolver.com/. Pick an item base and the modifiers you want, and it plans how to craft the item step by step: which currency to use at each step, the odds of each outcome, and what the whole craft is expected to cost, priced from live poe.ninja market data.
+
+Players also call it a PoE2 crafting calculator, craft planner or crafting optimizer. Unlike a crafting simulator, which rolls an item one click at a time, it works out the cheapest plan and its odds.
+
+It runs in the browser: no account, nothing to install, free. It needs JavaScript. The page is in English, Deutsch, 한국어, Português, Русский, 中文, Français, Español and 日本語.
+
+What it does:
+
+- Plans a craft from a white (normal) base, or from an item the player already holds (paste the item text copied in game with Ctrl+C).
+- Step-by-step plans that use Chaos Orbs, Exalted Orbs, Essences, Desecration, Omens and Fracturing, each step with the odds of each outcome.
+- An expected total cost for the craft, in game currency, from poe.ninja prices refreshed twice a day. Where a price or a weight is not known exactly, the page says so.
+- A library of ready-made crafting recipes, and links to share a plan.
+- A crafting simulator: click real orbs on an item and see the odds of every click.
+- A "Sell it?" card on each plan: type the price the finished item sells for on trade, and a craft that costs less to make can be shared in the #profit-crafts channel on our Discord.
+- An optional browser add-on for Chrome and Firefox that fills in trade prices when you press a button, listed on the [Tools page](https://poecraftingsolver.com/#tools).
+- An optional in-game overlay for Windows, offered on the [Tools page](https://poecraftingsolver.com/#tools).
+
+Game data comes from RePoE and poe2db, checked against Craft of Exile; prices come from poe.ninja.
+
+## Pages
+
+- [Home page, the crafting planner](https://poecraftingsolver.com/): pick a base and modifiers, get the plan and its cost.
+- [PoE2 crafting simulator](https://poecraftingsolver.com/simulator/): click orbs, essences, bones and omens on any base, with the game's modifier odds for the next click, every tier, and what each click costs at poe.ninja prices.
+- [How to plan a craft (guide)](https://poecraftingsolver.com/guide/): pick a base, add the mods you want, read the plan's steps and odds, and follow the craft one move at a time.
+- [Crafting guides](https://poecraftingsolver.com/guides/): Path of Exile 2 crafting explained on real item boxes, one guide per tool.
+- [Crafting basics: what every orb does (guide)](https://poecraftingsolver.com/guides/crafting-basics/): Transmutation, Augmentation, Regal, Alchemy, Exalted, Chaos, Annulment and Divine Orbs on one item, with prefixes, suffixes, tiers and weights.
+- [Essences (guide)](https://poecraftingsolver.com/guides/essences/): Lesser, normal and Greater grades, Perfect Essences, the one-essence-mod rule, and which essence goes on which item.
+- [Desecration and bones (guide)](https://poecraftingsolver.com/guides/desecration/): Which bone goes on which item, the Well of Souls offer of three, Ancient bones and the omens that steer them.
+- [Omens (guide)](https://poecraftingsolver.com/guides/omens/): Every crafting omen and what it changes: Sinistral and Dextral, Greater Exaltation, Whittling, Light, Crystallisation, Necromancy.
+- [Fracturing and Forgemarks (guide)](https://poecraftingsolver.com/guides/fracturing/): Lock a mod for good: Fracturing Orb odds, fracture-first crafts, and the Reforging Bench marks.
+- [Hinekora’s Lock (guide)](https://poecraftingsolver.com/guides/hinekoras-lock/): Preview what any orb would do before you use it, and when the Lock is worth its price.
+- [Crafting solver vs simulator (guide)](https://poecraftingsolver.com/guides/solver-vs-simulator/): What each tool is for.
+- [Mod weights and roll chances](https://poecraftingsolver.com/mods/): the weight of every Path of Exile 2 item modifier and how likely an orb is to roll it, one page per item kind (amulets, rings, belts, armour, shields, weapons, jewels), with tiers and item levels.
+- [Best items in PoE2](https://poecraftingsolver.com/best-items/): the best version of each item top players wear (six modifiers, all tier 1) and what it costs to craft, with cheaper versions.
+- [Best bow in PoE2](https://poecraftingsolver.com/best-items/bow/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best crossbow in PoE2](https://poecraftingsolver.com/best-items/crossbow/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best two-hand sword in PoE2](https://poecraftingsolver.com/best-items/two-hand-sword/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best sceptre in PoE2](https://poecraftingsolver.com/best-items/sceptre/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best helmet in PoE2](https://poecraftingsolver.com/best-items/helmet/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best gloves in PoE2](https://poecraftingsolver.com/best-items/gloves/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best boots in PoE2](https://poecraftingsolver.com/best-items/boots/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best amulet in PoE2](https://poecraftingsolver.com/best-items/amulet/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Best ring in PoE2](https://poecraftingsolver.com/best-items/ring/): its six modifiers, how many top players wear each, and the plan and cost to craft it.
+- [Crafting glossary](https://poecraftingsolver.com/glossary/): the crafting words plans use, in plain English: prefixes and suffixes, tiers, item level, omens, essences, desecration, fracturing, Whittling and more.
+- [What changed for crafting](https://poecraftingsolver.com/crafting-changes/): the crafting changes in each Path of Exile 2 patch, with links to the official patch notes.
+- [What changed for crafting in PoE2 1.0](https://poecraftingsolver.com/crafting-changes/1-0/): Forgemarks and Bloodmarks, the Fracturing Orb rule, and every modifier that rolls higher, lower, new or gone on each item kind, read from the game files.
+
+## Optional
+
+- [Privacy](https://poecraftingsolver.com/privacy/): what the site keeps and sends.
+- [Home page in Deutsch](https://poecraftingsolver.com/?lang=de), [한국어](https://poecraftingsolver.com/?lang=ko), [Português](https://poecraftingsolver.com/?lang=pt-BR), [Русский](https://poecraftingsolver.com/?lang=ru), [中文](https://poecraftingsolver.com/?lang=zh-CN), [Français](https://poecraftingsolver.com/?lang=fr), [Español](https://poecraftingsolver.com/?lang=es), [日本語](https://poecraftingsolver.com/?lang=ja)

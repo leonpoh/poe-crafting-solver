@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "PoE Crafting Solver: fill in trade prices",
+  "short_name": "PoE trade prices",
+  "version": "2.0.0",
+  "description": "Press \"Fill in the price\" on poecraftingsolver.com and it looks the item up on the Path of Exile 2 trade site for you.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.pathofexile.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "trade.js",
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://poecraftingsolver.com/*",
+        "https://www.poecraftingsolver.com/*",
+        "http://localhost/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "price-check@poecraftingsolver.com",
+      "strict_min_version": "128.0"
+    }
+  }
+}

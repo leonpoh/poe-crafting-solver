@@ -1,0 +1,11 @@
+{
+  "source": "poe2db Absent Amulet and Perfect Flux item text (read 2026-12-05). The Absent Amulet grants one of these skills at level 12, fixed when it drops; a Perfect Flux 'Upgrades the Skills on an item to Level 20'.",
+  "bases": {
+    "Amulets_2p2s": {
+      "name": "Absent Amulet",
+      "level": 12,
+      "skills": ["Cast on Elemental Ailment", "Cast on Critical", "Cast on Dodge", "Rhoa Mount", "Archmage", "Trinity", "Eternal Rage"]
+    }
+  },
+  "perfectFlux": { "name": "Perfect Flux", "key": "perfect_flux", "ninja": "perfect-flux", "level": 20 }
+}

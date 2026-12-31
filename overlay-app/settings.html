@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'">
+<title>Overlay settings</title>
+<style>
+  :root { --bg: #100e0b; --panel: #17140f; --line: #3d3528; --ink: #ece4d2; --muted: #a89f8c; --accent: #d1a650; --accent-ink: #1a1306; --warn: #e0a050; --good: #9ccf8f; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 'Segoe UI', system-ui, sans-serif; }
+  main { padding: 18px 20px; display: grid; gap: 14px; }
+  h1 { margin: 0; font: 600 22px/1.1 Georgia, serif; color: #ecd27e; }
+  label { display: grid; gap: 4px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  input { min-height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); font: inherit; }
+  input.key { cursor: pointer; caret-color: transparent; }
+  input.key:focus { border-color: var(--accent); outline: none; }
+  .row { display: flex; gap: 8px; }
+  button { min-height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+  button.main { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  #say { min-height: 1.5em; margin: 0; }
+  #say.bad { color: var(--warn); } #say.ok { color: var(--good); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Overlay settings</h1>
+  <label>Check the item under the mouse
+    <input class="key" id="checkKey" readonly aria-label="Check the item under the mouse: press the new key">
+    <span class="muted">Click, then press the new key. The overlay presses Ctrl+Alt+C for you, so the cards follow your item.</span>
+  </label>
+  <label>Show or hide the overlay
+    <input class="key" id="toggleKey" readonly aria-label="Show or hide the overlay: press the new key">
+  </label>
+  <label>Game window title
+    <input id="gameTitle" type="text" autocomplete="off" spellcheck="false">
+    <span class="muted">The overlay shows, and the check key works, only while this window is in front.</span>
+  </label>
+  <div class="row"><button class="main" id="save" type="button">Save</button><button id="reset" type="button">Back to the defaults</button></div>
+  <p id="say" role="status"></p>
+</main>
+<script src="settings.cjs"></script>
+</body>
+</html>

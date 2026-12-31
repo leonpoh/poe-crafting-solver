@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 🌐 The site
+    url: https://poecraftingsolver.com
+    about: Try the craft there first — the "Report a problem" link fills in a report for you
+  - name: 📚 How it works
+    url: https://github.com/leonpoh/poe-crafting-solver/blob/main/README.md
+    about: What the solver does, and how to run it yourself

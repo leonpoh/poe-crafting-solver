@@ -1,0 +1,9 @@
+{
+  "about": "Creators whose links (?ref=<id>) show a welcome banner on the home page and are counted (server/creatorVisits.mjs). Add one per sponsored creator: id is lower-case letters, digits and dashes; name is how they are shown. A ref not listed here shows nothing and is not counted.",
+  "creators": [
+    {
+      "id": "scorpius",
+      "name": "Scorpius"
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+/* The craft library (RecipeLibrary.tsx, LibraryCard.tsx). Filters on the left, crafts on the right; one column on a
+   phone, with the filters behind one button. Every control at least 44 px tall; small text 13.5 px or more in --muted. */
+.lib[hidden], .s-planner[hidden] { display: none !important; }
+.lib-head { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 12px; }
+.lib-head h1 { font: 600 2.6rem/1.05 var(--display); color: var(--rare); margin: 0; letter-spacing: 0.01em; }
+.lib-back, .s-lib-open, .s-ext-open { min-height: 44px; }
+.lib-intro { max-width: 75ch; color: var(--muted); margin: 0 0 6px; }
+.lib-legend { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; }
+.lib-reset { margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--accent); background: var(--well); max-width: 75ch; }
+.lib-reset b { color: var(--accent); }
+
+.lib-views { display: flex; gap: 4px; margin: 14px 0 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.lib-views button { min-height: 44px; padding: 0 16px; background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; color: var(--muted); }
+.lib-views button.on { border-bottom-color: var(--accent); color: var(--rare); font-weight: 700; }
+
+.lib-body { display: flex; flex-direction: column; gap: 18px; }
+/* One toolbar over the wall: search, sort, how good the mods must be, and the Filters button that opens the rest. */
+.lib-side { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 14px 16px; border: 1px solid #3a3122;
+  border-radius: 8px; background: rgba(16, 13, 10, .9); }
+.lib-side label { display: flex; flex-direction: column; gap: 4px; }
+.lib-side input, .lib-side select { min-height: 44px; width: 100%; box-sizing: border-box; }
+.lib-search { flex: 1 1 240px; }
+.lib-sort { flex: 0 1 220px; }
+.lib-grade-switch { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--muted); }
+.lib-grade-switch .lib-seg { margin-bottom: 0; flex-wrap: wrap; }
+.lib-filters-toggle { display: inline-block; min-height: 44px; }
+.lib-filters { display: none; flex-basis: 100%; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.lib-filters.lib-open { display: flex; }
+.lib-filters > fieldset { flex: 1 1 280px; }
+.lib-filters > label { flex: 0 1 220px; }
+.lib-filters fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0; min-width: 0; }
+.lib-filters legend { padding: 0 4px; color: var(--accent); font-weight: 600; }
+.lib-clear-all { min-height: 44px; align-self: flex-start; }
+.lib-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.lib-chip { min-height: 44px; padding: 0 12px; border-radius: 22px; text-align: left; }
+.lib-chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); font-weight: 600; }
+.lib-n { color: var(--muted); font-size: 13.5px; font-weight: 400; }
+.lib-type-group + .lib-type-group { margin-top: 8px; }
+.lib-slot { display: block; font-size: 13.5px; color: var(--muted); margin-bottom: 4px; }
+.lib-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+.lib-seg button { min-height: 44px; border: 0; border-radius: 0; padding: 0 14px; }
+.lib-seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.lib-find { margin-bottom: 8px; }
+.lib-mod-chips .lib-chip { font-size: 14px; }
+
+.lib-note, .lib-count { font-size: 14px; color: var(--muted); margin: 6px 0; }
+.lib-count { margin: 0 0 4px; }
+.lib-main > .lib-fine { margin-bottom: 14px; }
+/* The wall: each craft drawn like the game's item tooltip (the same look as the planner's item box, ItemCard.tsx). */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+.lib-card { --r: var(--rare); background: linear-gradient(180deg, rgba(10, 8, 6, .97), rgba(16, 13, 10, .97)); border: 1px solid color-mix(in srgb, var(--r) 45%, #000);
+  border-radius: 3px; padding: 0 0 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0;
+  box-shadow: 0 0 0 1px #000, 0 14px 30px -16px #000; }
+.lib-card > :not(.lib-band):not(.lib-art):not(.lib-sep) { margin-left: 16px; margin-right: 16px; }
+.lib-band { display: flex; gap: 10px; align-items: center; padding: 10px 12px 10px 16px; text-align: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--r) 22%, #120f0a), color-mix(in srgb, var(--r) 8%, #0b0907));
+  border-bottom: 1px solid color-mix(in srgb, var(--r) 40%, #000); }
+.lib-card-title { flex: 1; min-width: 0; }
+.lib-card h2 { font: 700 1.25rem/1.15 var(--display); color: var(--rare); margin: 0; text-shadow: 0 1px 2px #000; }
+.lib-base { margin: 2px 0 0; font: 600 1.02rem/1.15 var(--display); color: var(--rare); opacity: .85; }
+.lib-art { height: 180px; display: grid; place-items: center; padding: 6px 0 0;
+  background: radial-gradient(ellipse 55% 60% at 50% 55%, color-mix(in srgb, var(--r) 10%, transparent), transparent 70%); }
+.lib-art img { max-height: 170px; max-width: 70%; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .7)); }
+.lib-art.lib-art-missing img { display: none; }
+.lib-sub { margin: 0; font-size: 14px; color: var(--muted); text-align: center; }
+.lib-sep { margin: 0 16px; }
+.lib-save { min-height: 44px; flex: none; padding: 0 12px; }
+.lib-save.on { border-color: var(--accent); color: var(--rare); }
+.lib-unknown { margin: 6px 0 0; font-size: 13.5px; color: var(--ink); display: inline-block; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 6px; }
+.lib-mods { list-style: none; margin: 0; padding: 0; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; display: grid; gap: 4px; }
+.lib-mods li { display: grid; grid-template-columns: 32px 1fr; gap: 8px; align-items: baseline; text-align: left; }
+.lib-tag { justify-self: start; font: 700 11.5px/1 var(--body); padding: 3px 4px; border-radius: 3px; color: currentColor;
+  background: color-mix(in srgb, currentColor 14%, transparent); border: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
+.lib-tag-note { font-size: 13px; }
+.lib-orb { vertical-align: -6px; margin-right: 6px; }
+.lib-tier { color: var(--muted); font-size: 13.5px; }
+.lib-grades { display: flex; flex-direction: column; gap: 8px; }
+.lib-grade { display: flex; justify-content: space-between; align-items: center; gap: 4px 12px; flex-wrap: wrap; min-height: 44px; text-align: left;
+  background: rgba(29, 25, 19, .9); }
+.lib-grade:hover:not(:disabled) { border-color: var(--accent); }
+.lib-grade.on { border-color: var(--accent); }
+.lib-cost { font-weight: 700; }
+.lib-work { color: var(--accent); }
+.lib-grade.over { border-style: dashed; background: var(--well); }
+.lib-grade.over .lib-grade-label, .lib-grade.over .lib-cost { color: var(--muted); font-weight: 600; }
+.lib-caps, .lib-fine { font-size: 13.5px; color: var(--muted); margin: 0; }
+.lib-caps { padding-left: 18px; }
+.lib-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; font-size: 13.5px; color: var(--muted); }
+.lib-badge-pick { color: var(--accent); }
+.lib-badge-player { color: #a9bfe0; }
+.lib-down { color: var(--good); }
+.lib-up { color: #ef8f80; }
+.lib-more { min-height: 44px; align-self: flex-start; }
+/* What a grade sells for, from players' price checks (libraryProfit.ts): sign and words carry it, colour only helps. */
+.lib-sell { flex-basis: 100%; font-size: 13.5px; font-weight: 600; }
+.lib-sell-line { margin: 0; font-size: 14px; line-height: 1.45; }
+.lib-gain { color: var(--good); }
+.lib-loss { color: #ef8f80; }
+.lib-details { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.lib-details h3 { margin: 4px 0 0; font-size: 15px; color: var(--accent); }
+.lib-bars { list-style: none; display: flex; align-items: flex-end; gap: 6px; height: 90px; margin: 0; padding: 0; }
+.lib-bars li { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 4px; }
+.lib-bar { display: block; width: 100%; background: linear-gradient(180deg, var(--accent), #9b7533); border-radius: 3px 3px 0 0; }
+.lib-bar-day { font-size: 11.5px; color: var(--muted); }
+.lib-similar { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lib-similar button { width: 100%; min-height: 44px; display: flex; justify-content: space-between; gap: 10px; text-align: left; flex-wrap: wrap; }
+
+.lib-empty { padding: 20px 0; }
+.lib-empty button { min-height: 44px; }
+.lib-suggest { margin-top: 24px; color: var(--muted); }
+.lib-gone { margin-top: 20px; }
+.lib-gone h2 { font: 600 1.2rem/1.2 var(--display); color: var(--rare); margin: 0 0 4px; }
+.lib-gone ul { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.lib-gone li { display: flex; justify-content: space-between; align-items: center; gap: 8px 14px; flex-wrap: wrap; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.lib-gone-act { display: flex; gap: 8px; flex-wrap: wrap; }
+.lib-gone-act button { min-height: 44px; }
+.lib-ask-wrap { position: fixed; inset: 0; background: rgba(0, 0, 0, .65); display: grid; place-items: center; padding: 16px; z-index: 50; }
+.lib-ask { background: var(--panel); border: 1px solid var(--accent); border-radius: 10px; padding: 20px; max-width: 440px; }
+.lib-ask-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.lib-ask-row button { min-height: 44px; }
+@media (max-width: 900px) {
+  .lib-filters.lib-open { flex-direction: column; }
+  .lib-filters > fieldset, .lib-filters > label { flex-basis: auto; width: 100%; }
+}
+@media (max-width: 640px) {
+  .lib-head h1 { font-size: 2rem; }
+  .lib-grid { grid-template-columns: 1fr; }
+  .lib-side { padding: 12px; }
+  .lib-sort, .lib-grade-switch { flex: 1 1 100%; }
+  .lib-grade-switch .lib-seg { display: grid; grid-template-columns: 1fr 1fr; }
+  .lib-grade-switch .lib-seg button { padding: 0 8px; }
+  .lib-art { height: 140px; }
+  .lib-art img { max-height: 130px; }
+}
+
+/* "How the library works": the long explanation, folded under the one-line lede. */
+.lib-how { margin: 4px 0 6px; max-width: 75ch; }
+.lib-how > summary { cursor: pointer; color: var(--accent); min-height: 44px; display: flex; align-items: center; }
+
+/* "Kind of mod" chips above the list, and the difficulty label on each card. */
+.lib-tags { display: grid; gap: 6px; margin: 0 0 12px; }
+.lib-tags .lib-chip { min-height: 36px; font-size: 14px; }
+.lib-sell-hint { margin: 0 0 12px; }
+.lib-diff { display: inline-block; margin-right: 8px; padding: 0 8px; border-radius: 999px; border: 1px solid currentColor; font-size: 12px; font-weight: 700; line-height: 1.6; vertical-align: 1px; }
+.lib-diff-easy { color: #9ccf8f; }
+.lib-diff-medium { color: #d1a650; }
+.lib-diff-hard { color: #ef9f6a; }
+.lib-diff-expert { color: #ef8f80; }
+
+/* The card's DPS or defence line (LibraryCard.tsx statButton): a quiet button; a click sorts the library by it. */
+.lib-stat {
+  display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 6px 0 0; padding: 3px 8px; border: 1px solid transparent; border-radius: 6px;
+  background: none; color: #d8c9a3; font: 400 13.5px/1.35 var(--body); font-variant: normal; font-variant-numeric: tabular-nums;
+  text-transform: none; letter-spacing: normal; text-align: left; cursor: pointer; justify-self: start; width: fit-content; max-width: 100%;
+}
+.lib-stat:hover, .lib-stat:focus-visible { border-color: rgba(216, 201, 163, 0.45); }
+.lib-stat.on { border-color: rgba(216, 201, 163, 0.7); background: rgba(216, 201, 163, 0.08); }
+
+/* "Check one craft" (HelpCheck.tsx): shown with the price check extension installed. */
+.lib-help { margin: 0 0 14px; padding: 14px 16px; background: var(--panel, #17140f); border: 1px solid var(--line-2, #3d3528); border-radius: 10px; }
+.lib-help > p { margin: 0 0 10px; }
+.lib-help-title { margin: 0 0 6px; font-size: 1.05rem; }
+.lib-help-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 8px; }
+.lib-help-row .s-primary { min-height: 44px; }
+.lib-help-last { color: var(--ink, #ece4d2); }

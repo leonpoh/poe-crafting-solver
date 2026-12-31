@@ -1,0 +1,19 @@
+/* The Crafting tips page (TipsView.tsx). A file of its own so the step-card styles in simple.css stay untouched. */
+.s-tips { max-width: 1080px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.s-tips h1 { margin: 0; font-family: var(--display); font-size: 34px; color: var(--ink); }
+.s-tips-label { color: var(--muted); font-size: 14px; }
+.s-tips-q { max-width: 560px; font-size: 16px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: var(--well); color: var(--ink); }
+.s-tips-topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.s-tips-topics button { min-height: 44px; padding: 8px 14px; border-radius: 999px; }
+.s-tips-topics button.on { border-color: var(--accent); background: #3a2e17; }
+.s-tips-n { color: var(--muted); margin-left: 4px; }
+.s-tips-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 760px) { .s-tips-grid { grid-template-columns: minmax(0, 1fr); } }
+.s-tip { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px;
+  display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.s-tip h2 { margin: 0; font-size: 18px; color: var(--ink); }
+.s-tip p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.s-tip-topic { font-size: 13px; color: var(--muted); }
+.s-tip-note { font-size: 14px; color: var(--muted); }
+.s-tips-none { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }

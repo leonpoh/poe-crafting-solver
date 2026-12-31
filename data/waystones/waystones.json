@@ -1,0 +1,1961 @@
+{
+  "generated": "2026-12-02",
+  "source": "RePoE-fork PoE2 dump, game version 0.5.5.10 (mods_by_base.Waystones, mods, base_items), read by tools/refresh/apply_waystones.mjs",
+  "limits": {
+    "prefixes": 3,
+    "suffixes": 3
+  },
+  "art": {
+    "1": "Art/2DItems/Maps/EndgameMaps/EndgameMap1.png",
+    "2": "Art/2DItems/Maps/EndgameMaps/EndgameMap2.png",
+    "3": "Art/2DItems/Maps/EndgameMaps/EndgameMap3.png",
+    "4": "Art/2DItems/Maps/EndgameMaps/EndgameMap4.png",
+    "5": "Art/2DItems/Maps/EndgameMaps/EndgameMap5.png",
+    "6": "Art/2DItems/Maps/EndgameMaps/EndgameMap6.png",
+    "7": "Art/2DItems/Maps/EndgameMaps/EndgameMap7.png",
+    "8": "Art/2DItems/Maps/EndgameMaps/EndgameMap8.png",
+    "9": "Art/2DItems/Maps/EndgameMaps/EndgameMap9.png",
+    "10": "Art/2DItems/Maps/EndgameMaps/EndgameMap10.png",
+    "11": "Art/2DItems/Maps/EndgameMaps/EndgameMap11.png",
+    "12": "Art/2DItems/Maps/EndgameMaps/EndgameMap12.png",
+    "13": "Art/2DItems/Maps/EndgameMaps/EndgameMap13.png",
+    "14": "Art/2DItems/Maps/EndgameMaps/EndgameMap14.png",
+    "15": "Art/2DItems/Maps/EndgameMaps/EndgameMap15.png",
+    "16": "Art/2DItems/Maps/EndgameMaps/EndgameMap16.png"
+  },
+  "brackets": [
+    {
+      "id": "map_key_low",
+      "tiers": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "prefixes": [
+        "MapMonsterAccuracy1",
+        "MapMonsterArmourBreak1",
+        "MapMonsterBleeding1",
+        "MapMonsterCritIncrease1",
+        "MapMonsterDamageAsChaos1",
+        "MapMonsterDamageAsCold1",
+        "MapMonsterDamageAsFire1",
+        "MapMonsterDamageAsLightning1",
+        "MapMonsterDamageIncrease1",
+        "MapMonsterLifeIncrease1",
+        "MapMonsterPoisoning1",
+        "MapMonsterStunBuildup1",
+        "MapMonstersElementalPenetration1"
+      ],
+      "suffixes": [
+        "MapMonsterArmoured1",
+        "MapMonsterElementAilmentChance1",
+        "MapMonsterElementalResistances1",
+        "MapMonsterEnergyShield1",
+        "MapMonsterEvasive1",
+        "MapMonsterStunAilmentThreshold1",
+        "MapMonstersBaseSelfCriticalMultiplier1",
+        "MapMonstersCurseEffectOnSelf1",
+        "MapPlayerCooldownRecovery1",
+        "MapPlayerElementalWeakness1",
+        "MapPlayerEnfeeble1",
+        "MapPlayerFlaskChargeGain1",
+        "MapPlayerMaximumResists1",
+        "MapPlayerRecoveryRate1",
+        "MapPlayerTemporalChains1",
+        "MapSpreadBurningGround1",
+        "MapSpreadChilledGround1",
+        "MapSpreadShockedGround1"
+      ]
+    },
+    {
+      "id": "map_key_medium",
+      "tiers": [
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "prefixes": [
+        "MapMonsterAccuracy2",
+        "MapMonsterArmourBreak2",
+        "MapMonsterBleeding2",
+        "MapMonsterCritIncrease2",
+        "MapMonsterDamageAsChaos2",
+        "MapMonsterDamageAsCold2",
+        "MapMonsterDamageAsFire2",
+        "MapMonsterDamageAsLightning2",
+        "MapMonsterDamageIncrease2",
+        "MapMonsterLifeIncrease2",
+        "MapMonsterPoisoning2",
+        "MapMonsterStunBuildup2",
+        "MapMonstersElementalPenetration2"
+      ],
+      "suffixes": [
+        "MapMonsterArmoured1",
+        "MapMonsterElementAilmentChance2",
+        "MapMonsterElementalResistances2",
+        "MapMonsterEnergyShield1",
+        "MapMonsterEvasive1",
+        "MapMonsterStunAilmentThreshold2",
+        "MapMonstersBaseSelfCriticalMultiplier2",
+        "MapMonstersCurseEffectOnSelf2",
+        "MapPlayerCooldownRecovery2",
+        "MapPlayerElementalWeakness1",
+        "MapPlayerEnfeeble1",
+        "MapPlayerFlaskChargeGain2",
+        "MapPlayerMaximumResists2",
+        "MapPlayerRecoveryRate2",
+        "MapPlayerTemporalChains1",
+        "MapSpreadBurningGround2",
+        "MapSpreadChilledGround2",
+        "MapSpreadShockedGround2"
+      ]
+    },
+    {
+      "id": "map_key_high",
+      "tiers": [
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "prefixes": [
+        "MapMonsterAccuracy3",
+        "MapMonsterArmourBreak3",
+        "MapMonsterBleeding3",
+        "MapMonsterCritIncrease3",
+        "MapMonsterDamageAsChaos3",
+        "MapMonsterDamageAsCold3",
+        "MapMonsterDamageAsFire3",
+        "MapMonsterDamageAsLightning3",
+        "MapMonsterDamageIncrease3",
+        "MapMonsterLifeIncrease3",
+        "MapMonsterPoisoning3",
+        "MapMonsterSpeedIncrease3",
+        "MapMonsterStunBuildup3",
+        "MapMonstersElementalPenetration3"
+      ],
+      "suffixes": [
+        "MapMonsterArmoured1",
+        "MapMonsterElementAilmentChance3",
+        "MapMonsterElementalResistances3",
+        "MapMonsterEnergyShield1",
+        "MapMonsterEvasive1",
+        "MapMonsterStunAilmentThreshold3",
+        "MapMonstersBaseSelfCriticalMultiplier3",
+        "MapMonstersCurseEffectOnSelf3",
+        "MapPlayerCooldownRecovery3",
+        "MapPlayerElementalWeakness1",
+        "MapPlayerEnfeeble1",
+        "MapPlayerFlaskChargeGain3",
+        "MapPlayerMaximumResists3",
+        "MapPlayerRecoveryRate3",
+        "MapPlayerTemporalChains1",
+        "MapSpreadBurningGround3",
+        "MapSpreadChilledGround3",
+        "MapSpreadShockedGround3"
+      ]
+    },
+    {
+      "id": "map_key_highest",
+      "tiers": [
+        16
+      ],
+      "prefixes": [
+        "MapMonsterAccuracy4",
+        "MapMonsterArmourBreak4",
+        "MapMonsterBleeding4",
+        "MapMonsterCritIncrease4",
+        "MapMonsterDamageAsChaos4",
+        "MapMonsterDamageAsCold4",
+        "MapMonsterDamageAsFire4",
+        "MapMonsterDamageAsLightning4",
+        "MapMonsterDamageIncrease4",
+        "MapMonsterLifeIncrease4",
+        "MapMonsterPoisoning4",
+        "MapMonsterSpeedIncrease4",
+        "MapMonsterStunBuildup4",
+        "MapMonstersElementalPenetration4"
+      ],
+      "suffixes": [
+        "MapMonsterArmoured1",
+        "MapMonsterElementAilmentChance4",
+        "MapMonsterElementalResistances4",
+        "MapMonsterEnergyShield1",
+        "MapMonsterEvasive1",
+        "MapMonsterStunAilmentThreshold4",
+        "MapMonstersBaseSelfCriticalMultiplier4",
+        "MapMonstersCurseEffectOnSelf4",
+        "MapPlayerCooldownRecovery4",
+        "MapPlayerElementalWeakness1",
+        "MapPlayerEnfeeble1",
+        "MapPlayerFlaskChargeGain4",
+        "MapPlayerMaximumResists4",
+        "MapPlayerRecoveryRate4",
+        "MapPlayerTemporalChains1",
+        "MapSpreadBurningGround4",
+        "MapSpreadChilledGround4",
+        "MapSpreadShockedGround4"
+      ]
+    }
+  ],
+  "mods": {
+    "MapMonsterAccuracy1": {
+      "id": "MapMonsterAccuracy1",
+      "type": "MapMonsterAccuracy",
+      "side": "prefix",
+      "family": "MapMonstersAccuracy",
+      "lines": [
+        "Monsters have (10–20)% increased Accuracy Rating",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterAccuracy2": {
+      "id": "MapMonsterAccuracy2",
+      "type": "MapMonsterAccuracy",
+      "side": "prefix",
+      "family": "MapMonstersAccuracy",
+      "lines": [
+        "Monsters have (20–30)% increased Accuracy Rating",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterAccuracy3": {
+      "id": "MapMonsterAccuracy3",
+      "type": "MapMonsterAccuracy",
+      "side": "prefix",
+      "family": "MapMonstersAccuracy",
+      "lines": [
+        "Monsters have (30–40)% increased Accuracy Rating",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterAccuracy4": {
+      "id": "MapMonsterAccuracy4",
+      "type": "MapMonsterAccuracy",
+      "side": "prefix",
+      "family": "MapMonstersAccuracy",
+      "lines": [
+        "Monsters have (40–50)% increased Accuracy Rating",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterArmourBreak1": {
+      "id": "MapMonsterArmourBreak1",
+      "type": "MapMonsterArmourBreak",
+      "side": "prefix",
+      "family": "MapMonstersArmourBreak",
+      "lines": [
+        "Monsters Break Armour equal to (15–20)% of Physical Damage dealt",
+        "10% more Waystones found in Area",
+        "19% more Magic and Rare Monsters",
+        "Rare Monsters have 19% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 19,
+        "waystones": 10
+      }
+    },
+    "MapMonsterArmourBreak2": {
+      "id": "MapMonsterArmourBreak2",
+      "type": "MapMonsterArmourBreak",
+      "side": "prefix",
+      "family": "MapMonstersArmourBreak",
+      "lines": [
+        "Monsters Break Armour equal to (20–25)% of Physical Damage dealt",
+        "10% more Waystones found in Area",
+        "19% more Magic and Rare Monsters",
+        "Rare Monsters have 19% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 19,
+        "waystones": 10
+      }
+    },
+    "MapMonsterArmourBreak3": {
+      "id": "MapMonsterArmourBreak3",
+      "type": "MapMonsterArmourBreak",
+      "side": "prefix",
+      "family": "MapMonstersArmourBreak",
+      "lines": [
+        "Monsters Break Armour equal to (25–30)% of Physical Damage dealt",
+        "10% more Waystones found in Area",
+        "19% more Magic and Rare Monsters",
+        "Rare Monsters have 19% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 19,
+        "waystones": 10
+      }
+    },
+    "MapMonsterArmourBreak4": {
+      "id": "MapMonsterArmourBreak4",
+      "type": "MapMonsterArmourBreak",
+      "side": "prefix",
+      "family": "MapMonstersArmourBreak",
+      "lines": [
+        "Monsters Break Armour equal to (30–45)% of Physical Damage dealt",
+        "10% more Waystones found in Area",
+        "19% more Magic and Rare Monsters",
+        "Rare Monsters have 19% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 19,
+        "waystones": 10
+      }
+    },
+    "MapMonsterArmoured1": {
+      "id": "MapMonsterArmoured1",
+      "type": "MapMonsterArmoured",
+      "side": "suffix",
+      "family": "MapMonstersArmoured",
+      "lines": [
+        "Monsters are Armoured",
+        "15% more Waystones found in Area",
+        "18% more Magic and Rare Monsters",
+        "Rare Monsters have 18% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 18,
+        "waystones": 15
+      }
+    },
+    "MapMonsterBleeding1": {
+      "id": "MapMonsterBleeding1",
+      "type": "MapMonsterBleeding",
+      "side": "prefix",
+      "family": "MapBleeding",
+      "lines": [
+        "Monsters have (5–10)% chance to inflict Bleeding on Hit",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterBleeding2": {
+      "id": "MapMonsterBleeding2",
+      "type": "MapMonsterBleeding",
+      "side": "prefix",
+      "family": "MapBleeding",
+      "lines": [
+        "Monsters have (10–15)% chance to inflict Bleeding on Hit",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterBleeding3": {
+      "id": "MapMonsterBleeding3",
+      "type": "MapMonsterBleeding",
+      "side": "prefix",
+      "family": "MapBleeding",
+      "lines": [
+        "Monsters have (15–20)% chance to inflict Bleeding on Hit",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterBleeding4": {
+      "id": "MapMonsterBleeding4",
+      "type": "MapMonsterBleeding",
+      "side": "prefix",
+      "family": "MapBleeding",
+      "lines": [
+        "Monsters have (20–25)% chance to inflict Bleeding on Hit",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterCritIncrease1": {
+      "id": "MapMonsterCritIncrease1",
+      "type": "MapMonsterCritIncrease",
+      "side": "prefix",
+      "family": "MapMonsterCriticalStrikesAndDamage",
+      "lines": [
+        "Monsters have (80–120)% increased Critical Hit Chance",
+        "Monsters have +(11–15)% Critical Damage Bonus",
+        "15% more Waystones found in Area",
+        "9% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 9,
+        "waystones": 15
+      }
+    },
+    "MapMonsterCritIncrease2": {
+      "id": "MapMonsterCritIncrease2",
+      "type": "MapMonsterCritIncrease",
+      "side": "prefix",
+      "family": "MapMonsterCriticalStrikesAndDamage",
+      "lines": [
+        "Monsters have (140–180)% increased Critical Hit Chance",
+        "Monsters have +(16–20)% Critical Damage Bonus",
+        "15% more Waystones found in Area",
+        "9% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 9,
+        "waystones": 15
+      }
+    },
+    "MapMonsterCritIncrease3": {
+      "id": "MapMonsterCritIncrease3",
+      "type": "MapMonsterCritIncrease",
+      "side": "prefix",
+      "family": "MapMonsterCriticalStrikesAndDamage",
+      "lines": [
+        "Monsters have (200–240)% increased Critical Hit Chance",
+        "Monsters have +(21–25)% Critical Damage Bonus",
+        "15% more Waystones found in Area",
+        "9% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 9,
+        "waystones": 15
+      }
+    },
+    "MapMonsterCritIncrease4": {
+      "id": "MapMonsterCritIncrease4",
+      "type": "MapMonsterCritIncrease",
+      "side": "prefix",
+      "family": "MapMonsterCriticalStrikesAndDamage",
+      "lines": [
+        "Monsters have (260–300)% increased Critical Hit Chance",
+        "Monsters have +(26–30)% Critical Damage Bonus",
+        "15% more Waystones found in Area",
+        "9% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 9,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsChaos1": {
+      "id": "MapMonsterDamageAsChaos1",
+      "type": "MapMonsterDamageAsChaos",
+      "side": "prefix",
+      "family": "MapMonsterChaosDamage",
+      "lines": [
+        "Monsters deal (5–9)% of Damage as Extra Chaos",
+        "15% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsChaos2": {
+      "id": "MapMonsterDamageAsChaos2",
+      "type": "MapMonsterDamageAsChaos",
+      "side": "prefix",
+      "family": "MapMonsterChaosDamage",
+      "lines": [
+        "Monsters deal (10–14)% of Damage as Extra Chaos",
+        "15% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsChaos3": {
+      "id": "MapMonsterDamageAsChaos3",
+      "type": "MapMonsterDamageAsChaos",
+      "side": "prefix",
+      "family": "MapMonsterChaosDamage",
+      "lines": [
+        "Monsters deal (15–19)% of Damage as Extra Chaos",
+        "15% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsChaos4": {
+      "id": "MapMonsterDamageAsChaos4",
+      "type": "MapMonsterDamageAsChaos",
+      "side": "prefix",
+      "family": "MapMonsterChaosDamage",
+      "lines": [
+        "Monsters deal (20–24)% of Damage as Extra Chaos",
+        "15% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsCold1": {
+      "id": "MapMonsterDamageAsCold1",
+      "type": "MapMonsterDamageAsCold",
+      "side": "prefix",
+      "family": "MapMonsterColdDamage",
+      "lines": [
+        "Monsters deal (5–9)% of Damage as Extra Cold",
+        "15% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsCold2": {
+      "id": "MapMonsterDamageAsCold2",
+      "type": "MapMonsterDamageAsCold",
+      "side": "prefix",
+      "family": "MapMonsterColdDamage",
+      "lines": [
+        "Monsters deal (10–14)% of Damage as Extra Cold",
+        "15% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsCold3": {
+      "id": "MapMonsterDamageAsCold3",
+      "type": "MapMonsterDamageAsCold",
+      "side": "prefix",
+      "family": "MapMonsterColdDamage",
+      "lines": [
+        "Monsters deal (15–19)% of Damage as Extra Cold",
+        "15% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsCold4": {
+      "id": "MapMonsterDamageAsCold4",
+      "type": "MapMonsterDamageAsCold",
+      "side": "prefix",
+      "family": "MapMonsterColdDamage",
+      "lines": [
+        "Monsters deal (20–24)% of Damage as Extra Cold",
+        "15% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsFire1": {
+      "id": "MapMonsterDamageAsFire1",
+      "type": "MapMonsterDamageAsFire",
+      "side": "prefix",
+      "family": "MapMonsterFireDamage",
+      "lines": [
+        "Monsters deal (5–9)% of Damage as Extra Fire",
+        "15% more Waystones found in Area",
+        "Monsters have 16% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 16,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsFire2": {
+      "id": "MapMonsterDamageAsFire2",
+      "type": "MapMonsterDamageAsFire",
+      "side": "prefix",
+      "family": "MapMonsterFireDamage",
+      "lines": [
+        "Monsters deal (10–14)% of Damage as Extra Fire",
+        "15% more Waystones found in Area",
+        "Monsters have 16% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 16,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsFire3": {
+      "id": "MapMonsterDamageAsFire3",
+      "type": "MapMonsterDamageAsFire",
+      "side": "prefix",
+      "family": "MapMonsterFireDamage",
+      "lines": [
+        "Monsters deal (15–19)% of Damage as Extra Fire",
+        "15% more Waystones found in Area",
+        "Monsters have 16% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 16,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsFire4": {
+      "id": "MapMonsterDamageAsFire4",
+      "type": "MapMonsterDamageAsFire",
+      "side": "prefix",
+      "family": "MapMonsterFireDamage",
+      "lines": [
+        "Monsters deal (20–24)% of Damage as Extra Fire",
+        "15% more Waystones found in Area",
+        "Monsters have 16% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 16,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsLightning1": {
+      "id": "MapMonsterDamageAsLightning1",
+      "type": "MapMonsterDamageAsLightning",
+      "side": "prefix",
+      "family": "MapMonsterLightningDamage",
+      "lines": [
+        "Monsters deal (5–9)% of Damage as Extra Lightning",
+        "15% more Waystones found in Area",
+        "8% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 8,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsLightning2": {
+      "id": "MapMonsterDamageAsLightning2",
+      "type": "MapMonsterDamageAsLightning",
+      "side": "prefix",
+      "family": "MapMonsterLightningDamage",
+      "lines": [
+        "Monsters deal (10–14)% of Damage as Extra Lightning",
+        "15% more Waystones found in Area",
+        "8% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 8,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsLightning3": {
+      "id": "MapMonsterDamageAsLightning3",
+      "type": "MapMonsterDamageAsLightning",
+      "side": "prefix",
+      "family": "MapMonsterLightningDamage",
+      "lines": [
+        "Monsters deal (15–19)% of Damage as Extra Lightning",
+        "15% more Waystones found in Area",
+        "8% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 8,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageAsLightning4": {
+      "id": "MapMonsterDamageAsLightning4",
+      "type": "MapMonsterDamageAsLightning",
+      "side": "prefix",
+      "family": "MapMonsterLightningDamage",
+      "lines": [
+        "Monsters deal (20–24)% of Damage as Extra Lightning",
+        "15% more Waystones found in Area",
+        "8% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 8,
+        "waystones": 15
+      }
+    },
+    "MapMonsterDamageIncrease1": {
+      "id": "MapMonsterDamageIncrease1",
+      "type": "MapMonsterDamageIncrease",
+      "side": "prefix",
+      "family": "MapMonsterDamage",
+      "lines": [
+        "(5–9)% increased Monster Damage",
+        "20% more Waystones found in Area",
+        "25% more Magic and Rare Monsters",
+        "Rare Monsters have 25% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 25,
+        "waystones": 20
+      }
+    },
+    "MapMonsterDamageIncrease2": {
+      "id": "MapMonsterDamageIncrease2",
+      "type": "MapMonsterDamageIncrease",
+      "side": "prefix",
+      "family": "MapMonsterDamage",
+      "lines": [
+        "(10–14)% increased Monster Damage",
+        "20% more Waystones found in Area",
+        "25% more Magic and Rare Monsters",
+        "Rare Monsters have 25% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 25,
+        "waystones": 20
+      }
+    },
+    "MapMonsterDamageIncrease3": {
+      "id": "MapMonsterDamageIncrease3",
+      "type": "MapMonsterDamageIncrease",
+      "side": "prefix",
+      "family": "MapMonsterDamage",
+      "lines": [
+        "(15–19)% increased Monster Damage",
+        "20% more Waystones found in Area",
+        "25% more Magic and Rare Monsters",
+        "Rare Monsters have 25% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 25,
+        "waystones": 20
+      }
+    },
+    "MapMonsterDamageIncrease4": {
+      "id": "MapMonsterDamageIncrease4",
+      "type": "MapMonsterDamageIncrease",
+      "side": "prefix",
+      "family": "MapMonsterDamage",
+      "lines": [
+        "(20–24)% increased Monster Damage",
+        "20% more Waystones found in Area",
+        "25% more Magic and Rare Monsters",
+        "Rare Monsters have 25% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 25,
+        "waystones": 20
+      }
+    },
+    "MapMonsterElementAilmentChance1": {
+      "id": "MapMonsterElementAilmentChance1",
+      "type": "MapMonsterElementAilmentChance",
+      "side": "suffix",
+      "family": "MapMonstersAilmentChance",
+      "lines": [
+        "Monster have (60–79)% increased Elemental Ailment Application",
+        "15% more Waystones found in Area",
+        "11% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 11,
+        "waystones": 15
+      }
+    },
+    "MapMonsterElementAilmentChance2": {
+      "id": "MapMonsterElementAilmentChance2",
+      "type": "MapMonsterElementAilmentChance",
+      "side": "suffix",
+      "family": "MapMonstersAilmentChance",
+      "lines": [
+        "Monster have (80–99)% increased Elemental Ailment Application",
+        "15% more Waystones found in Area",
+        "11% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 11,
+        "waystones": 15
+      }
+    },
+    "MapMonsterElementAilmentChance3": {
+      "id": "MapMonsterElementAilmentChance3",
+      "type": "MapMonsterElementAilmentChance",
+      "side": "suffix",
+      "family": "MapMonstersAilmentChance",
+      "lines": [
+        "Monster have (100–119)% increased Elemental Ailment Application",
+        "15% more Waystones found in Area",
+        "11% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 11,
+        "waystones": 15
+      }
+    },
+    "MapMonsterElementAilmentChance4": {
+      "id": "MapMonsterElementAilmentChance4",
+      "type": "MapMonsterElementAilmentChance",
+      "side": "suffix",
+      "family": "MapMonstersAilmentChance",
+      "lines": [
+        "Monster have (120–130)% increased Elemental Ailment Application",
+        "15% more Waystones found in Area",
+        "11% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 11,
+        "waystones": 15
+      }
+    },
+    "MapMonsterElementalResistances1": {
+      "id": "MapMonsterElementalResistances1",
+      "type": "MapMonsterElementalResistances",
+      "side": "suffix",
+      "family": "MapMonstersAllResistances",
+      "lines": [
+        "+(20–24)% Monster Elemental Resistances",
+        "10% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 10
+      }
+    },
+    "MapMonsterElementalResistances2": {
+      "id": "MapMonsterElementalResistances2",
+      "type": "MapMonsterElementalResistances",
+      "side": "suffix",
+      "family": "MapMonstersAllResistances",
+      "lines": [
+        "+(25–29)% Monster Elemental Resistances",
+        "10% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 10
+      }
+    },
+    "MapMonsterElementalResistances3": {
+      "id": "MapMonsterElementalResistances3",
+      "type": "MapMonsterElementalResistances",
+      "side": "suffix",
+      "family": "MapMonstersAllResistances",
+      "lines": [
+        "+(30–34)% Monster Elemental Resistances",
+        "10% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 10
+      }
+    },
+    "MapMonsterElementalResistances4": {
+      "id": "MapMonsterElementalResistances4",
+      "type": "MapMonsterElementalResistances",
+      "side": "suffix",
+      "family": "MapMonstersAllResistances",
+      "lines": [
+        "+(35–40)% Monster Elemental Resistances",
+        "10% more Waystones found in Area",
+        "14% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 14,
+        "waystones": 10
+      }
+    },
+    "MapMonsterEnergyShield1": {
+      "id": "MapMonsterEnergyShield1",
+      "type": "MapMonsterEnergyShield",
+      "side": "suffix",
+      "family": "MapMonstersEnergyShield",
+      "lines": [
+        "Monsters gain (12–25)% of maximum Life as Extra maximum Energy Shield",
+        "15% more Waystones found in Area",
+        "13% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 13,
+        "waystones": 15
+      }
+    },
+    "MapMonsterEvasive1": {
+      "id": "MapMonsterEvasive1",
+      "type": "MapMonsterEvasive",
+      "side": "suffix",
+      "family": "MapMonstersEvasive",
+      "lines": [
+        "Monsters are Evasive",
+        "15% more Waystones found in Area",
+        "6% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 6,
+        "waystones": 15
+      }
+    },
+    "MapMonsterLifeIncrease1": {
+      "id": "MapMonsterLifeIncrease1",
+      "type": "MapMonsterLifeIncrease",
+      "side": "prefix",
+      "family": "MapMonsterLife",
+      "lines": [
+        "(10–14)% more Monster Life",
+        "15% more Waystones found in Area",
+        "23% more Magic and Rare Monsters",
+        "Rare Monsters have 23% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 23,
+        "waystones": 15
+      }
+    },
+    "MapMonsterLifeIncrease2": {
+      "id": "MapMonsterLifeIncrease2",
+      "type": "MapMonsterLifeIncrease",
+      "side": "prefix",
+      "family": "MapMonsterLife",
+      "lines": [
+        "(15–19)% more Monster Life",
+        "15% more Waystones found in Area",
+        "23% more Magic and Rare Monsters",
+        "Rare Monsters have 23% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 23,
+        "waystones": 15
+      }
+    },
+    "MapMonsterLifeIncrease3": {
+      "id": "MapMonsterLifeIncrease3",
+      "type": "MapMonsterLifeIncrease",
+      "side": "prefix",
+      "family": "MapMonsterLife",
+      "lines": [
+        "(20–25)% more Monster Life",
+        "15% more Waystones found in Area",
+        "23% more Magic and Rare Monsters",
+        "Rare Monsters have 23% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 23,
+        "waystones": 15
+      }
+    },
+    "MapMonsterLifeIncrease4": {
+      "id": "MapMonsterLifeIncrease4",
+      "type": "MapMonsterLifeIncrease",
+      "side": "prefix",
+      "family": "MapMonsterLife",
+      "lines": [
+        "(26–30)% more Monster Life",
+        "15% more Waystones found in Area",
+        "23% more Magic and Rare Monsters",
+        "Rare Monsters have 23% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 23,
+        "waystones": 15
+      }
+    },
+    "MapMonsterPoisoning1": {
+      "id": "MapMonsterPoisoning1",
+      "type": "MapMonsterPoisoning",
+      "side": "prefix",
+      "family": "MapPoisoning",
+      "lines": [
+        "Monsters have (13–19)% chance to Poison on Hit",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterPoisoning2": {
+      "id": "MapMonsterPoisoning2",
+      "type": "MapMonsterPoisoning",
+      "side": "prefix",
+      "family": "MapPoisoning",
+      "lines": [
+        "Monsters have (20–26)% chance to Poison on Hit",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterPoisoning3": {
+      "id": "MapMonsterPoisoning3",
+      "type": "MapMonsterPoisoning",
+      "side": "prefix",
+      "family": "MapPoisoning",
+      "lines": [
+        "Monsters have (27–33)% chance to Poison on Hit",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonsterPoisoning4": {
+      "id": "MapMonsterPoisoning4",
+      "type": "MapMonsterPoisoning",
+      "side": "prefix",
+      "family": "MapPoisoning",
+      "lines": [
+        "Monsters have (34–40)% chance to Poison on Hit",
+        "10% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 10
+      }
+    },
+    "MapMonstersBaseSelfCriticalMultiplier1": {
+      "id": "MapMonstersBaseSelfCriticalMultiplier1",
+      "type": "MapMonstersBaseSelfCriticalMultiplier",
+      "side": "suffix",
+      "family": "MapMonstersBaseSelfCriticalMultiplier",
+      "lines": [
+        "Monsters take (15–19)% reduced Extra Damage from Critical Hits",
+        "10% more Waystones found in Area",
+        "18% more Magic and Rare Monsters",
+        "Rare Monsters have 18% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 18,
+        "waystones": 10
+      }
+    },
+    "MapMonstersBaseSelfCriticalMultiplier2": {
+      "id": "MapMonstersBaseSelfCriticalMultiplier2",
+      "type": "MapMonstersBaseSelfCriticalMultiplier",
+      "side": "suffix",
+      "family": "MapMonstersBaseSelfCriticalMultiplier",
+      "lines": [
+        "Monsters take (20–25)% reduced Extra Damage from Critical Hits",
+        "10% more Waystones found in Area",
+        "18% more Magic and Rare Monsters",
+        "Rare Monsters have 18% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 18,
+        "waystones": 10
+      }
+    },
+    "MapMonstersBaseSelfCriticalMultiplier3": {
+      "id": "MapMonstersBaseSelfCriticalMultiplier3",
+      "type": "MapMonstersBaseSelfCriticalMultiplier",
+      "side": "suffix",
+      "family": "MapMonstersBaseSelfCriticalMultiplier",
+      "lines": [
+        "Monsters take (26–30)% reduced Extra Damage from Critical Hits",
+        "10% more Waystones found in Area",
+        "18% more Magic and Rare Monsters",
+        "Rare Monsters have 18% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 18,
+        "waystones": 10
+      }
+    },
+    "MapMonstersBaseSelfCriticalMultiplier4": {
+      "id": "MapMonstersBaseSelfCriticalMultiplier4",
+      "type": "MapMonstersBaseSelfCriticalMultiplier",
+      "side": "suffix",
+      "family": "MapMonstersBaseSelfCriticalMultiplier",
+      "lines": [
+        "Monsters take (26–30)% reduced Extra Damage from Critical Hits",
+        "10% more Waystones found in Area",
+        "18% more Magic and Rare Monsters",
+        "Rare Monsters have 18% more chance of Monster Modifiers"
+      ],
+      "loot": {
+        "kind": "monsters",
+        "value": 18,
+        "waystones": 10
+      }
+    },
+    "MapMonstersCurseEffectOnSelf1": {
+      "id": "MapMonstersCurseEffectOnSelf1",
+      "type": "MapMonstersCurseEffectOnSelf",
+      "side": "suffix",
+      "family": "MapMonstersCurseEffectOnSelfFinal",
+      "lines": [
+        "(30–20)% less effect of Curses on Monsters",
+        "10% more Waystones found in Area",
+        "10% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 10,
+        "waystones": 10
+      }
+    },
+    "MapMonstersCurseEffectOnSelf2": {
+      "id": "MapMonstersCurseEffectOnSelf2",
+      "type": "MapMonstersCurseEffectOnSelf",
+      "side": "suffix",
+      "family": "MapMonstersCurseEffectOnSelfFinal",
+      "lines": [
+        "(40–30)% less effect of Curses on Monsters",
+        "10% more Waystones found in Area",
+        "10% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 10,
+        "waystones": 10
+      }
+    },
+    "MapMonstersCurseEffectOnSelf3": {
+      "id": "MapMonstersCurseEffectOnSelf3",
+      "type": "MapMonstersCurseEffectOnSelf",
+      "side": "suffix",
+      "family": "MapMonstersCurseEffectOnSelfFinal",
+      "lines": [
+        "(50–40)% less effect of Curses on Monsters",
+        "10% more Waystones found in Area",
+        "10% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 10,
+        "waystones": 10
+      }
+    },
+    "MapMonstersCurseEffectOnSelf4": {
+      "id": "MapMonstersCurseEffectOnSelf4",
+      "type": "MapMonstersCurseEffectOnSelf",
+      "side": "suffix",
+      "family": "MapMonstersCurseEffectOnSelfFinal",
+      "lines": [
+        "(50–40)% less effect of Curses on Monsters",
+        "10% more Waystones found in Area",
+        "10% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 10,
+        "waystones": 10
+      }
+    },
+    "MapMonstersElementalPenetration1": {
+      "id": "MapMonstersElementalPenetration1",
+      "type": "MapMonstersElementalPenetration",
+      "side": "prefix",
+      "family": "MapMonstersElementalPenetration",
+      "lines": [
+        "Monster Damage Penetrates (6–8)% Elemental Resistances",
+        "20% more Waystones found in Area",
+        "16% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 16,
+        "waystones": 20
+      }
+    },
+    "MapMonstersElementalPenetration2": {
+      "id": "MapMonstersElementalPenetration2",
+      "type": "MapMonstersElementalPenetration",
+      "side": "prefix",
+      "family": "MapMonstersElementalPenetration",
+      "lines": [
+        "Monster Damage Penetrates (9–11)% Elemental Resistances",
+        "20% more Waystones found in Area",
+        "16% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 16,
+        "waystones": 20
+      }
+    },
+    "MapMonstersElementalPenetration3": {
+      "id": "MapMonstersElementalPenetration3",
+      "type": "MapMonstersElementalPenetration",
+      "side": "prefix",
+      "family": "MapMonstersElementalPenetration",
+      "lines": [
+        "Monster Damage Penetrates (12–14)% Elemental Resistances",
+        "20% more Waystones found in Area",
+        "16% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 16,
+        "waystones": 20
+      }
+    },
+    "MapMonstersElementalPenetration4": {
+      "id": "MapMonstersElementalPenetration4",
+      "type": "MapMonstersElementalPenetration",
+      "side": "prefix",
+      "family": "MapMonstersElementalPenetration",
+      "lines": [
+        "Monster Damage Penetrates (14–16)% Elemental Resistances",
+        "20% more Waystones found in Area",
+        "16% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 16,
+        "waystones": 20
+      }
+    },
+    "MapMonsterSpeedIncrease3": {
+      "id": "MapMonsterSpeedIncrease3",
+      "type": "MapMonsterSpeedIncrease",
+      "side": "prefix",
+      "family": "MapMonsterFast",
+      "lines": [
+        "Monsters have (10–15)% increased Attack, Cast and Movement Speed",
+        "25% more Waystones found in Area",
+        "9% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 9,
+        "waystones": 25
+      }
+    },
+    "MapMonsterSpeedIncrease4": {
+      "id": "MapMonsterSpeedIncrease4",
+      "type": "MapMonsterSpeedIncrease",
+      "side": "prefix",
+      "family": "MapMonsterFast",
+      "lines": [
+        "Monsters have (10–15)% increased Attack, Cast and Movement Speed",
+        "25% more Waystones found in Area",
+        "9% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 9,
+        "waystones": 25
+      }
+    },
+    "MapMonsterStunAilmentThreshold1": {
+      "id": "MapMonsterStunAilmentThreshold1",
+      "type": "MapMonsterStunAilmentThreshold",
+      "side": "suffix",
+      "family": "MapMonstersStunAndAilmentThreshold",
+      "lines": [
+        "Monsters have (30–39)% increased Stun Threshold",
+        "Monsters have (30–39)% increased Ailment Threshold",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterStunAilmentThreshold2": {
+      "id": "MapMonsterStunAilmentThreshold2",
+      "type": "MapMonsterStunAilmentThreshold",
+      "side": "suffix",
+      "family": "MapMonstersStunAndAilmentThreshold",
+      "lines": [
+        "Monsters have (40–49)% increased Stun Threshold",
+        "Monsters have (50–59)% increased Ailment Threshold",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterStunAilmentThreshold3": {
+      "id": "MapMonsterStunAilmentThreshold3",
+      "type": "MapMonsterStunAilmentThreshold",
+      "side": "suffix",
+      "family": "MapMonstersStunAndAilmentThreshold",
+      "lines": [
+        "Monsters have (60–69)% increased Stun Threshold",
+        "Monsters have (70–79)% increased Ailment Threshold",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterStunAilmentThreshold4": {
+      "id": "MapMonsterStunAilmentThreshold4",
+      "type": "MapMonsterStunAilmentThreshold",
+      "side": "suffix",
+      "family": "MapMonstersStunAndAilmentThreshold",
+      "lines": [
+        "Monsters have (70–79)% increased Stun Threshold",
+        "Monsters have (70–79)% increased Ailment Threshold",
+        "10% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 10
+      }
+    },
+    "MapMonsterStunBuildup1": {
+      "id": "MapMonsterStunBuildup1",
+      "type": "MapMonsterStunBuildup",
+      "side": "prefix",
+      "family": "MapMonstersStunBuildup",
+      "lines": [
+        "Monsters have (50–60)% increased Stun Buildup",
+        "15% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 15
+      }
+    },
+    "MapMonsterStunBuildup2": {
+      "id": "MapMonsterStunBuildup2",
+      "type": "MapMonsterStunBuildup",
+      "side": "prefix",
+      "family": "MapMonstersStunBuildup",
+      "lines": [
+        "Monsters have (70–80)% increased Stun Buildup",
+        "15% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 15
+      }
+    },
+    "MapMonsterStunBuildup3": {
+      "id": "MapMonsterStunBuildup3",
+      "type": "MapMonsterStunBuildup",
+      "side": "prefix",
+      "family": "MapMonstersStunBuildup",
+      "lines": [
+        "Monsters have (90–100)% increased Stun Buildup",
+        "15% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 15
+      }
+    },
+    "MapMonsterStunBuildup4": {
+      "id": "MapMonsterStunBuildup4",
+      "type": "MapMonsterStunBuildup",
+      "side": "prefix",
+      "family": "MapMonstersStunBuildup",
+      "lines": [
+        "Monsters have (100–110)% increased Stun Buildup",
+        "15% more Waystones found in Area",
+        "Monsters have 13% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 13,
+        "waystones": 15
+      }
+    },
+    "MapPlayerCooldownRecovery1": {
+      "id": "MapPlayerCooldownRecovery1",
+      "type": "MapPlayerCooldownRecovery",
+      "side": "suffix",
+      "family": "MapPlayerCooldownRecovery",
+      "lines": [
+        "Players have (20–15)% less Cooldown Recovery Rate",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapPlayerCooldownRecovery2": {
+      "id": "MapPlayerCooldownRecovery2",
+      "type": "MapPlayerCooldownRecovery",
+      "side": "suffix",
+      "family": "MapPlayerCooldownRecovery",
+      "lines": [
+        "Players have (25–20)% less Cooldown Recovery Rate",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapPlayerCooldownRecovery3": {
+      "id": "MapPlayerCooldownRecovery3",
+      "type": "MapPlayerCooldownRecovery",
+      "side": "suffix",
+      "family": "MapPlayerCooldownRecovery",
+      "lines": [
+        "Players have (30–25)% less Cooldown Recovery Rate",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapPlayerCooldownRecovery4": {
+      "id": "MapPlayerCooldownRecovery4",
+      "type": "MapPlayerCooldownRecovery",
+      "side": "suffix",
+      "family": "MapPlayerCooldownRecovery",
+      "lines": [
+        "Players have (30–25)% less Cooldown Recovery Rate",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapPlayerElementalWeakness1": {
+      "id": "MapPlayerElementalWeakness1",
+      "type": "MapPlayerElementalWeakness",
+      "side": "suffix",
+      "family": "MapPlayerElementalWeakness",
+      "lines": [
+        "Players are periodically Cursed with Elemental Weakness",
+        "20% more Waystones found in Area",
+        "13% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 13,
+        "waystones": 20
+      }
+    },
+    "MapPlayerEnfeeble1": {
+      "id": "MapPlayerEnfeeble1",
+      "type": "MapPlayerEnfeeble",
+      "side": "suffix",
+      "family": "MapPlayerEnfeeblement",
+      "lines": [
+        "Players are periodically Cursed with Enfeeble",
+        "20% more Waystones found in Area",
+        "Monsters have 16% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 16,
+        "waystones": 20
+      }
+    },
+    "MapPlayerFlaskChargeGain1": {
+      "id": "MapPlayerFlaskChargeGain1",
+      "type": "MapPlayerFlaskChargeGain",
+      "side": "suffix",
+      "family": "MapPlayersGainReducedFlaskCharges",
+      "lines": [
+        "Players gain (24–20)% reduced Flask Charges",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapPlayerFlaskChargeGain2": {
+      "id": "MapPlayerFlaskChargeGain2",
+      "type": "MapPlayerFlaskChargeGain",
+      "side": "suffix",
+      "family": "MapPlayersGainReducedFlaskCharges",
+      "lines": [
+        "Players gain (29–25)% reduced Flask Charges",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapPlayerFlaskChargeGain3": {
+      "id": "MapPlayerFlaskChargeGain3",
+      "type": "MapPlayerFlaskChargeGain",
+      "side": "suffix",
+      "family": "MapPlayersGainReducedFlaskCharges",
+      "lines": [
+        "Players gain (35–30)% reduced Flask Charges",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapPlayerFlaskChargeGain4": {
+      "id": "MapPlayerFlaskChargeGain4",
+      "type": "MapPlayerFlaskChargeGain",
+      "side": "suffix",
+      "family": "MapPlayersGainReducedFlaskCharges",
+      "lines": [
+        "Players gain (35–30)% reduced Flask Charges",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapPlayerMaximumResists1": {
+      "id": "MapPlayerMaximumResists1",
+      "type": "MapPlayerMaximumResists",
+      "side": "suffix",
+      "family": "MapPlayerMaxResists",
+      "lines": [
+        "-(4–3)% maximum Player Resistances",
+        "25% more Waystones found in Area",
+        "10% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 10,
+        "waystones": 25
+      }
+    },
+    "MapPlayerMaximumResists2": {
+      "id": "MapPlayerMaximumResists2",
+      "type": "MapPlayerMaximumResists",
+      "side": "suffix",
+      "family": "MapPlayerMaxResists",
+      "lines": [
+        "-(6–4)% maximum Player Resistances",
+        "25% more Waystones found in Area",
+        "10% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 10,
+        "waystones": 25
+      }
+    },
+    "MapPlayerMaximumResists3": {
+      "id": "MapPlayerMaximumResists3",
+      "type": "MapPlayerMaximumResists",
+      "side": "suffix",
+      "family": "MapPlayerMaxResists",
+      "lines": [
+        "-(8–6)% maximum Player Resistances",
+        "25% more Waystones found in Area",
+        "10% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 10,
+        "waystones": 25
+      }
+    },
+    "MapPlayerMaximumResists4": {
+      "id": "MapPlayerMaximumResists4",
+      "type": "MapPlayerMaximumResists",
+      "side": "suffix",
+      "family": "MapPlayerMaxResists",
+      "lines": [
+        "-(10–8)% maximum Player Resistances",
+        "25% more Waystones found in Area",
+        "10% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 10,
+        "waystones": 25
+      }
+    },
+    "MapPlayerRecoveryRate1": {
+      "id": "MapPlayerRecoveryRate1",
+      "type": "MapPlayerRecoveryRate",
+      "side": "suffix",
+      "family": "MapPlayerReducedRegen",
+      "lines": [
+        "Players have (29–20)% less Recovery Rate of Life and Energy Shield",
+        "20% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 20
+      }
+    },
+    "MapPlayerRecoveryRate2": {
+      "id": "MapPlayerRecoveryRate2",
+      "type": "MapPlayerRecoveryRate",
+      "side": "suffix",
+      "family": "MapPlayerReducedRegen",
+      "lines": [
+        "Players have (35–30)% less Recovery Rate of Life and Energy Shield",
+        "20% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 20
+      }
+    },
+    "MapPlayerRecoveryRate3": {
+      "id": "MapPlayerRecoveryRate3",
+      "type": "MapPlayerRecoveryRate",
+      "side": "suffix",
+      "family": "MapPlayerReducedRegen",
+      "lines": [
+        "Players have (40–36)% less Recovery Rate of Life and Energy Shield",
+        "20% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 20
+      }
+    },
+    "MapPlayerRecoveryRate4": {
+      "id": "MapPlayerRecoveryRate4",
+      "type": "MapPlayerRecoveryRate",
+      "side": "suffix",
+      "family": "MapPlayerReducedRegen",
+      "lines": [
+        "Players have (40–36)% less Recovery Rate of Life and Energy Shield",
+        "20% more Waystones found in Area",
+        "15% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 15,
+        "waystones": 20
+      }
+    },
+    "MapPlayerTemporalChains1": {
+      "id": "MapPlayerTemporalChains1",
+      "type": "MapPlayerTemporalChains",
+      "side": "suffix",
+      "family": "MapPlayerTemporalChains",
+      "lines": [
+        "Players are periodically Cursed with Temporal Chains",
+        "20% more Waystones found in Area",
+        "8% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 8,
+        "waystones": 20
+      }
+    },
+    "MapSpreadBurningGround1": {
+      "id": "MapSpreadBurningGround1",
+      "type": "MapSpreadBurningGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Ignited Ground",
+        "15% more Waystones found in Area",
+        "Monsters have 15% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapSpreadBurningGround2": {
+      "id": "MapSpreadBurningGround2",
+      "type": "MapSpreadBurningGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Ignited Ground",
+        "15% more Waystones found in Area",
+        "Monsters have 15% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapSpreadBurningGround3": {
+      "id": "MapSpreadBurningGround3",
+      "type": "MapSpreadBurningGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Ignited Ground",
+        "15% more Waystones found in Area",
+        "Monsters have 15% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapSpreadBurningGround4": {
+      "id": "MapSpreadBurningGround4",
+      "type": "MapSpreadBurningGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Ignited Ground",
+        "15% more Waystones found in Area",
+        "Monsters have 15% more Effectiveness"
+      ],
+      "loot": {
+        "kind": "effectiveness",
+        "value": 15,
+        "waystones": 15
+      }
+    },
+    "MapSpreadChilledGround1": {
+      "id": "MapSpreadChilledGround1",
+      "type": "MapSpreadChilledGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Chilled Ground",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapSpreadChilledGround2": {
+      "id": "MapSpreadChilledGround2",
+      "type": "MapSpreadChilledGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Chilled Ground",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapSpreadChilledGround3": {
+      "id": "MapSpreadChilledGround3",
+      "type": "MapSpreadChilledGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Chilled Ground",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapSpreadChilledGround4": {
+      "id": "MapSpreadChilledGround4",
+      "type": "MapSpreadChilledGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Chilled Ground",
+        "15% more Waystones found in Area",
+        "12% more Rarity of Items found in this Area"
+      ],
+      "loot": {
+        "kind": "rarity",
+        "value": 12,
+        "waystones": 15
+      }
+    },
+    "MapSpreadShockedGround1": {
+      "id": "MapSpreadShockedGround1",
+      "type": "MapSpreadShockedGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Shocked Ground",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapSpreadShockedGround2": {
+      "id": "MapSpreadShockedGround2",
+      "type": "MapSpreadShockedGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Shocked Ground",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapSpreadShockedGround3": {
+      "id": "MapSpreadShockedGround3",
+      "type": "MapSpreadShockedGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Shocked Ground",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    },
+    "MapSpreadShockedGround4": {
+      "id": "MapSpreadShockedGround4",
+      "type": "MapSpreadShockedGround",
+      "side": "suffix",
+      "family": "MapSpreadGroundEffect",
+      "lines": [
+        "Area has patches of Shocked Ground",
+        "15% more Waystones found in Area",
+        "7% more Pack size"
+      ],
+      "loot": {
+        "kind": "pack",
+        "value": 7,
+        "waystones": 15
+      }
+    }
+  }
+}

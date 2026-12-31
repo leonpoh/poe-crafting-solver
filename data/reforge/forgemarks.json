@@ -1,0 +1,268 @@
+{
+ "source": "Path of Exile 2 client 1.0.0.2.3, table ConquerorsCurrencyTypes and each currency's base item (PyPoE export, 2026-12-12). minModLevel: the lowest modifier level the result can have. maxItemLevel: the highest item level the mark can be used on.",
+ "forgemarks": [
+  {
+   "key": "forgemark:iron",
+   "group": "iron",
+   "strength": "base",
+   "name": "Crimson Iron",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/CrimsonIron.png",
+   "ninja": "crimson-iron",
+   "categories": [
+    "Bows",
+    "Crossbows",
+    "Daggers",
+    "OneHand_Maces",
+    "OneHand_Swords",
+    "Quarterstaves",
+    "Quivers",
+    "Sceptres",
+    "Spears",
+    "Staves",
+    "Talismans",
+    "Traps",
+    "TwoHand_Maces",
+    "TwoHand_Swords",
+    "Wands"
+   ],
+   "minModLevel": 0,
+   "maxItemLevel": 64
+  },
+  {
+   "key": "forgemark:iron_greater",
+   "group": "iron",
+   "strength": "greater",
+   "name": "Sanguine Iron",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/RefinedCrimsonIron.png",
+   "ninja": "sanguine-iron",
+   "categories": [
+    "Bows",
+    "Crossbows",
+    "Daggers",
+    "OneHand_Maces",
+    "OneHand_Swords",
+    "Quarterstaves",
+    "Quivers",
+    "Sceptres",
+    "Spears",
+    "Staves",
+    "Talismans",
+    "Traps",
+    "TwoHand_Maces",
+    "TwoHand_Swords",
+    "Wands"
+   ],
+   "minModLevel": 35
+  },
+  {
+   "key": "forgemark:iron_perfect",
+   "group": "iron",
+   "strength": "perfect",
+   "name": "Sovereign Iron",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/PerfectCrimsonIron.png",
+   "ninja": "sovereign-iron",
+   "categories": [
+    "Bows",
+    "Crossbows",
+    "Daggers",
+    "OneHand_Maces",
+    "OneHand_Swords",
+    "Quarterstaves",
+    "Quivers",
+    "Sceptres",
+    "Spears",
+    "Staves",
+    "Talismans",
+    "Traps",
+    "TwoHand_Maces",
+    "TwoHand_Swords",
+    "Wands"
+   ],
+   "minModLevel": 50
+  },
+  {
+   "key": "forgemark:hide",
+   "group": "hide",
+   "strength": "base",
+   "name": "Scarlet Hide",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/ScarletHide.png",
+   "ninja": "scarlet-hide",
+   "categories": [
+    "Belts",
+    "Body_Armours",
+    "Boots",
+    "Bucklers",
+    "Foci",
+    "Gloves",
+    "Helmets",
+    "Shields"
+   ],
+   "minModLevel": 0,
+   "maxItemLevel": 64
+  },
+  {
+   "key": "forgemark:hide_greater",
+   "group": "hide",
+   "strength": "greater",
+   "name": "Incurable Hide",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/RefinedScarletHide.png",
+   "ninja": "incurable-hide",
+   "categories": [
+    "Belts",
+    "Body_Armours",
+    "Boots",
+    "Bucklers",
+    "Foci",
+    "Gloves",
+    "Helmets",
+    "Shields"
+   ],
+   "minModLevel": 35
+  },
+  {
+   "key": "forgemark:hide_perfect",
+   "group": "hide",
+   "strength": "perfect",
+   "name": "Undying Hide",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/PerfectScarletHide.png",
+   "ninja": "undying-hide",
+   "categories": [
+    "Belts",
+    "Body_Armours",
+    "Boots",
+    "Bucklers",
+    "Foci",
+    "Gloves",
+    "Helmets",
+    "Shields"
+   ],
+   "minModLevel": 50
+  },
+  {
+   "key": "forgemark:gold",
+   "group": "gold",
+   "strength": "base",
+   "name": "Vermilion Gold",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/VermilionGold.png",
+   "ninja": "vermilion-gold",
+   "categories": [
+    "Amulets",
+    "Belts",
+    "Rings"
+   ],
+   "minModLevel": 0,
+   "maxItemLevel": 64
+  },
+  {
+   "key": "forgemark:gold_greater",
+   "group": "gold",
+   "strength": "greater",
+   "name": "Auric Gold",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/RefinedVermilionGold.png",
+   "ninja": "auric-gold",
+   "categories": [
+    "Amulets",
+    "Belts",
+    "Rings"
+   ],
+   "minModLevel": 35
+  },
+  {
+   "key": "forgemark:gold_perfect",
+   "group": "gold",
+   "strength": "perfect",
+   "name": "Eternal Gold",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/PerfectVermilionGold.png",
+   "ninja": "eternal-gold",
+   "categories": [
+    "Amulets",
+    "Belts",
+    "Rings"
+   ],
+   "minModLevel": 50
+  },
+  {
+   "key": "forgemark:bloodstone",
+   "group": "bloodstone",
+   "strength": "base",
+   "name": "Raw Bloodstone",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/RawBloodstone.png",
+   "ninja": "raw-bloodstone",
+   "categories": [
+    "Jewels"
+   ],
+   "minModLevel": 0
+  }
+ ],
+ "bloodmarks": [
+  {
+   "key": "bloodmark:komaki",
+   "faction": "komaki",
+   "tag": "conquerors_karui_mod",
+   "name": "Bloodvial of Komaki",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/KaruiBossBloodVial.png",
+   "ninja": "bloodvial-of-komaki",
+   "categories": [
+    "Bows",
+    "Crossbows",
+    "Daggers",
+    "OneHand_Maces",
+    "OneHand_Swords",
+    "Quarterstaves",
+    "Sceptres",
+    "Spears",
+    "Staves",
+    "Talismans",
+    "Traps",
+    "TwoHand_Maces",
+    "TwoHand_Swords",
+    "Wands"
+   ],
+   "minModLevel": 65
+  },
+  {
+   "key": "bloodmark:eldra",
+   "faction": "eldra",
+   "tag": "conquerors_ezomyte_mod",
+   "name": "Bloodvial of Eldra",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/EzomyteBossBloodVial.png",
+   "ninja": "bloodvial-of-eldra",
+   "categories": [
+    "Body_Armours",
+    "Boots",
+    "Bucklers",
+    "Foci",
+    "Gloves",
+    "Helmets",
+    "Shields"
+   ],
+   "minModLevel": 65
+  },
+  {
+   "key": "bloodmark:rithva",
+   "faction": "rithva",
+   "tag": "conquerors_maraketh_mod",
+   "name": "Bloodvial of Rithva",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/MarakethBossBloodVial.png",
+   "ninja": "bloodvial-of-rithva",
+   "categories": [
+    "Amulets",
+    "Rings"
+   ],
+   "minModLevel": 65
+  },
+  {
+   "key": "bloodmark:sevira",
+   "faction": "sevira",
+   "tag": "conquerors_vampire_mod",
+   "name": "Bloodvial of Sevira",
+   "art": "Art/2DItems/Currency/ConquerorsofWraeclast/VampireBossBloodVial1.png",
+   "ninja": "bloodvial-of-sevira",
+   "categories": [
+    "Amulets",
+    "Belts"
+   ],
+   "minModLevel": 65
+  }
+ ]
+}

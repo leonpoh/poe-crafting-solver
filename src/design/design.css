@@ -1,0 +1,16 @@
+/* The design reference's own layout (design.html): only the frame around the site's pieces, every class `dr-`. Nothing
+   here styles a site component: those come from src/simple/*.css, untouched. */
+.dr-toc { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 24px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--well); }
+.dr-section { margin: 36px 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.dr-source { margin: -8px 0 14px; color: var(--faint); font-size: 13.5px; }
+.dr-source code, .dr code { font-size: .92em; color: var(--accent); }
+.dr-group h3 { margin-top: 18px; }
+.dr-swatches { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.dr-swatches li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.35; }
+.dr-chip { flex: none; width: 44px; height: 44px; border-radius: 6px; border: 1px solid var(--line-2); }
+.dr-val { color: var(--faint); font-size: 12.5px; }
+.dr-list { padding-left: 20px; }
+.dr-list li { margin: 4px 0; }
+.dr-h1 { font: 600 2.6rem/1.05 var(--display); color: var(--rare); margin: 0 0 10px; }
+.dr-items { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); align-items: start; }
+.dr-minis { display: flex; gap: 20px; flex-wrap: wrap; max-width: 340px; }

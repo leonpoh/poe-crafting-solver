@@ -1,0 +1,29 @@
+/* The Tools page (ToolsView.tsx) and the prompts that lead to it: the "Sick of alt-tabbing?" strip over the step cards
+   (OverlayPrompt.tsx), the Price check card's extension prompt and the library card's link. A file of its own so the
+   step-card styles in simple.css stay untouched. */
+.s-ext.s-tools { max-width: 1080px; }
+.s-tools-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+@media (max-width: 860px) { .s-tools-grid { grid-template-columns: 1fr; } }
+.s-tools-grid > .s-card { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.s-tool p { margin: 0; }
+.s-tool h3 { font: 600 1.05rem/1.2 var(--display); color: var(--ink); margin: 6px 0 0; }
+.s-tool-get { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.s-tool-get a.s-primary { text-decoration: none; }
+.s-tool-warn { border-left: 3px solid var(--gold, #e9c46a); padding: 6px 10px; background: color-mix(in srgb, var(--gold, #e9c46a) 7%, transparent); border-radius: 0 6px 6px 0; }
+
+.s-new { display: inline-block; margin-left: 4px; font: 700 9.5px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; border-radius: 3px; padding: 2px 4px; background: var(--accent); color: #100e0b; vertical-align: 1px; }
+
+.s-alttab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; border: 1px solid color-mix(in srgb, var(--gold, #e9c46a) 55%, transparent); background: color-mix(in srgb, var(--gold, #e9c46a) 6%, transparent); border-radius: 8px; padding: 10px 14px; margin: 0 0 14px; }
+.s-alttab-say { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.s-alttab-say b { color: var(--gold, #e9c46a); }
+.s-alttab-say span { color: var(--muted); }
+.s-alttab-do { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.s-alttab-do .s-primary, .s-alttab-do .s-secondary { min-height: 40px; }
+.s-alttab-note { flex-basis: 100%; margin: 0; }
+
+.s-pc-ask { border: 1px dashed var(--line-2); border-radius: 8px; padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.s-pc-ask > span { flex: 1 1 240px; }
+.s-pc-ask a.s-primary { text-decoration: none; }
+
+.lib-get-ext { color: var(--accent); text-underline-offset: 2px; }
+.lib-get-ext:hover { color: var(--ink); }

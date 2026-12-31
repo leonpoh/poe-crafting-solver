@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoE Crafting Solver – PoE2 crafting calculator and planner</title>
+    <!-- Search and link-preview tags. The site is poecraftingsolver.com and this page is its home (deploy/Caddyfile
+         serves it at /), so the canonical is "/": a shared link (?s=, ?c=) or /simple.html is the same page.
+         og.jpg is rendered from scripts/og-card.html by `npm run og`; bump ?v= when it changes, because
+         Discord, Slack and X cache a preview by the image URL. src/lib/socialMeta.test.ts pins all of this. -->
+    <meta name="description" content="Free Path of Exile 2 (PoE2) crafting solver and helper: pick a base and the mods you want, get every step's odds and expected cost at live poe.ninja prices." />
+    <link rel="canonical" href="https://poecraftingsolver.com/" />
+    <!-- One address per language (?lang=), so a search in German or Korean can find the page in that language. The
+         build writes each language's own copy of this page (src/lib/langPages.ts) and deploy/Caddyfile serves it. -->
+    <link rel="alternate" hreflang="en" href="https://poecraftingsolver.com/" />
+    <link rel="alternate" hreflang="de" href="https://poecraftingsolver.com/?lang=de" />
+    <link rel="alternate" hreflang="ko" href="https://poecraftingsolver.com/?lang=ko" />
+    <link rel="alternate" hreflang="pt-BR" href="https://poecraftingsolver.com/?lang=pt-BR" />
+    <link rel="alternate" hreflang="ru" href="https://poecraftingsolver.com/?lang=ru" />
+    <link rel="alternate" hreflang="zh-CN" href="https://poecraftingsolver.com/?lang=zh-CN" />
+    <link rel="alternate" hreflang="fr" href="https://poecraftingsolver.com/?lang=fr" />
+    <link rel="alternate" hreflang="es" href="https://poecraftingsolver.com/?lang=es" />
+    <link rel="alternate" hreflang="ja" href="https://poecraftingsolver.com/?lang=ja" />
+    <link rel="alternate" hreflang="x-default" href="https://poecraftingsolver.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PoE Crafting Solver" />
+    <meta property="og:url" content="https://poecraftingsolver.com/" />
+    <meta property="og:title" content="PoE Crafting Solver – PoE2 crafting calculator and planner" />
+    <meta property="og:description" content="Pick a base and the modifiers you want. Get every step with its odds and the expected cost at live poe.ninja prices. Free, in your browser." />
+    <meta property="og:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta property="og:image:width" content="2400" />
+    <meta property="og:image:height" content="1260" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:alt" content="PoE Crafting Solver: a pixel-art eye beside the line “Path of Exile 2 crafting, planned step by step and priced”" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content="https://poecraftingsolver.com/" />
+    <meta name="twitter:title" content="PoE Crafting Solver – PoE2 crafting calculator and planner" />
+    <meta name="twitter:description" content="Pick a base and the modifiers you want. Get every step with its odds and the expected cost at live poe.ninja prices. Free, in your browser." />
+    <meta name="twitter:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "PoE Crafting Solver", "alternateName": ["Path of Exile 2 crafting solver", "Path of Exile crafting solver", "PoE2 crafting calculator", "PoE2 craft planner", "PoE2 crafting optimizer", "PoE 2 crafting solver", "PoE2 craft solver", "PoE 2 crafting helper"], "url": "https://poecraftingsolver.com/", "description": "Free Path of Exile 2 (PoE2) crafting solver and helper: pick a base and the mods you want, get every step's odds and expected cost at live poe.ninja prices.", "applicationCategory": "GameApplication", "operatingSystem": "Any (runs in the browser)", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "inLanguage": ["en", "de", "ko", "pt-BR", "ru", "zh-CN", "fr", "es", "ja"], "about": {"@type": "VideoGame", "name": "Path of Exile 2"}, "image": "https://poecraftingsolver.com/og.jpg?v=3"}</script>
+    <!-- The site's name for Google's results (Search Central, "site names"): without a WebSite block Google showed
+         the bare domain, "poecraftingsolver.com", over the result instead of the name (2026-12-19). -->
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "PoE Crafting Solver", "alternateName": ["POE Crafting Solver", "poecraftingsolver", "poecraftingsolver.com", "PoE2 Crafting Solver", "PoE 2 Crafting Solver", "PoE Craft Solver"], "url": "https://poecraftingsolver.com/"}</script>
+    <!-- The fonts are the site's own (public/fonts/fonts.css), not Google's: no other server to wait for before the
+         first draw. Item art comes from RePoE's site: connect early, the first card's picture is often the largest
+         thing drawn. -->
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="preconnect" href="https://repoe-fork.github.io" />
+    <meta name="theme-color" content="#100e0b" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="icon" type="image/x-icon" href="/icon.ico" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+  </head>
+  <body>
+    <!-- Inside #root on purpose: React replaces it on the first draw (src/simple/main.tsx), so a player sees it only
+         while the page loads, and a crawler that does not run the script still finds a true description of the page.
+         Keep it honest and in step with the meta description. -->
+    <div id="root">
+      <!--prerender-->
+      <main style="max-width:44rem;margin:0 auto;padding:3rem 1rem;font-family:system-ui,sans-serif;color:#ece4d2;background:#100e0b">
+        <h1 style="font-size:1.6rem;margin:0 0 .75rem;color:#ecd27e">PoE Crafting Solver – Path of Exile 2 crafting solver</h1>
+        <p style="line-height:1.6;margin:0 0 1rem">
+          A Path of Exile crafting solver and crafting helper for PoE2 (Path of Exile 2, also written PoE 2). Pick the item base and the modifiers you want, and it plans how to craft it: every step, the odds
+          of each outcome, and what the whole craft is expected to cost, priced from live poe.ninja market data.
+        </p>
+        <ul style="line-height:1.7;padding-left:1.1rem;margin:0 0 1rem">
+          <li>Plan from a white base, or paste an item you already hold</li>
+          <li>Step-by-step plans with Chaos, Exalted, Essences, Desecration, Omens and Fracturing</li>
+          <li>A library of ready-made recipes, and links to share a plan</li>
+          <li>In English, Deutsch, 한국어, Português, Русский, 中文, Français, Español and 日本語</li>
+        </ul>
+        <p style="line-height:1.6;margin:0">
+          Where a crafting simulator rolls the item one click at a time, this crafting optimizer works out the
+          cheapest way to get there and shows the odds, like a crafting guide written for your item.
+        </p>
+        <p style="line-height:1.6;margin:0">
+          Free, no account, nothing to install: it runs in your browser.
+          <noscript><strong>It needs JavaScript enabled.</strong></noscript>
+        </p>
+        <p style="line-height:1.6;margin:1rem 0 0">
+          <a href="/guide/" style="color:#ecd27e">How to use it (guide)</a> ·
+          <a href="/guides/" style="color:#ecd27e">Crafting guides</a> ·
+          <a href="/glossary/" style="color:#ecd27e">Glossary</a> ·
+          <a href="/crafting-changes/" style="color:#ecd27e">What changed for crafting</a> ·
+          <a href="/privacy/" style="color:#ecd27e">Privacy</a>
+        </p>
+      </main>
+      <!--/prerender-->
+    </div>
+    <script type="module" src="/src/simple/main.tsx"></script>
+  </body>
+</html>

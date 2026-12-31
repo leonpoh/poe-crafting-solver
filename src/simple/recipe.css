@@ -1,0 +1,188 @@
+/* The plan as a recipe (RecipeLayout.tsx): steps on the left, the plan in the middle, the item at the step you are
+   reading on the right; a bar of tick boxes from Start to Finish above. One-step view keeps simple.css alone. */
+
+.rc-head { display: flex; align-items: flex-start; gap: 18px; flex-wrap: wrap; margin: 18px 0 10px; padding: 14px 18px;
+  border: 1px solid var(--line-2); border-radius: 10px; background: linear-gradient(var(--panel-2), var(--panel)); }
+.rc-head-text { flex: 1 1 420px; min-width: 0; }
+.rc-title { margin: 0; font: 600 1.6rem/1.15 var(--display); color: var(--rare); letter-spacing: .02em; }
+.rc-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; }
+.rc-facts li { border: 1px solid var(--line-2); border-radius: 999px; padding: 1px 10px; font-size: 13px; color: var(--muted); }
+.rc-hint { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+.rc-view { display: flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; flex: 0 0 auto; }
+.rc-view button { background: none; border: 0; color: var(--muted); padding: 9px 14px; font: 600 14px var(--body); cursor: pointer; }
+.rc-view button + button { border-left: 1px solid var(--line-2); }
+.rc-view button[aria-pressed='true'] { background: #2b2414; color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+.rc-view button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* Start to Finish: one segment per step on the likeliest way through; a ticked step fills gold. */
+.rc-bar { display: flex; align-items: center; gap: 10px; margin: 4px 0 16px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.rc-segs { list-style: none; display: flex; gap: 3px; flex: 1 1 300px; margin: 0; padding: 0; min-width: 0; }
+.rc-segs li { flex: 1 1 0; min-width: 4px; }
+.rc-seg { display: block; width: 100%; height: 10px; border: 0; border-radius: 5px; background: #2a251c; cursor: pointer; padding: 0; }
+.rc-seg-on { background: var(--accent); }
+.rc-seg-now { box-shadow: 0 0 0 2px var(--ink); }
+.rc-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rc-count { color: var(--ink); }
+.rc-finish { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
+.rc-finish:hover { color: var(--ink); }
+.rc-finish:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.rc-finish-box { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--line-2); background: var(--well); display: grid; place-items: center; color: #1a1306; font-size: 12px; line-height: 1; }
+.rc-finish[aria-pressed='true'] .rc-finish-box { background: var(--accent); border-color: var(--accent); }
+
+/* Under the menu sits the planner's own strip (`.jump`, polish.css), sticky too and drawn in front: what sticks here starts below both. */
+.rc { --jump-h: 53px; }
+.rc-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.rc-main { min-width: 0; }
+
+/* The steps on the left. */
+.rc-side { position: sticky; top: calc(var(--nav-h, 101px) + var(--jump-h) + 12px); max-height: calc(100vh - var(--nav-h, 101px) - var(--jump-h) - 30px); overflow: auto; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); padding: 6px 0 10px; font-size: 13.5px; }
+.rc-side-fold > summary { list-style: none; padding: 6px 14px; font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .08em; color: var(--accent); cursor: default; pointer-events: none; }
+.rc-side-fold > summary::-webkit-details-marker { display: none; }
+.rc-part h4 { margin: 12px 14px 2px; font: 700 12px var(--body); text-transform: uppercase; letter-spacing: .07em; color: var(--accent); }
+.rc-level-title { margin: 8px 14px 2px; color: var(--ink); font-weight: 600; font-size: 13px; line-height: 1.3; }
+.rc-side ol { list-style: none; margin: 0; padding: 0; }
+.rc-step button { display: flex; gap: 8px; width: 100%; text-align: left; align-items: baseline; padding: 4px 14px; background: none; border: 0;
+  color: var(--muted); font: inherit; cursor: pointer; line-height: 1.3; }
+.rc-step button:hover { color: var(--ink); background: #1f1a12; }
+.rc-step button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.rc-num { flex: 0 0 42px; white-space: nowrap; color: var(--faint); font-variant-numeric: tabular-nums; }
+.rc-now button { background: #2b2414; color: var(--ink); box-shadow: inset 3px 0 var(--accent); }
+.rc-done .rc-move { text-decoration: line-through; text-decoration-color: var(--accent); }
+.rc-done .rc-num::before { content: '✓ '; color: var(--accent); }
+.rc-fixes { margin: 2px 0 0; }
+.rc-fixes > summary { padding: 3px 14px 3px 22px; font-size: 12.5px; color: var(--faint); cursor: pointer; }
+.rc-fixes .rc-step button { padding-left: 24px; font-size: 12.5px; }
+
+/* The item at the step you are reading, on the right. */
+.rc-item { position: sticky; top: calc(var(--nav-h, 101px) + var(--jump-h) + 12px); }
+.rc-item-toggle { display: none; }
+.rc-item-cap { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin: 0 0 8px; }
+.rc-item-cap b { display: block; margin-top: 2px; color: var(--ink); text-transform: none; letter-spacing: 0; font-size: 14px; }
+.rc-item .ic { width: 100%; margin: 0; }
+
+/* Start and finish side by side above the plan. */
+.rc-pair { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr); gap: 6px; align-items: start; margin-bottom: 10px; }
+.rc-pair .s-stop { width: auto; }
+.rc-pair .s-arrow { margin-top: 150px; }
+.rc .s-journey { flex-direction: column; overflow: visible; align-items: stretch; }
+.rc .s-journey > .s-result { width: auto; }
+.rc .s-journey > .s-arrow { align-self: center; margin-top: 0; transform: rotate(90deg); }
+
+/* Under the white base: buy it, and how many a craft uses on average. */
+.rc-buy { margin-top: 10px; display: grid; gap: 6px; }
+.rc-buy-link { justify-self: start; text-decoration: none; }
+.rc-buy .s-fine { margin: 0; }
+
+/* The cards as recipe rows: number and tick, the move, what can happen in a line each. */
+.rc .lv-box { padding: 12px 14px; }
+.rc .fl-step { grid-template-columns: minmax(0, 1fr) 220px; grid-template-areas: 'from orb' 'outs outs'; gap: 8px 14px; align-items: start;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--panel); padding: 12px 14px; margin: 8px 0; }
+.rc .fl-step:first-child { padding-top: 12px; border-top: 1px solid var(--line); }
+.rc .fl-from { grid-area: from; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; align-items: start; }
+.rc .fl-from .fl-num { display: none; }
+.rc .fl-orb { grid-area: orb; justify-items: end; text-align: right; grid-auto-flow: row; font-size: 14px; }
+.rc .fl-orb .fl-plus, .rc .fl-orb svg { display: none; }
+.rc .fl-outs { grid-area: outs; display: flex; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 4px; }
+/* What follows sits at the end of the line, and on a line of its own under the words when both don't fit: "Start over: redo
+   step 1 on a new base…" left the words beside it a column 40px wide. */
+.rc .fl-out { width: auto; position: relative; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline;
+  padding: 5px 10px 5px 84px; border-radius: 6px; background: var(--well); box-shadow: inset 3px 0 var(--o-same); }
+.rc .fl-kept, .rc .fl-peeks { grid-area: outs; }
+.rc .fl-kept .fl-outs, .rc .fl-peeks .fl-outs { grid-area: auto; }
+/* `.fl-out`: the words "Done!" carry the class `fl-done` too, and a bar cut through their first letter. */
+.rc .fl-out.fl-done, .rc .fl-out.fl-progress { box-shadow: inset 3px 0 var(--o-progress); }
+.rc .fl-setback { box-shadow: inset 3px 0 var(--o-setback); }
+.rc .fl-restart { box-shadow: inset 3px 0 var(--o-restart); }
+.rc .fl-out > * { min-width: 0; }
+.rc .fl-out .fl-pct { position: absolute; left: 10px; top: 5px; font-size: 15px; }
+.rc .fl-out > :not(.fl-pct, .fl-next) { flex: 1 1 auto; }
+.rc .fl-out .fl-next { font-size: 13px; }
+.rc .fl-what { font-size: 14px; color: var(--ink); }
+.rc .fl-rest { max-width: none; align-self: stretch; }
+.fl-tick { grid-row: span 3; display: grid; justify-items: center; gap: 3px; background: none; border: 0; padding: 0; color: var(--muted);
+  font: 700 13px var(--body); font-variant-numeric: tabular-nums; cursor: pointer; }
+.fl-tick-box { width: 30px; height: 30px; border-radius: 7px; border: 1.5px solid var(--line-2); display: grid; place-items: center; color: #1a1306; font-size: 17px; background: var(--well); }
+.fl-tick:hover .fl-tick-box { border-color: var(--accent); }
+.fl-tick:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+.fl-tick[aria-pressed='true'] .fl-tick-box { background: var(--accent); border-color: var(--accent); }
+.fl-on { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4; }
+.fl-left { margin: 2px 0 0; font-size: 12.5px; color: var(--faint); }
+.rc .fl-here { border-color: var(--accent); box-shadow: 0 0 0 1px #6c5726; }
+.fl-here-tag { color: var(--accent); }
+.rc .fl-ticked { opacity: .72; }
+.rc .fl-ticked:hover, .rc .fl-ticked:focus-within { opacity: 1; }
+.fl-fixes { list-style: none; margin: 6px 0 0 24px; min-width: 0; }
+.rc .fl { grid-template-columns: minmax(0, 1fr); }
+.fl-fixes > details > summary { cursor: pointer; padding: 6px 2px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.fl-fixes .fl-step { background: #14110d; }
+.rc .lv-rail { margin: 6px 0; }
+
+@media (max-width: 1200px) {
+  .rc-grid { grid-template-columns: 210px minmax(0, 1fr); }
+  .rc-item { grid-column: 1 / -1; grid-row: 1; position: sticky; top: calc(var(--nav-h, 101px) + var(--jump-h)); z-index: 3; }
+}
+@media (max-width: 1200px) {
+  /* The item folds into a bar at the top: tap it to see the item. */
+  .rc-item { background: var(--bg); border: 1px solid var(--line-2); border-radius: 9px; padding: 0; }
+  .rc-item-toggle { display: flex; justify-content: space-between; width: 100%; padding: 10px 14px; background: none; border: 0; color: var(--ink); font: 600 14px var(--body); cursor: pointer; }
+  .rc-item-body { display: none; padding: 0 14px 12px; max-height: 60vh; overflow: auto; }
+  .rc-item-open .rc-item-body { display: block; }
+  .rc-item-cap { display: none; }
+  .rc { --jump-clear: calc(var(--nav-h, 101px) + 111px); }
+}
+@media (max-width: 860px) {
+  .rc-grid { grid-template-columns: minmax(0, 1fr); }
+  .rc-side { position: static; max-height: none; }
+  .rc-side-fold > summary { pointer-events: auto; cursor: pointer; list-style: disclosure-closed inside; }
+  .rc-side-fold[open] > summary { list-style: disclosure-open inside; }
+  .rc-pair { grid-template-columns: minmax(0, 1fr); }
+  .rc-pair .s-arrow { margin: 0; justify-self: center; transform: rotate(90deg); }
+  .rc .fl-step { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'from' 'orb' 'outs'; }
+  .rc .fl-orb { justify-items: start; text-align: left; }
+  .rc .fl-out { padding-left: 72px; }
+  .fl-fixes { margin-left: 0; }
+  .rc .lv-box { padding: 10px 8px; }
+  .rc .fl-step { padding: 10px; }
+}
+
+@media (max-width: 640px) { .rc { --jump-clear: 112px; } }
+
+/* A finger needs about 44px: the bar's boxes and the links between cards take taps around what they draw. */
+@media (hover: none) {
+  .rc-seg { position: relative; }
+  .rc-seg::after { content: ''; position: absolute; inset: -17px 0; }
+  /* The chance is a 44px button here: the row's words sit level with its middle. */
+  .rc .fl-out { padding-top: 14px; padding-bottom: 10px; }
+  .rc .fl-out .fl-pct { top: 3px; }
+  .rc .fl-next .sc-link { position: relative; }
+  .rc .fl-next .sc-link::after { content: ''; position: absolute; inset: -19px -14px -8px; }
+}
+
+/* The mod browser (ModBrowser.tsx): every mod the base can have, on tabs, likeliest first. */
+.s-search-row { display: flex; gap: 8px; align-items: stretch; }
+.s-search-row .s-search { flex: 1 1 auto; min-width: 0; }
+.mb { margin: 10px 0 14px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--panel); padding: 10px 12px; }
+.mb-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line-2); margin-bottom: 8px; flex-wrap: wrap; }
+.mb-tab { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 8px 12px; font: 600 14px var(--body); cursor: pointer; }
+.mb-tab[aria-selected='true'] { color: var(--accent); border-bottom-color: var(--accent); }
+.mb-n { color: var(--faint); font-weight: 400; }
+.mb-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+.mb-kind { border: 1px solid var(--line-2); background: none; color: var(--muted); border-radius: 999px; padding: 3px 10px; font: 13px var(--body); cursor: pointer; }
+.mb-kind[aria-pressed='true'] { border-color: var(--accent); color: var(--ink); background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+.mb-note { margin: 4px 0 8px; }
+.mb-list { list-style: none; margin: 0; padding: 0; max-height: 420px; overflow: auto; display: grid; gap: 2px; }
+.mb-row { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; text-align: left; padding: 6px 10px; border: 0; border-radius: 6px;
+  background: var(--well); color: var(--ink); font: 14px var(--body); cursor: pointer; }
+.mb-row:hover:not(:disabled) { background: #1f1a12; }
+.mb-row:disabled { opacity: .6; cursor: default; }
+.mb-prefix .mb-text { color: var(--pre); }
+.mb-suffix .mb-text { color: var(--suf); }
+.mb-desecrated .mb-text { color: var(--desecrated); }
+.mb-chance { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
+.mb-tags { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.mb-tag { font-size: 11.5px; color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 0 7px; }
+
+/* The tick box says what it is for (2026-12-05: an empty square with no word). */
+.fl-tick-word { font-size: 12px; color: #b5ab98; }
+.fl-tick[aria-pressed='true'] .fl-tick-word { color: var(--accent); }

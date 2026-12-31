@@ -1,0 +1,27 @@
+{
+  "about": "What the 1.0.1 patch notes (pathofexile.com, December 2026) say about odds, and the two essences it added. poe2db and Craft of Exile still listed the numbers from before the patch on 2026-12-30, so each weight here is their number with the notes' change applied. `from` is the number it replaces: once a source publishes another one, the change is not applied again (tools/refresh/apply_patch_notes.mjs).",
+  "weights": [
+    { "mod": "Rings/IncreasedCastSpeed", "from": 1000, "to": 1250, "note": "Cast Speed on Rings and Amulets appears 25% more often" },
+    { "mod": "Amulets/IncreasedCastSpeed", "from": 800, "to": 1000, "note": "Cast Speed on Rings and Amulets appears 25% more often" },
+    { "mod": "Rings/FireDamagePercentage", "from": 500, "to": 750, "roughly": true, "note": "increased Fire, Cold, Lightning and Chaos Damage on Rings rolls roughly 50% more often" },
+    { "mod": "Rings/ColdDamagePercentage", "from": 500, "to": 750, "roughly": true, "note": "increased Fire, Cold, Lightning and Chaos Damage on Rings rolls roughly 50% more often" },
+    { "mod": "Rings/LightningDamagePercentage", "from": 500, "to": 750, "roughly": true, "note": "increased Fire, Cold, Lightning and Chaos Damage on Rings rolls roughly 50% more often" },
+    { "mod": "Rings/IncreasedChaosDamage", "from": 500, "to": 750, "roughly": true, "note": "increased Fire, Cold, Lightning and Chaos Damage on Rings rolls roughly 50% more often" },
+    { "mod": "Rings/LifeRegeneration", "from": 1000, "to": 800, "note": "Life Regeneration on Rings and Amulets appears 20% less often" },
+    { "mod": "Amulets/LifeRegeneration", "from": 1000, "to": 800, "note": "Life Regeneration on Rings and Amulets appears 20% less often" }
+  ],
+  "essences": [
+    {
+      "name": "Bloodbound Essence",
+      "source": "The essence's own text: removes a random modifier and augments a Rare Martial Weapon. poe2db lists the classes; RePoE the modifier.",
+      "code": "EssenceVampireCorruptedBloodWithCriticalHits1",
+      "categories": ["Bows", "Crossbows", "Daggers", "OneHand_Maces", "OneHand_Swords", "Quarterstaves", "Spears", "Talismans", "Traps", "TwoHand_Maces", "TwoHand_Swords"]
+    },
+    {
+      "name": "Essence of the Sanguar",
+      "source": "The essence's own text: removes a random modifier and augments a Rare Caster Weapon. poe2db lists the classes (staves and wands); RePoE the modifier.",
+      "code": "EssenceVampireCorruptedBloodWithEmpoweredSpells1",
+      "categories": ["Staves", "Wands"]
+    }
+  ]
+}

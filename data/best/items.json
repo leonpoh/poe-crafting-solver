@@ -1,0 +1,126 @@
+{
+ "about": "The Best items pages (/best-items/, written by src/best/best.test.tsx with WRITE_BEST=1). Each item is a recipe in data/simple/recipes.json (`recipe`): its base and six modifiers, the three prefixes and three suffixes worn most on the top characters' rare items in `wornSlot` of data/popular/<league>.json, picked by the project; one kind may have a version per build (`build`). Its cheaper versions are recipes of their own: `strong` keeps the five of those modifiers worn most, `starter` the three worn most. Costs: Best = `recipe` at all tier 1, Strong = `strong` at tier 1 to 2, Starter = `starter` at the grade src/best/data.ts names; worked out by tools/recipes/presolve.mjs like every library recipe, never typed by hand.",
+ "popular": "data/popular/conquerorsofwraeclast.json",
+ "items": [
+  {
+   "recipe": "best-physical-bow",
+   "kind": "bow",
+   "kindName": "Bow",
+   "name": "Physical bow",
+   "headline": "Three physical damage lines, +4 Projectile skills",
+   "build": "Physical damage",
+   "group": "Weapons",
+   "wornSlot": "Bows",
+   "strong": "best-physical-bow-strong",
+   "starter": "best-physical-bow-starter"
+  },
+  {
+   "recipe": "best-physical-crossbow",
+   "kind": "crossbow",
+   "kindName": "Crossbow",
+   "name": "Physical crossbow",
+   "headline": "Three damage lines, +5 Projectile skills",
+   "build": "Physical damage",
+   "group": "Weapons",
+   "wornSlot": "Crossbows",
+   "strong": "best-physical-crossbow-strong",
+   "starter": "best-physical-crossbow-starter"
+  },
+  {
+   "recipe": "best-melee-two-hand-sword",
+   "kind": "two-hand-sword",
+   "kindName": "Two-hand sword",
+   "name": "Melee two-hand sword",
+   "headline": "Three physical lines, +5 Melee skills",
+   "build": "Melee",
+   "group": "Weapons",
+   "wornSlot": "TwoHand_Swords",
+   "strong": "best-melee-two-hand-sword-strong",
+   "starter": "best-melee-two-hand-sword-starter"
+  },
+  {
+   "recipe": "best-minion-sceptre",
+   "kind": "sceptre",
+   "kindName": "Sceptre",
+   "name": "Minion sceptre",
+   "headline": "Spirit, minion Life, ally damage",
+   "build": "Minions",
+   "group": "Weapons",
+   "wornSlot": "Sceptres",
+   "strong": "best-minion-sceptre-strong",
+   "starter": "best-minion-sceptre-starter"
+  },
+  {
+   "recipe": "best-energy-shield-helmet",
+   "kind": "helmet",
+   "kindName": "Helmet",
+   "name": "Energy shield helmet",
+   "headline": "Energy Shield and Life, Rarity, Intelligence",
+   "build": "Energy shield",
+   "group": "Armour",
+   "wornSlot": "Helmet",
+   "strong": "best-energy-shield-helmet-strong",
+   "starter": "best-energy-shield-helmet-starter"
+  },
+  {
+   "recipe": "best-attack-gloves",
+   "kind": "gloves",
+   "kindName": "Gloves",
+   "name": "Attack gloves",
+   "headline": "Physical and Cold damage, Attack Speed",
+   "build": "Attacks",
+   "group": "Armour",
+   "wornSlot": "Gloves",
+   "strong": "best-attack-gloves-strong",
+   "starter": "best-attack-gloves-starter"
+  },
+  {
+   "recipe": "best-energy-shield-boots",
+   "kind": "boots",
+   "kindName": "Boots",
+   "name": "Energy shield boots",
+   "headline": "Top Movement Speed, two Energy Shield lines",
+   "build": "Energy shield",
+   "group": "Armour",
+   "wornSlot": "Boots",
+   "strong": "best-energy-shield-boots-strong",
+   "starter": "best-energy-shield-boots-starter"
+  },
+  {
+   "recipe": "best-energy-shield-amulet",
+   "kind": "amulet",
+   "kindName": "Amulet",
+   "name": "Energy shield amulet",
+   "headline": "Spirit, two Energy Shield lines, resistances",
+   "build": "Energy shield",
+   "group": "Jewellery",
+   "wornSlot": "Amulet",
+   "strong": "best-energy-shield-amulet-strong",
+   "starter": "best-energy-shield-amulet-starter"
+  },
+  {
+   "recipe": "best-life-amulet",
+   "kind": "amulet",
+   "kindName": "Amulet",
+   "name": "Life amulet",
+   "headline": "Life, Spirit, Rarity, resistances",
+   "build": "Life",
+   "group": "Jewellery",
+   "wornSlot": "Amulet",
+   "strong": "best-life-amulet-strong",
+   "starter": "best-life-amulet-starter"
+  },
+  {
+   "recipe": "best-attack-ring",
+   "kind": "ring",
+   "kindName": "Ring",
+   "name": "Attack ring",
+   "headline": "Lightning and Fire damage, all resistances",
+   "build": "Attacks",
+   "group": "Jewellery",
+   "wornSlot": "Ring",
+   "strong": "best-attack-ring-strong",
+   "starter": "best-attack-ring-starter"
+  }
+ ]
+}

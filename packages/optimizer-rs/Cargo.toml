@@ -1,0 +1,21 @@
+[package]
+name = "poe-solver-kernel"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "The true-cost solver's linear solves in Rust, built to WebAssembly (packages/optimizer/src/rustKernel.ts)"
+license = "AGPL-3.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+path = "src/lib.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = false
+strip = true
+
+[dependencies]

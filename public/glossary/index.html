@@ -1,0 +1,149 @@
+<!doctype html>
+<!-- The glossary (the maintainer's call, 2026-12-05): plain HTML, so it reads without JavaScript and search engines can index it. Each entry is a rule the planner itself follows; docs/copy-audit.md row 177 says where. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Path of Exile 2 crafting glossary – PoE Crafting Solver</title>
+    <meta name="description" content="The crafting words Path of Exile 2 plans use, in plain English: prefixes and suffixes, tiers, item level, omens, essences, desecration, fracturing, Whittling and more." />
+    <link rel="canonical" href="https://poecraftingsolver.com/glossary/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="PoE Crafting Solver" />
+    <meta property="og:url" content="https://poecraftingsolver.com/glossary/" />
+    <meta property="og:title" content="Path of Exile 2 crafting glossary – PoE Crafting Solver" />
+    <meta property="og:description" content="The crafting words Path of Exile 2 plans use, in plain English: prefixes and suffixes, tiers, item level, omens, essences, desecration, fracturing, Whittling and more." />
+    <meta property="og:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="twitter:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#100e0b" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      /* The home page's palette and type (src/simple/simple.css). */
+      :root { color-scheme: dark; --bg: #100e0b; --panel: #17140f; --well: #0c0b09; --line: #2e281f; --line-2: #3d3528;
+        --ink: #ece4d2; --muted: #a89f8c; --faint: #8a8272; --accent: #d1a650; --accent-ink: #1a1306; --rare: #ecd27e;
+        --display: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif; --body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--body); }
+      a { color: var(--accent); text-underline-offset: 3px; }
+      main { max-width: 52rem; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left, 0px)) 72px; }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--rare); font: 700 1.4rem/1 var(--display); }
+      .brand img { width: 32px; height: 32px; image-rendering: pixelated; }
+      h1 { font: 600 2.4rem/1.08 var(--display); color: var(--rare); margin: 26px 0 10px; text-wrap: balance; }
+      h2 { font: 600 1.6rem/1.15 var(--display); color: var(--rare); margin: 0 0 8px; }
+      h3 { font: 600 1.15rem/1.2 var(--body); margin: 18px 0 4px; }
+      p { margin: 0 0 12px; max-width: 68ch; }
+      .lede { font-size: 1.12rem; color: var(--ink); }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; padding: 0; list-style: none; }
+      .toc a { display: inline-block; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; text-decoration: none; color: var(--ink); font-size: .95rem; }
+      .toc a:hover { border-color: var(--accent); }
+      section { padding: 28px 0 8px; border-top: 1px solid var(--line); margin-top: 28px; scroll-margin-top: 12px; }
+      figure { margin: 14px 0 16px; }
+      figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); }
+      figcaption { font-size: .88rem; color: var(--faint); margin-top: 6px; }
+      b.ui { color: var(--rare); font-weight: 600; }
+      ol, ul { padding-left: 1.3rem; max-width: 68ch; } li { margin-bottom: 6px; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 30px; padding: 18px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; }
+      .btn { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 11px 22px; border-radius: 8px; text-decoration: none; }
+      .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+      details { border-bottom: 1px solid var(--line); padding: 10px 0; } summary { cursor: pointer; font-weight: 600; }
+      details p { margin: 8px 0 0; color: var(--muted); }
+      dl { margin: 0; } dt { font: 600 1.15rem/1.3 var(--body); color: var(--rare); margin: 22px 0 4px; scroll-margin-top: 12px; }
+      dd { margin: 0; max-width: 68ch; color: var(--ink); } dd p { margin: 0 0 8px; } .see { color: var(--muted); font-size: .95rem; }
+      .fine { color: var(--faint); font-size: .92rem; }
+      footer { margin-top: 40px; font-size: .85rem; color: var(--faint); }
+      /* The site's menu (src/simple/SiteNav.tsx), so this page reads as part of the site (2026-12-05 review). */
+      body { background: radial-gradient(ellipse 80% 480px at 50% 0, rgba(209, 166, 80, .10), transparent 75%), var(--bg); }
+      .topnav { position: sticky; top: 0; z-index: 10; background: rgba(12, 10, 8, .94); border-bottom: 1px solid #4a3c26; }
+      .topnav-in { max-width: 72rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 16px; }
+      .topnav .brand { margin-right: auto; }
+      .topnav nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+      .topnav nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 6px 2px; }
+      .topnav nav a:hover { color: var(--ink); }
+      .topnav nav a[aria-current] { color: var(--rare); border-bottom: 2px solid var(--accent); }
+      main { background: rgba(16, 14, 11, .9); }
+    </style>
+  </head>
+  <body>
+    <header class="topnav"><div class="topnav-in">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32" />PoE Crafting Solver</a>
+      <nav aria-label="Site"><a href="/">Plan a craft</a><a href="/#library">Craft library</a><a href="/simulator/">Simulator</a><a href="/#my-crafts">My crafts</a><a href="/#waystones">Waystones</a><a href="/#tools">Tools</a><a href="/guides/">Guides</a><a href="/glossary/" aria-current="page">Glossary</a></nav>
+    </div></header>
+    <main>
+      <h1>Path of Exile 2 crafting glossary</h1>
+      <p class="lede">The words the plans on this site use, in plain English. Each one says what the site assumes about it.</p>
+      <ul class="toc">
+        <li><a href="#affix">Prefix and suffix</a></li>
+        <li><a href="#tier">Tier</a></li>
+        <li><a href="#item-level">Item level</a></li>
+        <li><a href="#implicit">Implicit</a></li>
+        <li><a href="#weight">Weight and chance</a></li>
+        <li><a href="#exalt">Exalted Orb</a></li>
+        <li><a href="#chaos">Chaos Orb</a></li>
+        <li><a href="#annul">Orb of Annulment</a></li>
+        <li><a href="#divine">Divine Orb</a></li>
+        <li><a href="#omen">Omen</a></li>
+        <li><a href="#essence">Essence and Perfect Essence</a></li>
+        <li><a href="#whittling">Omen of Whittling</a></li>
+        <li><a href="#desecration">Desecration and bones</a></li>
+        <li><a href="#fracture">Fracturing Orb</a></li>
+        <li><a href="#lock">Hinekora’s Lock</a></li>
+        <li><a href="#junk">Junk</a></li>
+        <li><a href="#plan">Plan, step and outcome</a></li>
+        <li><a href="#average">Average cost and “9 in 10”</a></li>
+      </ul>
+      <section>
+      <dl>
+        <dt id="affix">Prefix and suffix</dt>
+        <dd><p>The two kinds of explicit modifier. A rare item holds up to 3 of each, a magic item up to 1 of each; a few bases change that (an Absent Amulet has fewer, a Dusk Ring has more prefixes and fewer suffixes). The site draws prefixes blue and suffixes purple, tagged P and S.</p></dd>
+        <dt id="tier">Tier</dt>
+        <dd><p>How strong a modifier rolled. Tier 1 is the best. When you ask for a mod at a tier, the plan accepts that tier or better.</p></dd>
+        <dt id="item-level">Item level</dt>
+        <dd><p>The level of the area the item dropped in. A modifier tier can only roll on an item whose item level is at least that tier’s level, so a higher item level opens the better tiers.</p></dd>
+        <dt id="implicit">Implicit</dt>
+        <dd><p>A line that comes with the base itself, above the explicit modifiers: a Prismatic Ring’s elemental resistance, for example. Currency that adds or removes modifiers leaves it alone. The item boxes on this site show each base’s implicit.</p></dd>
+        <dt id="weight">Weight and chance</dt>
+        <dd><p>Each modifier that can roll on a base has a weight. When an orb adds a modifier, the chance of each one is its weight divided by the total of every modifier that could land there. The site works these out exactly from the game data; where nobody publishes a weight (jewels, desecrated mods) it uses an estimate and says so.</p></dd>
+        <dt id="exalt">Exalted Orb</dt>
+        <dd><p>Adds one random modifier to a rare item with room for it. Greater and Perfect versions only add modifiers of a higher minimum level.</p></dd>
+        <dt id="chaos">Chaos Orb</dt>
+        <dd><p>Removes one random modifier from a rare item and adds one random modifier.</p></dd>
+        <dt id="annul">Orb of Annulment</dt>
+        <dd><p>Removes one random modifier. A fractured modifier is never removed.</p></dd>
+        <dt id="divine">Divine Orb</dt>
+        <dd><p>Rerolls the numbers of an item’s modifiers within their tiers. It does not change which modifiers the item has.</p></dd>
+        <dt id="omen">Omen</dt>
+        <dd><p>Changes what your next use of a currency does, then is used up: an Omen of Sinistral Exaltation makes the next Exalted Orb add a prefix, for example. The plan uses an omen only where it pays for itself on average.</p></dd>
+        <dt id="essence">Essence and Perfect Essence</dt>
+        <dd><p>An essence adds a modifier you choose, of a fixed kind. A Perfect Essence works on a rare item: it removes one random modifier and adds its own.</p></dd>
+        <dt id="whittling">Omen of Whittling</dt>
+        <dd><p>Makes the next Chaos Orb remove the modifier with the lowest item level requirement, instead of a random one.</p></dd>
+        <dt id="desecration">Desecration and bones</dt>
+        <dd><p>An Abyssal bone (Preserved Rib, Ancient Jawbone…) adds a hidden desecrated modifier. Revealing it at the Well of Souls offers three different modifiers, and you keep one. An item holds one desecrated modifier; the site draws it green.</p></dd>
+        <dt id="fracture">Fracturing Orb</dt>
+        <dd><p>Locks one random modifier on an item for good: it can no longer be removed or changed. An item can be fractured once. The site draws a fractured modifier gold.</p></dd>
+        <dt id="lock">Hinekora’s Lock</dt>
+        <dd><p>Lets you see what the next currency would do to the item before you use it, for every orb you hover. If nothing on offer is good, a Divine Orb ends the preview without changing the item’s modifiers.</p></dd>
+        <dt id="junk">Junk</dt>
+        <dd><p>The site’s word for a modifier you didn’t ask for. Junk still fills a slot, so the plan often has to remove it.</p></dd>
+        <dt id="plan">Plan, step and outcome</dt>
+        <dd><p>A plan is the cheapest way, on average, to reach the item you want. Each step is one move on the item, and each outcome is what that move can leave you with, with its chance and where to go next.</p></dd>
+        <dt id="average">Average cost and “9 in 10”</dt>
+        <dd><p>The average is what the craft costs over many tries, counting every miss and start over. “9 in 10 under X” means nine crafts in ten cost less than X, from playing the plan out many times.</p></dd>
+      </dl>
+      <p class="fine">Read 2026-12-05 against the game data the site ships (patch 0.5.5). If the game and this page disagree, the game is right: <a href="https://discord.gg/ehUYAPzTFG">tell us</a>.</p>
+      </section>
+      <div class="cta">
+        <a class="btn" href="/">Plan a craft</a>
+        <a class="btn ghost" href="/guide/">How to plan a craft</a>
+      </div>
+      <footer>
+        This product isn’t affiliated with or endorsed by Grinding Gear Games in any way. Prices from poe.ninja.
+        <a href="/">Home</a> · <a href="/guide/">Guide</a> · <a href="/glossary/">Glossary</a> · <a href="/crafting-changes/">What changed for crafting</a>
+      </footer>
+    </main>
+  </body>
+</html>

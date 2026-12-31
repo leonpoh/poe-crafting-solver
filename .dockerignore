@@ -1,0 +1,13 @@
+node_modules
+dist
+release
+test-results
+playwright-report
+server/.cache
+server/.shares
+server/.library
+.env
+.env.*
+!.env.example
+deploy/.env
+.git

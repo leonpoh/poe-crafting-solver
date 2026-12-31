@@ -1,0 +1,71 @@
+{
+  "name": "poe-crafting-overlay",
+  "productName": "PoE Crafting Overlay",
+  "version": "0.3.0",
+  "description": "Your PoE Crafting Solver plan's step cards over Path of Exile 2. Hover your item and press Alt+S: the cards follow it. Reads only the item text the game copies.",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/rules.test.cjs test/update.test.cjs test/keys.test.cjs test/game.test.cjs test/copy.test.cjs test/clip.test.cjs",
+    "dist": "electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.4.1",
+    "electron-builder": "26.18.1"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "koffi": "3.4.0",
+    "uiohook-napi": "1.5.5"
+  },
+  "build": {
+    "appId": "com.poecraftingsolver.overlay",
+    "productName": "PoE Crafting Overlay",
+    "artifactName": "poe-crafting-overlay-setup-${version}.${ext}",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "preload-settings.cjs",
+      "rules.cjs",
+      "update.cjs",
+      "keys.cjs",
+      "game.cjs",
+      "copy.cjs",
+      "clip.cjs",
+      "start.html",
+      "start.cjs",
+      "settings.html",
+      "settings.cjs",
+      "icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "protocols": [
+      {
+        "name": "PoE Crafting Overlay",
+        "schemes": [
+          "poe-crafting-overlay"
+        ]
+      }
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://poecraftingsolver.com/downloads/"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "npmRebuild": false
+  }
+}

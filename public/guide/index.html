@@ -1,0 +1,171 @@
+<!doctype html>
+<!-- The how-to guide (the maintainer's call, 2026-12-01): plain HTML, so it reads without JavaScript and search engines
+     can index it. It walks the home page (simple.html) in the order a player uses it, with the page's own button names:
+     src/lib/guidePage.test.ts checks each quoted name is still in data/i18n/en.json. English only for now.
+     The screenshots are public/guide/*.png, taken from the built page by scripts/guide-shots.mjs. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoE Crafting Solver guide – how to plan a PoE2 craft step by step</title>
+    <meta name="description" content="How to use this Path of Exile 2 crafting solver: pick a base, add the mods you want, read each step's odds and cost, then follow the craft one move at a time." />
+    <link rel="canonical" href="https://poecraftingsolver.com/guide/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="PoE Crafting Solver" />
+    <meta property="og:url" content="https://poecraftingsolver.com/guide/" />
+    <meta property="og:title" content="PoE Crafting Solver guide – how to plan a PoE2 craft step by step" />
+    <meta property="og:description" content="Pick a base, add the mods you want, read the plan's steps and odds, and follow the craft one move at a time." />
+    <meta property="og:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta property="og:image:width" content="2400" />
+    <meta property="og:image:height" content="1260" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="theme-color" content="#100e0b" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      /* The home page's palette and type (src/simple/simple.css). */
+      :root { color-scheme: dark; --bg: #100e0b; --panel: #17140f; --well: #0c0b09; --line: #2e281f; --line-2: #3d3528;
+        --ink: #ece4d2; --muted: #a89f8c; --faint: #8a8272; --accent: #d1a650; --accent-ink: #1a1306; --rare: #ecd27e;
+        --display: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif; --body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--body); }
+      a { color: var(--accent); text-underline-offset: 3px; }
+      main { max-width: 52rem; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left, 0px)) 72px; }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--rare); font: 700 1.4rem/1 var(--display); }
+      .brand img { width: 32px; height: 32px; image-rendering: pixelated; }
+      h1 { font: 600 2.4rem/1.08 var(--display); color: var(--rare); margin: 26px 0 10px; text-wrap: balance; }
+      h2 { font: 600 1.6rem/1.15 var(--display); color: var(--rare); margin: 0 0 8px; }
+      h3 { font: 600 1.15rem/1.2 var(--body); margin: 18px 0 4px; }
+      p { margin: 0 0 12px; max-width: 68ch; }
+      .lede { font-size: 1.12rem; color: var(--ink); }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; padding: 0; list-style: none; }
+      .toc a { display: inline-block; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; text-decoration: none; color: var(--ink); font-size: .95rem; }
+      .toc a:hover { border-color: var(--accent); }
+      section { padding: 28px 0 8px; border-top: 1px solid var(--line); margin-top: 28px; scroll-margin-top: 12px; }
+      figure { margin: 14px 0 16px; }
+      figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); }
+      figcaption { font-size: .88rem; color: var(--faint); margin-top: 6px; }
+      b.ui { color: var(--rare); font-weight: 600; }
+      ol, ul { padding-left: 1.3rem; max-width: 68ch; } li { margin-bottom: 6px; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 30px; padding: 18px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; }
+      .btn { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 11px 22px; border-radius: 8px; text-decoration: none; }
+      .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+      details { border-bottom: 1px solid var(--line); padding: 10px 0; } summary { cursor: pointer; font-weight: 600; }
+      details p { margin: 8px 0 0; color: var(--muted); }
+      footer { margin-top: 40px; font-size: .85rem; color: var(--faint); }
+      /* The site's menu (src/simple/SiteNav.tsx), so this page reads as part of the site (2026-12-05 review). */
+      body { background: radial-gradient(ellipse 80% 480px at 50% 0, rgba(209, 166, 80, .10), transparent 75%), var(--bg); }
+      .topnav { position: sticky; top: 0; z-index: 10; background: rgba(12, 10, 8, .94); border-bottom: 1px solid #4a3c26; }
+      .topnav-in { max-width: 72rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 16px; }
+      .topnav .brand { margin-right: auto; }
+      .topnav nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+      .topnav nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 6px 2px; }
+      .topnav nav a:hover { color: var(--ink); }
+      .topnav nav a[aria-current] { color: var(--rare); border-bottom: 2px solid var(--accent); }
+      main { background: rgba(16, 14, 11, .9); }
+    </style>
+  </head>
+  <body>
+    <header class="topnav"><div class="topnav-in">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32" />PoE Crafting Solver</a>
+      <nav aria-label="Site"><a href="/">Plan a craft</a><a href="/#library">Craft library</a><a href="/simulator/">Simulator</a><a href="/#my-crafts">My crafts</a><a href="/#waystones">Waystones</a><a href="/#tools">Tools</a><a href="/guides/" aria-current="page">Guides</a><a href="/glossary/">Glossary</a></nav>
+    </div></header>
+    <main>
+      <h1>How to plan a craft in Path of Exile 2</h1>
+      <p class="lede">You tell it where you start and the item you want. It works out a plan: every step, the odds of each outcome, and what the whole craft costs on average at poe.ninja prices. Then it helps you follow that plan in the game, one move at a time.</p>
+      <ul class="toc" aria-label="On this page">
+        <li><a href="#start">1. Where you start</a></li>
+        <li><a href="#mods">2. Add the mods you want</a></li>
+        <li><a href="#prices">3. Prices and options</a></li>
+        <li><a href="#plan">4. Read the plan</a></li>
+        <li><a href="#follow">5. Follow the craft</a></li>
+        <li><a href="#library">The craft library</a></li>
+        <li><a href="#share">Share a plan</a></li>
+      </ul>
+
+      <section id="start">
+        <h2>1. Where you start</h2>
+        <figure><img src="/guide/start.png" alt="The first panel, Where you start, with Bladed Shoes at item level 82" width="528" height="360" loading="lazy" /></figure>
+        <p><b class="ui">A plain white base</b>: type the base's in-game name, like Bladed Shoes, and its <b class="ui">Item level</b>. The item level decides which tiers can roll, so use the level of the base you will actually buy.</p>
+        <p><b class="ui">An item I already have</b>: hover the item in the game, press Ctrl+C, and paste it into the box. The page reads items copied in any language this site has.</p>
+      </section>
+
+      <section id="mods">
+        <h2>2. Add the mods you want</h2>
+        <figure><img src="/guide/mods.png" alt="The second panel, The item you want, with three mods added and a tier picked for each" width="528" height="1010" loading="lazy" /></figure>
+        <ol>
+          <li>Type a mod into the search box, for example <i>movement speed</i>, and click it in the list to add it.</li>
+          <li>Pick its tier from the list beside it. Each mod asks for <b class="ui">that tier or better</b>, and tier 1 is the best. <b class="ui">Any</b> takes every tier. Asking for tier 1 on everything can cost many times more than tier 1 to 4.</li>
+          <li>Repeat for every mod you want. To remove one, press its remove button.</li>
+        </ol>
+        <p>Copying a finished item? Paste it into the box at the top of the panel and press <b class="ui">Read these mods</b>. A line the page can't match is listed, so you can add that mod from the search instead.</p>
+        <p><b class="ui">The other open slots</b>: <b class="ui">Anything is fine</b> lets other mods sit in the slots you don't need. <b class="ui">Must stay empty</b> keeps them free, which usually costs more.</p>
+        <p>Don't mind which of several mods you get? Tick them and press the group button, then say how many of them the item needs.</p>
+      </section>
+
+      <section id="prices">
+        <h2>3. Prices and options</h2>
+        <p><b class="ui">A new base costs</b>: 1 divine is only a placeholder, because no price site lists white bases. Use <b class="ui">Check on trade</b> and type what yours costs.</p>
+        <p><b class="ui">My budget</b> is optional. With one, the plan also says how likely you are to finish within it.</p>
+        <p><b class="ui">Order</b>: leave it on <b class="ui">Try both orders, keep the cheaper</b> unless you want the prefixes or the suffixes done first.</p>
+        <p>Then press <b class="ui">Find the cheapest way</b>. The plan is worked out on your computer. A big craft can take several minutes, and you can press <b class="ui">Stop</b> at any time.</p>
+      </section>
+
+      <section id="plan">
+        <h2>4. Read the plan</h2>
+        <h3>The cost</h3>
+        <figure><img src="/guide/cost.png" alt="This craft costs about 2.1 div, with Start crafting and Share this craft below it" width="528" height="352" loading="lazy" /></figure>
+        <p><b class="ui">This craft costs</b> shows what the craft costs on average. <b class="ui">At most</b> or <b class="ui">At least</b> means the craft was too big to finish exactly, so the number is a limit rather than the exact average.</p>
+        <h3>The steps</h3>
+        <p>Most crafts come in two steps: get one side of the item (the prefixes or the suffixes), then the other. Some start with a step 0 that uses a Fracturing Orb to lock your hardest mod, so nothing can take it off later.</p>
+        <figure><img src="/guide/plan.png" alt="Step 1, Get the suffixes: its average cost, what to buy, and the first move under How to do it" width="524" height="778" loading="lazy" /></figure>
+        <p><b class="ui">How to do it</b> lists each move: the orb, omen or essence to use and what it aims for. <b class="ui">Show every outcome</b> lists every result a move can give and what to do after each one: keep going, fix the item, or start over.</p>
+        <p><b class="ui">What to buy</b> lists the currency the craft uses on average, so you can buy it before you start.</p>
+      </section>
+
+      <section id="follow">
+        <h2>5. Follow the craft</h2>
+        <figure><img src="/guide/follow.png" alt="A step card: the item you have, the orb to use, and each result it can give with its chance" width="528" height="188" loading="lazy" /></figure>
+        <ol>
+          <li>Press <b class="ui">Start crafting</b> under the cost. It takes you to the plan's step cards, shown <b class="ui">One step at a time</b>.</li>
+          <li>Each card shows your item, the orb, omen or essence to use on it, and every result it can give with its chance. Use that item in the game.</li>
+          <li>Click the result you got. The next card shows what to do from there.</li>
+          <li>Keep going until the card shows your finished item.</li>
+        </ol>
+        <p>Clicked the wrong result? Use <b class="ui">Back</b>, at the top of the card. Forward goes the other way again.</p>
+      </section>
+
+      <section id="library">
+        <h2>The craft library</h2>
+        <p>The <b class="ui">Craft library</b> button opens crafts that are already worked out, hand-picked or worked out by players. Filter by slot, modifier or budget. A grade with a cost opens with its steps ready, so nothing has to be worked out again. Press <b class="ui">Save</b> to keep a craft in this browser.</p>
+        <p>New here? <b class="ui">Try an example</b> opens one of these crafts so you can see a finished plan straight away.</p>
+      </section>
+
+      <section id="share">
+        <h2>Share a plan</h2>
+        <p><b class="ui">Share this craft</b> copies a link. Whoever opens it sees the same plan with the prices of the day it was shared, and can work it out again at today's prices.</p>
+      </section>
+
+      <section id="questions">
+        <h2>Questions</h2>
+        <details><summary>Where do the odds come from?</summary><p>From Path of Exile 2's modifier weights and item levels, worked out exactly rather than simulated. Jewel odds are estimates, because nobody publishes how often each jewel mod rolls.</p></details>
+        <details><summary>Why does the plan sometimes start over?</summary><p>When a roll ruins the item, starting over on a new base can be cheaper than repairing it. The plan only does it where that is cheaper on average.</p></details>
+        <details><summary>Is the white base in the cost?</summary><p>The first base is counted at the price you type under Prices and options. The library's costs leave it out.</p></details>
+        <details><summary>Does it cost anything or need an account?</summary><p>No. It's free, and it runs in your browser.</p></details>
+      </section>
+
+      <div class="cta">
+        <a class="btn" href="/">Plan a craft</a>
+        <a class="btn ghost" href="/#library">Browse the craft library</a>
+      </div>
+      <footer>
+        This product isn’t affiliated with or endorsed by Grinding Gear Games in any way. Prices from poe.ninja.
+        <a href="/">Home</a> · <a href="/glossary/">Glossary</a> · <a href="/crafting-changes/">What changed for crafting</a>
+      </footer>
+    </main>
+  </body>
+</html>

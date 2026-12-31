@@ -1,0 +1,23 @@
+{
+  "source": "poe2wiki Blazing/Chilling/Crackling/Void Flux pages, poe2db (read 2026-12-04). 'All elemental resistances' modifiers are never converted. Since 1.0 a Flux converts ONE other elemental resistance modifier, picked at random (game text, RePoE base_items and poe2db, read 2026-12-26: 'Transforms a random Cold or Lightning Resistance modifier'); before, every one ('Transforms all'). Never a fractured one (RePoE keywords, Fractured Modifiers: 'cannot be removed or altered').",
+  "fluxes": {
+    "fire": { "name": "Blazing Flux", "key": "flux:fire", "ninja": "blazing-flux" },
+    "cold": { "name": "Chilling Flux", "key": "flux:cold", "ninja": "chilling-flux" },
+    "lightning": { "name": "Crackling Flux", "key": "flux:lightning", "ninja": "crackling-flux" },
+    "chaos": { "name": "Void Flux", "key": "flux:chaos", "ninja": "void-flux" }
+  },
+  "families": {
+    "fire": "FireResistance",
+    "cold": "ColdResistance",
+    "lightning": "LightningResistance",
+    "chaos": "ChaosResistance"
+  },
+  "elementalTier": {
+    "note": "The elemental Fluxes give 'a similar tier' (game text): read as the same tier number, an ESTIMATE the app labels.",
+    "estimate": true
+  },
+  "voidTier": {
+    "note": "Void Flux (poe2wiki): elemental tiers 1-2 keep their tier, 3-4 go up one, 5-8 go up two (tier 1 = best). The value rerolls in the new tier.",
+    "shift": [[1, 2, 0], [3, 4, 1], [5, 8, 2]]
+  }
+}

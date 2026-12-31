@@ -1,0 +1,66 @@
+/* The owner's returning-visitors page (VisitorsApp.tsx), in the site's own tokens (simple.css). */
+/* The site's stylesheets load after this file (one shared CSS file), so a rule on a class the site also styles names both. */
+.s-page.vz-page { max-width: 1180px; }
+.vz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.vz-head > div { max-width: 70ch; }
+.vz-pill { margin: 0; padding: 6px 12px; border: 1px solid var(--line-2); border-radius: 99px; font-size: 13.5px; color: var(--faint); }
+.vz-key { max-width: 560px; display: flex; flex-direction: column; gap: 12px; }
+.vz-key input { font-size: 16px; }
+.vz-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 760px) { .vz-tiles { grid-template-columns: minmax(0, 1fr); } }
+.vz-tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+.vz-tile > span { color: var(--muted); font-size: 14px; }
+.vz-tile strong { font: 700 2.4rem/1.1 var(--body); color: var(--ink); }
+.vz-tile-main { border-color: var(--accent); }
+.vz-tile-main strong, .vz-strong { color: var(--rare); }
+.vz-back { color: var(--good); }
+.vz-card h2 { margin-bottom: 8px; }
+.vz-scroll { overflow-x: auto; margin-top: 12px; }
+.vz-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: 10px; overflow: clip; font-size: 15px; }
+.vz-table th, .vz-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.vz-table thead th { background: var(--well); color: var(--muted); font-weight: 600; font-size: 14px; }
+.vz-table th:first-child { text-align: left; }
+.vz-table tbody th { font-weight: 400; }
+.vz-table tbody tr:last-child > * { border-bottom: 0; }
+.vz-dash { color: var(--faint); }
+.vz-legend { display: flex; align-items: center; gap: 8px 6px; font-size: 14px; color: var(--muted); margin: 0 0 10px; }
+.vz-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-left: 10px; }
+.vz-sw:first-child { margin-left: 0; }
+.vz-sw-back { background: var(--good); }
+.vz-sw-new { background: var(--line-2); }
+.vz-days { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13.5px; }
+.vz-days li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 110px; gap: 10px; align-items: center; }
+.vz-days li > span:last-child { text-align: right; }
+.vz-bar { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--well); }
+.vz-bar-back { background: var(--good); }
+.vz-bar-new { background: var(--line-2); }
+
+/* Where visitors leave (StepsView.tsx). */
+.s-head.vz-second { margin-top: 44px; }
+.vz-steps { list-style: none; margin: 14px 0 0; padding: 0; }
+.vz-steps li { display: grid; grid-template-columns: 210px minmax(0, 1fr) 64px 190px; gap: 16px; align-items: center; padding: 9px 12px; margin: 0 -12px; border-bottom: 1px solid var(--line); }
+.vz-steps li:last-child { border-bottom: 0; }
+.vz-steps .vz-worst { background: var(--well); border-radius: 6px; }
+.vz-steps small { display: block; color: var(--faint); font-size: 13.5px; }
+.vz-steps .vz-lost b { color: var(--bad); font-weight: 600; }
+.vz-meter { display: block; height: 16px; border-radius: 4px; overflow: hidden; background: var(--well); }
+.vz-worst .vz-meter { background: var(--panel-2); }
+.vz-meter i { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
+.vz-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 18px 0; }
+.vz-two > .s-card { margin: 0; }
+.vz-table .vz-cell { width: 34%; min-width: 90px; }
+.vz-steps-table th:first-child { white-space: normal; }
+@media (max-width: 900px) { .vz-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) {
+  .vz-steps li { grid-template-columns: 64px minmax(0, 1fr); gap: 5px 10px; align-items: baseline; }
+  .vz-steps li > :nth-child(-n + 2) { grid-column: 1 / -1; }
+  .vz-steps-table .vz-cell { display: none; }
+  .vz-steps-table th, .vz-steps-table td { padding: 9px 8px; font-size: 14px; }
+}
+.vz-table thead .vz-cell { background: var(--well); }
+
+/* What broke and what could not be read (FailedView.tsx). */
+.s-card.vz-gap { margin: 18px 0; }
+.vz-table.vz-failed th, .vz-table.vz-failed td { vertical-align: top; }
+.vz-table.vz-failed tbody th { white-space: normal; overflow-wrap: anywhere; }
+.vz-failed small { display: block; color: var(--faint); font-size: 13.5px; }

@@ -1,0 +1,68 @@
+/* The library's craft card, drawn like poe2craft's recipe wall and the game's own item tooltip (LibraryCard.tsx,
+   2026-12-05): a thin bronze frame with a corner piece at each corner (our own drawing), the game's name plate on top
+   (public/tip/, polish.css), the picture centred, the base, its kind and its item level under it, the mods left-aligned
+   with their P/S tags, pills for how hard / how many mods / which patch, and the costs in one row at the foot.
+   Compact and Detailed draw the same card; Detailed adds the small print, the sell line and the details button. */
+:root {
+  --lib-frame: #6b5631;
+  --lib-c-tl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg transform='rotate%280 11 11%29' fill='none' stroke='%23c9a35a' stroke-width='1.4'%3E%3Cpath d='M1 21V1h20'/%3E%3Cpath d='M5 5l3 0 0 3-3 0z' fill='%23c9a35a' stroke='none'/%3E%3Cpath d='M4 18V4h14' stroke-opacity='.45'/%3E%3C/g%3E%3C/svg%3E");
+  --lib-c-tr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg transform='rotate%2890 11 11%29' fill='none' stroke='%23c9a35a' stroke-width='1.4'%3E%3Cpath d='M1 21V1h20'/%3E%3Cpath d='M5 5l3 0 0 3-3 0z' fill='%23c9a35a' stroke='none'/%3E%3Cpath d='M4 18V4h14' stroke-opacity='.45'/%3E%3C/g%3E%3C/svg%3E");
+  --lib-c-br: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg transform='rotate%28180 11 11%29' fill='none' stroke='%23c9a35a' stroke-width='1.4'%3E%3Cpath d='M1 21V1h20'/%3E%3Cpath d='M5 5l3 0 0 3-3 0z' fill='%23c9a35a' stroke='none'/%3E%3Cpath d='M4 18V4h14' stroke-opacity='.45'/%3E%3C/g%3E%3C/svg%3E");
+  --lib-c-bl: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cg transform='rotate%28270 11 11%29' fill='none' stroke='%23c9a35a' stroke-width='1.4'%3E%3Cpath d='M1 21V1h20'/%3E%3Cpath d='M5 5l3 0 0 3-3 0z' fill='%23c9a35a' stroke='none'/%3E%3Cpath d='M4 18V4h14' stroke-opacity='.45'/%3E%3C/g%3E%3C/svg%3E");
+}
+.lib-grid { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
+.lib-card { display: flex; flex-direction: column; gap: 8px; padding: 3px 3px 12px; background: linear-gradient(180deg, rgba(8, 7, 5, .97), rgba(14, 11, 8, .97));
+  border: 1px solid var(--lib-frame); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #000, inset 0 0 0 2px rgba(107, 86, 49, .35), 0 14px 30px -16px #000; }
+.lib-card::before { content: ''; position: absolute; inset: -3px; pointer-events: none; z-index: 1;
+  background: var(--lib-c-tl) left top / 22px 22px no-repeat, var(--lib-c-tr) right top / 22px 22px no-repeat,
+    var(--lib-c-br) right bottom / 22px 22px no-repeat, var(--lib-c-bl) left bottom / 22px 22px no-repeat; }
+.lib-card > :not(.lib-band):not(.lib-art):not(.lib-sep) { margin-left: 14px; margin-right: 14px; }
+/* The plate: the craft's name only, centred, the save star at its right end. */
+.lib-band { padding: 8px 46px; min-height: 50px; justify-content: center; }
+.lib-card-title { padding: 0; }
+.lib-card h2 { font: 700 1.2rem/1.12 var(--tip); text-align: center; }
+.lib-band .lib-save { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); width: 40px; min-height: 40px; }
+.lib-art { height: 132px; padding: 8px 0 0; }
+.lib-art img { max-height: 122px; max-width: 70%; }
+.lib-ident { text-align: center; display: grid; gap: 1px; }
+.lib-ident .lib-base { margin: 0; font: 700 1rem/1.2 var(--tip); color: #c8c8c8; opacity: 1; }
+.lib-ident .lib-sub { margin: 0; font: 400 14px/1.3 var(--body); color: #7f7f7f; }
+.lib-ident .lib-sub b { color: #e6e6e6; font-weight: 500; }
+.lib-sep { margin: 2px 14px; }
+/* Mods: left-aligned, the P/S tag in a gutter, readable body type, their colours as before. */
+.lib-mods { font: 400 14px/1.38 var(--body); gap: 3px; }
+.lib-mods li { grid-template-columns: 28px minmax(0, 1fr); gap: 6px; text-align: left; }
+.lib-tag { font-size: 11px; padding: 2px 3px; text-align: center; min-width: 22px; box-sizing: border-box; }
+.lib-more-mods { padding-left: 34px; }
+.lib-stat { margin-top: 0; }
+/* "Any 1 of these 3:", then a mod a line. */
+.lib-any .lib-mod-text { color: var(--ink); }
+.lib-any-mod { display: block; }
+/* What sets this craft apart from another card with the same item and mods. */
+.lib-differs { list-style: none; margin-top: 0; margin-bottom: 0; padding: 0 0 0 10px; border-left: 2px solid var(--accent); font-size: 13.5px; line-height: 1.4; color: var(--ink); }
+.lib-prices { text-align: center; }
+/* Pills: difficulty in its colour, the rest quiet. The flex gap pushes them and the costs to the card's foot. */
+.lib-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto !important; margin-bottom: 0; padding-top: 4px; }
+.lib-pills .lib-diff { margin: 0; }
+.lib-pill { display: inline-block; padding: 0 8px; border-radius: 999px; border: 1px solid #4a3f2c; color: #b9ad94; font: 600 12px/1.6 var(--body); }
+.lib-grades-label { display: none; }
+/* Costs: the three grades side by side, the name small above the price. */
+.lib-grades { flex-direction: row; gap: 6px; }
+.lib-grade { flex: 1 1 0; min-width: 0; flex-direction: column; justify-content: center; gap: 0; min-height: 52px; padding: 4px 6px; text-align: center; }
+.lib-grade-label { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.lib-cost, .lib-work { font-size: 13.5px; white-space: nowrap; }
+.lib-grade { padding: 4px 3px; }
+.lib-orb { display: none; }
+/* Under a grade's cost in the side-by-side row: its own line, wrapping inside the button (a 100% basis in this column
+   row made it as tall as the button and spill over its neighbours). */
+.lib-grade .lib-sell { flex-basis: auto; font-size: 12px; line-height: 1.25; white-space: normal; margin-top: 2px; }
+.lib-foot { margin-top: 2px; }
+@media (max-width: 640px) {
+  .lib-grid { grid-template-columns: 1fr; }
+  .lib-art { height: 92px; }
+  .lib-art img { max-height: 86px; }
+  .lib-card { gap: 6px; }
+}
+
+/* The base's implicit lines (ImplicitRows): centred above the modifiers in the implicit colour, as the game prints them. */
+.lib-mods.lib-implicits li { display: block; text-align: center; color: var(--implicit, #a9bfe0); }

@@ -1,0 +1,803 @@
+// Presentation + mapping helpers for the browser facade (src/lib/engine.ts): they turn engine/optimizer
+// values into the UI-shaped types (engineTypes.ts), and UI inputs back into engine targets. Kept out of
+// engine.ts so the facade stays a thin public API. Pure — each takes a PatchData, never the memoized Engine.
+
+import { modTemplate, tierNumbers } from './modTemplate.ts';
+import { resolveMod, familyAvailable } from '../../packages/engine/src/pool.ts';
+import { withRunes } from '../../packages/engine/src/runes.ts';
+import { sideCap } from '../../packages/engine/src/item.ts';
+import { ALLOWED_PREFIX_MOD, ALLOWED_SUFFIX_MOD } from '../../packages/engine/src/comesFractured.ts';
+import { textFor } from '../../packages/engine/src/signWords.ts';
+import type { PatchData, ItemBase, ItemState, PlacedMod, CurrencyTier, Mod } from '../../packages/engine/src/types.ts';
+import type { PlanStep } from '../../packages/engine/src/plan.ts';
+import type { TierTarget, ParetoResult } from '../../packages/optimizer/src/optimize.ts';
+import type { Alternative, AlternativeTarget, AlternativesResult, SlotChange } from '../../packages/optimizer/src/alternatives.ts';
+import type { MarkovResult, McAction, PolicyEdge, PolicyNode } from '../../packages/optimizer/src/markovFromItem.ts';
+import { ABYSS_MARK_FAMILY } from '../../packages/optimizer/src/markovAbyss.ts';
+import { ABYSS_ESSENCE, CATALYSING_OMEN_NAME, HINEKORA_LOCK, ON_THE_MARK, catalystPart, onFull, forgemarkPlace, forgemarkPlaces } from './stateWords.ts';
+import { CATALYST_BY_ID } from '../../packages/engine/src/quality.ts';
+import type {
+  EngineMod, EngineTier, EngineResult, EnginePlan, EngineStep, EngineSlot, EngineAlternative,
+  EngineAlternatives, EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode, ExistingItem, ItemModInput, PolicyMod,
+  TargetInput, AltTargetInput,
+} from './engineTypes.ts';
+
+// ── Labels ────────────────────────────────────────────────────────────────────
+
+export function prettyName(id: string): string {
+  return id.replace(/_/g, ' ');
+}
+
+const ORB_SUFFIX: Record<CurrencyTier, string> = { base: '', greater: ' (Greater)', perfect: ' (Perfect)' };
+/** Desecration boss omen → its in-game name (Blackblooded=Kurgal, Liege=Amanamu, Sovereign=Ulaman). */
+const BOSS_LABEL: Record<'blackblooded' | 'liege' | 'sovereign', string> = {
+  blackblooded: 'Blackblooded', liege: 'Liege', sovereign: 'Sovereign',
+};
+/**
+ * A boss omen's in-game name on its own, for anything that has to NAME the omen rather than draw a
+ * whole step (the Quick currency check's Desecration rows). Same table as `stepLabel` uses, exported
+ * rather than copied — two spellings of one omen is how a player ends up reading two different names
+ * for the same purchase.
+ */
+export function bossOmenLabel(boss: keyof typeof BOSS_LABEL): string {
+  return BOSS_LABEL[boss];
+}
+
+// A throwaway is labelled by the orb it spends (`ThrowawayStep.orb`), so it has no entry of its own.
+const CURRENCY_LABEL: Record<Exclude<PlanStep['currency'], 'throwaway'>, string> = {
+  transmute: 'Transmutation', augment: 'Augmentation', regal: 'Regal', exalt: 'Exalted',
+  alchemy: 'Alchemy', chaos: 'Chaos', annul: 'Annulment', desecrate: 'Desecration', essence: 'Essence', 'perfect-essence': 'Perfect Essence',
+  // Still an Exalted Orb — the omen is what makes it land two mods, and it is named in the suffix
+  // below rather than here, so the player reads which ORB to buy first and which omen to put on it.
+  'greater-exalt': 'Exalted',
+};
+
+function tierLabel(display: number, tierCount: number, name: string, ilvl: number, range: string): string {
+  const head = display === tierCount ? `T${display} · any` : `T${display}`;
+  return `${head} · ${name} · ilvl ${ilvl}${range}`;
+}
+
+/** Essence mods label their tiers by essence level (the tier name already says "Greater Essence of …"). */
+function essenceTierLabel(name: string, ilvl: number, range: string): string {
+  return `${name} · ilvl ${ilvl}${range}`;
+}
+
+// ── Mod listing ─────────────────────────────────────────────────────────────
+
+/**
+ * How a mod's source is named to a player, as a dropdown suffix — "" for an ordinary rollable one.
+ *
+ * Beside `addBlockedReason`, which already owns the other half of this vocabulary ("only a Perfect
+ * Essence can add it"). Both pickers that offer special-source mods need it and they had one copy
+ * each, so a source added to one list would have gone unlabelled in the other — which is how the
+ * Quick check came to offer essence mods reading exactly like rollable ones.
+ */
+export function modSourceLabel(source: EngineMod['source']): string {
+  switch (source) {
+    case 'perfect': return ' · Perfect Essence';
+    // An Alloy shares the Perfect Essence's mechanic and nothing else a player would recognise: it is
+    // its own currency, with its own name and its own market (3.6 ex to 2,261 ex, against the flat
+    // 4.331 every one of them used to be charged).
+    case 'alloy': return ' · Alloy';
+    case 'essence': return ' · Essence only';
+    case 'desecrated': return ' · Desecrated';
+    // Generic, because the rune's NAME is on the mod (`EngineMod.rune`) and this is keyed by source
+    // alone. A picker that wants "· Thrud's Might" reads the name from there.
+    case 'rune': return ' · Rune';
+    case 'bloodforged': return ' · Bloodforged (Bloodvial)';
+    case 'normal': return '';
+  }
+}
+
+/**
+ * One roll, as a player reads it.
+ *
+ * Exported because three call sites built this string by hand — `toEngineMod` plus the perfect-essence
+ * and desecrated builders in `engine.ts` — and all three had the same two bugs, which is what a third
+ * copy of a formatting rule is for.
+ *
+ * Two things the raw pair gets wrong. A fixed roll is stored `[5, 5]` and rendered "5–5", which reads
+ * as a range that is not one — the tier dropdown said `T1 · of Inferno · ilvl 81 · 5–5`. And the SIGN
+ * lives in the words, not the number: `15% reduced Attribute Requirements` is stored `[-15, -15]` and
+ * its best tier `[-35, -35]`, so printing the stored value would give "-35% reduced". Magnitude, then
+ * ordered low-high, because taking the magnitude of `[-10, -8]` reverses it.
+ */
+export function rollLabel(r: readonly number[] | undefined): string {
+  if (!r || r.length < 2) return '';
+  // A range that spans zero keeps its sign: "30–50" would hide that it can roll a loss.
+  if (Math.min(r[0]!, r[1]!) < 0 && Math.max(r[0]!, r[1]!) > 0) return `${Math.min(r[0]!, r[1]!)}–${Math.max(r[0]!, r[1]!)}`;
+  const [lo, hi] = [Math.abs(r[0]!), Math.abs(r[1]!)].sort((a, b) => a - b);
+  return lo === hi ? `${lo}` : `${lo}–${hi}`;
+}
+
+/**
+ * The mod's text with the numbers a given tier actually rolls, e.g. `+5 to Level of all Fire Spell
+ * Skills` rather than `+# to Level of all Fire Spell Skills`.
+ *
+ * Reported by a player asking for +5 who was shown "+1 to Level of all Fire Spell Skills" beside a
+ * dropdown reading "T1 · of Inferno · ilvl 81 · 5–5", and had to join the two up themselves. The "+1"
+ * was a separate data bug (the text came from the WORST tier with its value baked in, fixed in
+ * `tools/refresh/modText.mjs`); this is the half that makes the row say what you are asking for.
+ *
+ * Placeholders are filled in order against `values`, since 153 mods carry two or three. A `#` with no
+ * value left is left as `#` rather than dropped — a sentence missing a number is better than one
+ * silently missing a clause.
+ */
+export function modTextAtTier(mod: EngineMod, tierDisplay: number): string {
+  const tier = mod.tiers.find((t) => t.display === tierDisplay);
+  if (tier === undefined || tier.values.length === 0) return mod.text;
+  let i = 0;
+  return modTemplate(tier.text ?? mod.text, tier.values.length).replace(/#/g, () => tier.values[i++] ?? '#');
+}
+
+export function toEngineMod(data: PatchData, modId: string, type: 'prefix' | 'suffix'): EngineMod | null {
+  const mod = data.mods.get(modId);
+  if (!mod || mod.tiers.length === 0) return null;
+  // Only rollable (normal) or regular-essence mods are mapped here. The essence pool also holds
+  // perfect-essence-only mods (source 'perfect_essence'), which `listPerfectEssences` maps instead: a
+  // Perfect Essence adds its mod on a Rare while removing a random one, and they get a single tier.
+  if (mod.source !== 'normal' && mod.source !== 'essence') return null;
+  const isEssence = mod.source === 'essence';
+  const n = mod.tiers.length;
+  // Present best-first: engine tiers ascend by ilvl (index 0 = worst), so reverse for display.
+  const tiers: EngineTier[] = mod.tiers
+    .map((t, engineIndex) => {
+      const display = n - engineIndex; // engineIndex n-1 (best) → display 1
+      const values = (t.ranges ?? []).map(rollLabel).filter((v) => v !== '');
+      const range = values[0] ?? '';
+      const suffix = range ? ` · ${tierNumbers(mod.text ?? '', values)}` : '';
+      const label = isEssence ? essenceTierLabel(t.name, t.ilvl, suffix) : tierLabel(display, n, t.name, t.ilvl, suffix);
+      const words = textFor(mod, t.ranges ?? []);
+      return { display, name: t.name, ilvl: t.ilvl, label, range, values, ...(mod.text && words !== mod.text ? { text: words } : {}) };
+    })
+    .sort((a, b) => a.display - b.display);
+  return {
+    id: mod.id, text: mod.text ?? mod.id, type, family: mod.family,
+    ...(mod.families && mod.families.length > 1 ? { families: mod.families } : {}),
+    // A rune-pool modifier is `normal` to the engine and its own thing to a player: it is on offer
+    // only because a rune is socketed, and the picker has to say so. `mod.rune` is the marker
+    // `apply_runes.mjs` writes; the engine source it carries is unchanged.
+    source: isEssence ? 'essence' : mod.rune ? 'rune' : 'normal',
+    ...(mod.rune ? { rune: mod.rune } : {}),
+    tiers,
+  };
+}
+
+// ── Target mapping ──────────────────────────────────────────────────────────
+
+/** UI tier display (1 = best) → engine minTierIndex (worst acceptable tier; display n ⇒ any tier). */
+const minTierIndexOf = (data: PatchData, t: TargetInput): number => {
+  // For an essence mod the tiers are its levels, so this picks the exact Lesser/Normal/Greater level.
+  const n = resolveMod(data, t.modId).tiers.length;
+  return Math.max(0, Math.min(n - 1, n - t.tierDisplay));
+};
+
+/** `slot` crosses UNCHANGED: it is an opaque grouping id on both sides, and inventing a new numbering
+ *  here would only give two layers a chance to disagree about which candidates are alternatives. */
+const slotOf = (t: TargetInput): { slot?: number; slotNeed?: number; copyOf?: string } => (t.slot === undefined ? {}
+  : { slot: t.slot, ...(t.need !== undefined && t.need > 1 ? { slotNeed: t.need, ...(t.copyOf !== undefined ? { copyOf: t.copyOf } : {}) } : {}) });
+
+export function toTierTargets(data: PatchData, targets: readonly TargetInput[]): TierTarget[] {
+  return targets.map((t) => ({ modId: t.modId, minTierIndex: minTierIndexOf(data, t), ...slotOf(t) }));
+}
+
+export function toAltTargets(data: PatchData, targets: readonly AltTargetInput[]): AlternativeTarget[] {
+  return targets.map((t) => ({
+    modId: t.modId, minTierIndex: minTierIndexOf(data, t), ...slotOf(t),
+    ...(t.pinned ? { pinned: true as const } : {}),
+  }));
+}
+
+// ── Item building ─────────────────────────────────────────────────────────────
+
+/**
+ * Whether a jewel's mod is its one crafted mod, a liquid emotion's: said so (the item's text, or the step before), or a
+ * mod nothing but an emotion adds. Potent Liquid Contempt's is told apart by itself (`McState.extra`).
+ */
+const holdsCrafted = (base: ItemBase, m: ItemModInput, mod: Mod): boolean =>
+  base.emotions !== undefined && m.desecrated !== true && m.modId !== ALLOWED_SUFFIX_MOD && m.modId !== ALLOWED_PREFIX_MOD
+  && (m.crafted === true || (mod.source === 'perfect_essence' && base.emotions[m.modId] !== undefined));
+
+/** Turn a UI item description into the engine's ItemState (looks up mods, records their tier ilvl). */
+export function buildItemState(data: PatchData, item: ExistingItem): ItemState {
+  const raw = data.bases.get(item.baseId);
+  if (!raw) throw new Error(`Unknown base: ${item.baseId}`);
+  // Socketed runes change what the item can hold, and every planner reads those limits off the base —
+  // so they are applied HERE, once, rather than at each of the four call sites that build an item state.
+  const base = withRunes(raw, item.runes ?? []);
+  const place = (inputs: ExistingItem['prefixes']): PlacedMod[] =>
+    inputs.map((m) => {
+      const mod = resolveMod(data, m.modId);
+      const n = mod.tiers.length;
+      const idx = Math.max(0, Math.min(n - 1, n - m.tierDisplay)); // display 1 = best = last engine index
+      const tierName = (mod.tiers[idx] ?? mod.tiers[0])?.name ?? '';
+      // A mod from the desecrated POOL can only have arrived by Desecration, so it carries the flag
+      // whether or not the player ticked it. An ORDINARY mod a bone placed looks like any other, which
+      // is what the tick is for.
+      const desecrated = m.desecrated === true || mod.source === 'desecrated';
+      return {
+        modId: m.modId, tierName,
+        ...(m.fractured ? { fractured: true } : {}),
+        ...(desecrated ? { desecrated: true } : {}),
+        ...(holdsCrafted(base, m, mod) ? { crafted: true as const } : {}),
+      };
+    });
+  const prefixes = place(item.prefixes);
+  const suffixes = place(item.suffixes);
+  // Gates the Omen of Light annul: it needs something flagged to remove.
+  const desecrated = [...prefixes, ...suffixes].some((m) => m.desecrated === true);
+  const state = { base, level: item.level, rarity: item.rarity, prefixes, suffixes };
+  return desecrated ? { ...state, desecrated: true } : state;
+}
+
+/** Why an add of `mod` onto `state` is impossible (side full / family taken / off-pool). */
+export function addBlockedReason(data: PatchData, state: ItemState, mod: Mod): string {
+  const onSide = mod.type === 'prefix' ? state.prefixes.length : state.suffixes.length;
+  // The item's own capacity, runes applied (`buildItemState`): a Rare jewel holds two a side, Serle's Triumph
+  // four suffixes. A fixed 3 sent a jewel's full side on to "it can't roll on this base", which is false.
+  const cap = sideCap(state.base, state.rarity, mod.type);
+  if (onSide >= cap) return `the ${mod.type} side is full`;
+  if (!familyAvailable(data, state, mod)) return `its “${mod.family}” family is already on the item`;
+  // A carved or essence-only mod IS craftable on this base — just not by the orb being asked about.
+  // The catch-all below said "it can’t roll on this base", which is false for these three and sends
+  // the player looking for a different base instead of a different currency. Name the currency that
+  // can place it; that is the whole answer.
+  if (mod.source === 'desecrated') return 'only a Desecration can add it';
+  if (mod.source === 'perfect_essence') return 'only a Perfect Essence can add it';
+  if (mod.source === 'essence') return 'only an Essence can add it';
+  return 'it can’t roll on this base';
+}
+
+// ── Frontier / alternatives mapping ───────────────────────────────────────────
+
+/** Map an optimizer ParetoResult into the UI-shaped EngineResult (shared by from-white and from-item). */
+export function mapFrontier(data: PatchData, res: ParetoResult, poolAssumed = false): EngineResult {
+  const text = (id: string): string => data.mods.get(id)?.text ?? id;
+  const frontier: EnginePlan[] = res.frontier.map((plan) => {
+    // A throwaway names no mod, so the step that removes it is labelled by the side it was rolled on.
+    const throwaways = new Map(plan.steps.flatMap((s) =>
+      (s.currency === 'throwaway' ? [[s.throwaway.id, s.throwaway.side] as const] : [])));
+    const removed = (id: string): string => {
+      const side = throwaways.get(id);
+      return side === undefined ? text(id) : side === 'any' ? 'the throwaway' : `the throwaway ${side}`;
+    };
+    return {
+    probability: plan.probability,
+    expected: plan.cost.expected,
+    perAttempt: plan.cost.perAttempt,
+    expectedAttempts: plan.cost.expectedAttempts,
+    steps: plan.steps.map((step, i): EngineStep => {
+      const sr = plan.result.steps[i]!;
+      const orb = 'tier' in step ? step.tier : undefined;
+      const essenceLevel = step.currency === 'essence' ? step.essenceLevel : undefined;
+      // A side-constrained exalt/chaos uses an Exaltation omen (Sinistral = prefix, Dextral = suffix);
+      // a perfect-essence step can carry a Sinistral/Dextral Crystallisation omen (constrains the removal).
+      const constrainTo = (step.currency === 'exalt' || step.currency === 'chaos' || step.currency === 'throwaway')
+        ? step.constrainTo : undefined;
+      const peOmen = step.currency === 'perfect-essence' ? step.omen : undefined;
+      // Omen of Whittling — a CHAOS omen: the orb removes the lowest-LEVEL modifier rather than a
+      // uniform one. Named in full because "+ Whittling" alone would not tell a player which orb it
+      // modifies, and this is the only omen here that changes a REMOVAL on an adding currency.
+      const whittling = step.currency === 'chaos' && step.omen === 'whittling';
+      // Omen of Greater Exaltation: the orb adds TWO modifiers. Not optional on this step — it IS the
+      // step — so it is derived from the currency rather than from a field, unlike every omen above.
+      const doubled = step.currency === 'greater-exalt';
+      // A desecration is constrained to its boss (the omen that targets the desecrated mod).
+      const boss = step.currency === 'desecrate' ? step.boss : undefined;
+      // The removal omens, named in full: Annulment's side omens and Light, and Chaos's Erasure omens.
+      const removalOmen = step.currency === 'annul' && step.omen && step.omen !== 'none'
+        ? (step.omen === 'light' ? ' + Omen of Light' : step.omen === 'sinistral' ? ' + Omen of Sinistral Annulment' : ' + Omen of Dextral Annulment')
+        : step.currency === 'chaos' && (step.omen === 'sinistral' || step.omen === 'dextral')
+          ? (step.omen === 'sinistral' ? ' + Omen of Sinistral Erasure' : ' + Omen of Dextral Erasure') : '';
+      const omen = doubled ? ' + Omen of Greater Exaltation'
+        : whittling ? ' + Omen of Whittling'
+        : removalOmen ? removalOmen
+        : constrainTo ? (constrainTo === 'prefix' ? ' + Sinistral' : ' + Dextral')
+        : peOmen ? (peOmen === 'sinistral' ? ' + Sinistral' : ' + Dextral')
+        : boss ? ` + Omen of the ${BOSS_LABEL[boss]}` : '';
+      // An Essence by the name it is bought by, as its card says it (`actionLabel`): the level alone read "Essence, with greater".
+      const essenceName = step.currency === 'essence' && step.essenceTier !== undefined ? data.mods.get(step.add)?.tiers[step.essenceTier]?.name : undefined;
+      const label = essenceName ?? (CURRENCY_LABEL[step.currency === 'throwaway' ? step.orb : step.currency]
+        + (orb ? ORB_SUFFIX[orb] : '')
+        + (essenceLevel && essenceLevel !== 'normal' ? ` (${essenceLevel})` : '')
+        + omen);
+      // Each step names what it acts on: alchemy supplies 4 mods, chaos swaps one for another, annul
+      // removes one, everything else adds one.
+      const target = step.currency === 'alchemy' ? step.adds.map(text).join(' + ')
+        : step.currency === 'greater-exalt' ? step.adds.map((a) => `+${text(a.modId)}`).join('  ')
+        : step.currency === 'chaos' ? `−${text(step.remove)}  +${text(step.add)}`
+        : step.currency === 'perfect-essence' ? `+${text(step.add)}  −${removed(step.remove)} (random)`
+        : step.currency === 'annul' ? `removes ${removed(step.remove)}`
+        : step.currency === 'throwaway' && step.throwaway.side === 'any' ? 'any modifier — a throwaway, annulled off below'
+        : step.currency === 'throwaway' ? `any ${step.throwaway.side} — a throwaway for the next step to remove`
+        : text(sr.target);
+      return { n: i + 1, currency: step.currency, orb, label, target, prob: sr.prob };
+    }),
+    };
+  });
+  // Does anything here depend on the ASSUMED desecrated spawn weight? Only an UNOMENED Desecration
+  // does: it draws by weight from the combined normal ∪ desecrated pool, and that weight is a
+  // judgement call (see the note in tools/refresh/apply_pools.mjs). A boss-omened Desecration is
+  // count-uniform and ignores weights entirely, so it stays exact. Computed here from the actual
+  // steps rather than "did the target mention a desecrated mod", so the caveat appears exactly when
+  // the numbers it qualifies are on screen.
+  // A socketed POOL rune makes the whole solve lean on an assumption, which is why it arrives as a
+  // flag rather than being looked for in the steps: its modifiers carry a weight nobody published, and
+  // weight sits in the DENOMINATOR of every weighted draw — so once one is in, every random add is
+  // affected, not only the steps that land one of its modifiers. See `usesAssumedPool` (runes.ts).
+  const desecrateAssumed = res.frontier.some((plan) =>
+    plan.steps.some((step) => step.currency === 'desecrate' && step.boss === undefined));
+  const assumedOdds = poolAssumed || desecrateAssumed;
+  const assumedFrom = assumedFromOf(poolAssumed, desecrateAssumed);
+  return {
+    frontier: paretoOnDisplayed(frontier), plansEvaluated: res.plansEvaluated, assumedOdds,
+    ...(assumedFrom ? { assumedFrom } : {}),
+    ...(res.truncated ? { truncated: true } : {}),
+  };
+}
+
+/**
+ * Keep only the plans that are non-dominated on the two figures a card actually SHOWS.
+ *
+ * The optimizer's `paretoFrontier` prunes on `(expected cost, probability)`, and it is right to: that
+ * is the frontier of the question it answers. But the cards no longer show expected cost — it is the
+ * cost of a policy forbidden to repair, which no player follows and the MDP already beats — so the
+ * pair on screen is `(what one run costs, chance per attempt)`, and a set that is non-dominated on one
+ * pair is not on the other.
+ *
+ * They come apart because `expected` is `Σ c_k·S_{k-1} / S_n`: a step is charged only by how often you
+ * REACH it, so a plan that saves its 1023ex Perfect Exalt for last, behind a chain it clears one time
+ * in ten thousand, is scored as though that orb were nearly free. Measured over 61 multi-plan
+ * frontiers, 51 had a per-run cost that FELL as the odds rose, and half of all cards (229 of 470) were
+ * beaten on both visible numbers by another card in the same list — a Helmet craft led with 25.2ex a
+ * run at 1 in 60,000 while its last card asked 4.0ex at 1 in 10,500. Worst case, 20 cards became 6.
+ *
+ * Same shape and same tolerance as `paretoFrontier`, and deliberately NOT a change to it: the budget
+ * search downstream still needs the expected-cost frontier, so this is a display filter and lives at
+ * the display boundary. It runs here rather than in the component so that the cards and the Lab's
+ * screen-reader announcement can never describe different lists.
+ */
+function paretoOnDisplayed(plans: readonly EnginePlan[]): EnginePlan[] {
+  const sorted = [...plans].sort((a, b) => a.perAttempt - b.perAttempt || b.probability - a.probability);
+  const kept: EnginePlan[] = [];
+  let surest = -Infinity;
+  for (const plan of sorted) {
+    if (plan.probability > surest + 1e-12) { kept.push(plan); surest = plan.probability; }
+  }
+  return kept;
+}
+
+/** Engine slot → UI slot: turns minTierIndex back into a 1-based display tier and a compact label. */
+function toEngineSlot(data: PatchData, slot: SlotChange): EngineSlot {
+  const text = (id: string): string => data.mods.get(id)?.text ?? id;
+  if (slot.kind === 'dropped') return { kind: 'dropped', text: text(slot.from), fromText: text(slot.from) };
+  const mod = resolveMod(data, slot.modId);
+  const n = mod.tiers.length;
+  const display = n - slot.minTierIndex;
+  const r = mod.tiers[slot.minTierIndex]?.ranges[0];
+  const range = r && r.length >= 2 ? `${r[0]}–${r[1]}` : '';
+  const label = `T${display}${display === n ? ' · any' : ''}${range ? ` · ${range}` : ''}`;
+  const kept = { kind: slot.kind, text: text(slot.modId), tierDisplay: display, tierLabel: label };
+  // Only a CHANGED slot carries "what you asked for"; a kept slot's own text already says it.
+  return slot.kind === 'swapped' ? { ...kept, fromText: text(slot.from) } : kept;
+}
+
+
+export function actionLabel(data: PatchData, action: McAction): string {
+  // The orb, then the Lock as one more thing used with it: "Chaos (Perfect) + Omen of Whittling + Hinekora's Lock".
+  if (action.currency === 'lock') return `${actionLabel(data, action.orb)} + ${HINEKORA_LOCK}`;
+  if (action.currency === 'exalt' && action.catalyst) {
+    // The orb as it reads without the omen, then the omen, then the catalysts used first to raise the quality.
+    const { catalyst, ...orb } = action;
+    const name = CATALYST_BY_ID.get(catalyst.id)?.name ?? catalyst.id;
+    return `${actionLabel(data, orb)} + ${CATALYSING_OMEN_NAME} + ${catalystPart(name, catalyst.quality, catalyst.uses)}`;
+  }
+  if (action.currency === 'exalt') {
+    const sideLabel = action.side === 'prefix' ? 'Sinistral' : action.side === 'suffix' ? 'Dextral' : null;
+    const strengthLabel = action.strength === 'base' ? null : action.strength === 'greater' ? 'Greater' : 'Perfect';
+    if (action.double) return `${strengthLabel ? `Exalt (${strengthLabel})` : 'Exalt'} + Omen of Greater Exaltation`;
+    if (sideLabel && strengthLabel) return `Exalt (${sideLabel}, ${strengthLabel})`;
+    if (sideLabel) return `Exalt (${sideLabel})`;
+    if (strengthLabel) return `Exalt (${strengthLabel})`;
+    return 'Exalt';
+  }
+  if (action.currency === 'annul') {
+    if (action.light) return 'Annul (Omen of Light)';
+    const sideLabel = action.side === 'prefix' ? 'Sinistral' : action.side === 'suffix' ? 'Dextral' : null;
+    return sideLabel ? `Annul (${sideLabel})` : 'Annul';
+  }
+  if (action.currency === 'desecrate') {
+    const sideLabel = action.side === 'prefix' ? 'Sinistral' : action.side === 'suffix' ? 'Dextral' : null;
+    // No boss omen — the untargeted draw over the whole pool. That is the only desecration available
+    // on armour, so this is the common label, not an edge case: don't name an omen that isn't used.
+    const boss = action.boss ? `Omen of the ${BOSS_LABEL[action.boss]}` : null;
+    // The bone's grade leads and the omens follow in the order they act — which pool, which side, then
+    // the reroll: "Desecrate (Ancient, Dextral, Omen of Abyssal Echoes)".
+    const grade = action.ancient ? 'Ancient' : action.gnawed ? 'Gnawed' : action.altered ? 'Altered' : null;
+    const echoes = action.echoes ? 'Omen of Abyssal Echoes' : null;
+    // On a Mark of the Abyssal Lord the bone replaces it (markovAbyss.ts): named last, as where it goes.
+    const mark = action.mark ? ON_THE_MARK : null;
+    const full = action.over !== undefined ? onFull(action.side) : null;
+    const parts = [grade, boss, sideLabel, echoes, mark, full].filter((x): x is string => x !== null);
+    return parts.length > 0 ? `Desecrate (${parts.join(', ')})` : 'Desecrate';
+  }
+  if (action.currency === 'transmute' || action.currency === 'augment' || action.currency === 'regal') {
+    const name = action.currency === 'transmute' ? 'Transmute'
+      : action.currency === 'augment' ? 'Augment' : 'Regal';
+    const strength = action.strength === 'base' ? null : action.strength === 'greater' ? 'Greater' : 'Perfect';
+    return strength ? `${name} (${strength})` : name;
+  }
+  // Not a currency: abandoning the craft and buying another base. Named for what the player does, not
+  // for what it costs — "Restart" beside a 0ex price would read as a bug rather than as a free reroll.
+  if (action.currency === 'restart') return 'Start over with a new base';
+  if (action.currency === 'alchemy') return 'Alchemy';
+  if (action.currency === 'fracture') return 'Fracturing Orb';
+  // The mark the player buys, by name (its picture is found by it), and where it goes.
+  // Several marks reforged together: how many, and where they go.
+  if (action.currency === 'forgemark' && action.alsoOn?.length) return `${action.name} ×${1 + action.alsoOn.length} (${forgemarkPlaces([action.on, ...action.alsoOn])})`;
+  if (action.currency === 'forgemark') return `${action.name} (${forgemarkPlace(action.on)})`;
+  if (action.currency === 'bloodmark') return `${action.name} (${forgemarkPlace(action.on)})`;
+  if (action.currency === 'perfect-essence') {
+    if (action.via) return action.via;
+    const sideLabel = action.side === 'prefix' ? 'Sinistral' : action.side === 'suffix' ? 'Dextral' : null;
+    // Essence of the Abyss puts the Mark on for a bone, never a mod of the finished item: its own name, so a
+    // card never reads it as the craft's Perfect Essence.
+    const name = data.mods.get(action.target)?.family === ABYSS_MARK_FAMILY ? ABYSS_ESSENCE : 'Perfect Essence';
+    return sideLabel ? `${name} (${sideLabel})` : name;
+  }
+  // A regular Essence is bought BY NAME, and the name is the tier: an essence mod's tiers are its
+  // levels, so `tiers[tierIndex].name` is literally "Greater Essence of Alacrity" — the thing the
+  // player puts in the trade search. Falling back to the level word keeps this honest if a data
+  // refresh ever drops the name, rather than printing a level the sheet did not price.
+  if (action.currency === 'essence') {
+    const name = data.mods.get(action.target)?.tiers[action.tierIndex]?.name;
+    return name ?? `${action.level === 'lesser' ? 'Lesser ' : action.level === 'greater' ? 'Greater ' : ''}Essence`;
+  }
+  // The Omen of Whittling is named in full, as the step routes name it, after the orb's strength:
+  // "Chaos (Perfect) + Omen of Whittling".
+  if (action.currency === 'chaos' && action.whittle) {
+    const strengthLabel = action.strength === 'greater' ? 'Greater' : action.strength === 'perfect' ? 'Perfect' : null;
+    return `${strengthLabel ? `Chaos (${strengthLabel})` : 'Chaos'} + Omen of Whittling`;
+  }
+  // An Erasure omen names its side, like the Annulment omens: "Chaos (Dextral)".
+  if (action.currency === 'chaos' && action.side) return `Chaos (${action.side === 'prefix' ? 'Sinistral' : 'Dextral'})`;
+  return 'Chaos';
+}
+
+/** A filled position named: the texts of the ids that could be filling it, joined with "or". */
+const positionLabel = (data: PatchData, ids: readonly string[]): string =>
+  ids.map((id) => data.mods.get(id)?.text ?? id).join(' or ');
+
+/**
+ * The tier a target was asked at, as the picker spells it (1 = best), for one POSITION.
+ *
+ * Engine tiers run worst-first and `minTierIndex` is the worst acceptable index, so the display tier is
+ * `tiers.length − minTierIndex` — the same conversion `mapSlot` makes, and the reason this reads off
+ * the caller's UI targets rather than re-deriving it.
+ *
+ * Undefined when the members of a merged position disagree, because one number would then speak for
+ * two different asks. That is exactly the case `mixedTierAlternatives` puts a note under, so it is a
+ * real shape rather than a defensive branch.
+ */
+type TierOf = (ids: readonly string[]) => number | undefined;
+
+const askedTierOf = (targets: readonly TargetInput[]): TierOf => {
+  const by = new Map(targets.map((t) => [t.modId, t.tierDisplay]));
+  return (ids) => {
+    const tiers = ids.map((id) => by.get(id));
+    const first = tiers[0];
+    return first !== undefined && tiers.every((x) => x === first) ? first : undefined;
+  };
+};
+
+/**
+ * A resistance only the plan's Flux would have made the wanted one, locked by the move that made it, is junk: nothing alters a
+ * fractured mod (flux.ts). The solver still counts it as filling the slot, and the step cards said "a wanted mod, one more than
+ * before" over "Start over" (2026-12-29).
+ */
+function lockedOutAsJunk(data: PatchData, nd: PolicyNode, members: readonly string[]): PolicyNode {
+  const lock = nd.fracturedTarget;
+  const at = lock?.length === 1 && members.includes(lock[0]!) ? nd.present.findIndex((ids) => ids.length === 1 && ids[0] === lock[0]) : -1;
+  if (at < 0) return nd;
+  const { fracturedTarget: _f, desecratedTarget, ...rest } = nd;
+  const side = data.mods.get(lock![0]!)?.type ?? 'suffix';
+  const green = desecratedTarget?.length === 1 && desecratedTarget[0] === lock![0];
+  return {
+    ...rest, present: nd.present.filter((_, i) => i !== at), fracturedJunk: side,
+    ...(side === 'prefix' ? { junkPrefixes: nd.junkPrefixes + 1 } : { junkSuffixes: nd.junkSuffixes + 1 }),
+    ...(green ? { desecratedJunk: side } : desecratedTarget ? { desecratedTarget } : {}),
+  };
+}
+
+/** The element a plain resistance's id names ("Rings/FireResistance", "Rings/Essence_FireResistance"). */
+const resistanceIn = (id: string): string | undefined => /(Fire|Cold|Lightning|Chaos)Resistance$/.exec(id)?.[1];
+
+/** The plan's Flux, as naming a state reads it. `idle`: no state of the plan needs it (`fluxIdle`). */
+interface FluxNames { readonly wanted: string; readonly members: readonly string[]; readonly kept?: readonly string[]; readonly idle: boolean }
+
+/**
+ * Whether every state of a plan that holds a resistance its Flux could turn holds the one asked for too: the plan never
+ * comes to need the Flux. A part that starts with an Essence's Chaos Resistance on the item, and never takes it off, is one.
+ * Not where the plan tells junk apart by its level: a state counts these resistances apart from that junk.
+ */
+function fluxIdle(nodes: readonly PolicyNode[], flux: { readonly wanted: string; readonly members: readonly string[] }): boolean {
+  const el = resistanceIn(flux.wanted);
+  return el !== undefined && nodes.every((nd) => {
+    if (nd.lowJunk) return false;
+    const on = (fits: (id: string) => boolean): boolean => nd.present.some((ids) => ids.length > 0 && ids.every(fits));
+    return !on((id) => flux.members.includes(id)) || on((id) => resistanceIn(id) === el);
+  });
+}
+
+/**
+ * A resistance a Flux could turn, beside the one asked for in a plan that never loses that one, is a mod nobody asked for: junk.
+ * It was drawn as wanted ("+(16-20)% to Cold Resistance" on a ring that asks for Mana and Chaos Resistance), each element and
+ * its low roll a result of its own: seven results and seven cards that say the same thing as "Junk suffix" (2026-12-29).
+ */
+function idleAsJunk(data: PatchData, nd: PolicyNode, flux: FluxNames): PolicyNode {
+  const el = resistanceIn(flux.wanted);
+  if (!flux.idle || !nd.present.some((ids) => ids.length > 0 && ids.every((id) => resistanceIn(id) === el))) return nd;
+  const spare = (ids: readonly string[]): boolean => ids.length > 0 && ids.every((id) => flux.members.includes(id));
+  const off = [...nd.present, ...nd.blocked].filter(spare);
+  if (off.length === 0) return nd;
+  const sideOf = (ids: readonly string[]) => data.mods.get(ids[0]!)?.type ?? 'suffix';
+  const count = (side: 'prefix' | 'suffix') => off.filter((ids) => sideOf(ids) === side).length;
+  const { desecratedTarget: bone, fracturedTarget: lock, ...rest } = nd;
+  return {
+    ...rest, present: nd.present.filter((ids) => !spare(ids)), blocked: nd.blocked.filter((ids) => !spare(ids)),
+    junkPrefixes: nd.junkPrefixes + count('prefix'), junkSuffixes: nd.junkSuffixes + count('suffix'),
+    ...(bone ? (spare(bone) ? { desecratedJunk: sideOf(bone) } : { desecratedTarget: bone }) : {}),
+    ...(lock ? (spare(lock) ? { fracturedJunk: sideOf(lock) } : { fracturedTarget: lock }) : {}),
+  };
+}
+
+/**
+ * The resistances on an item past the one that counts, where a Flux can turn one into the wanted one: the wanted one itself
+ * where it is there, else one of the others, a bone's last: a Cold landing from a bone beside your Fire is the junk one. Both were
+ * drawn as mods you asked for, beside "2 of 3 wanted mods" (2026-12-30).
+ * None of them counts beside a low roll of any of them: a Flux finishes no such item (markovFromItem.ts `fluxTurns`), and the card said
+ * "Finish the item, 2 of 2 wanted mods" over a Cold and a low Lightning, where only a new Fire will do (2026-12-30).
+ */
+function pastTheOne({ present, blocked, desecratedTarget: bone }: PolicyNode, flux: FluxNames): ReadonlySet<readonly string[]> {
+  const el = resistanceIn(flux.wanted);
+  const wanted = present.some((ids) => ids.length > 0 && ids.every((id) => resistanceIn(id) === el));
+  const others = present.filter((ids) => ids.length > 0 && ids.every((id) => flux.members.includes(id)));
+  const low = blocked.some((ids) => ids.length > 0 && ids.every((id) => id === flux.wanted || flux.kept?.includes(id) || flux.members.includes(id)));
+  const isBones = (ids: readonly string[]): number => Number(bone?.length === ids.length && ids.every((id) => bone.includes(id)));
+  return new Set(wanted || low ? others : [...others].sort((a, b) => isBones(a) - isBones(b)).slice(1));
+}
+
+/**
+ * One state of a policy graph, named for the UI. Shared by the craft's own graph and by a route from a
+ * starting item (`mapRoute`), so the two can never label one state two ways.
+ */
+function mapNode(data: PatchData, node: PolicyNode, tierOf: TierOf, flux?: FluxNames): EnginePolicyNode {
+  const nd = flux ? idleAsJunk(data, lockedOutAsJunk(data, node, flux.members), flux) : node;
+  const extra = flux && pastTheOne(nd, flux);
+  /**
+   * The solver hands back the ids that COULD be filling each position — several when the position is
+   * same-family alternatives merged into one bit, because at that point nothing downstream depends on
+   * which member landed and the state genuinely does not record it. "or" is therefore the honest word:
+   * the item holds exactly one of these, and the plan works either way.
+   */
+  const label = (ids: readonly string[]): string => positionLabel(data, ids);
+  /**
+   * Side comes off the DATA, not off the target list, so it is there even for a route mapped without
+   * one. Members of a position always share a side — `markovFromItem` refuses a slot that spans both,
+   * and a merge requires it — so the first id answers for the group.
+   */
+  const position = (ids: readonly string[]): PolicyMod => {
+    const okay = ids.length > 0 && ids.every((id) => data.mods.get(id)?.standIn === true);
+    const tier = okay ? undefined : tierOf(ids);
+    const crafted = ids.every((id) => { const src = data.mods.get(id)?.source; return src === 'essence' || src === 'perfect_essence'; });
+    return {
+      text: label(ids),
+      type: data.mods.get(ids[0]!)?.type ?? 'prefix',
+      ...(tier === undefined ? {} : { tier }),
+      ...(crafted && ids.length > 0 ? { essence: true as const } : {}),
+      ...(okay ? { okay: true as const } : {}),
+    };
+  };
+  /** Whether the item also holds a mod with these words on the other side. */
+  const bothSides = (ids: readonly string[]): boolean => [...nd.present, ...nd.blocked].map(position).some((x) => x.text === label(ids) && x.type !== position(ids).type);
+  return {
+    key: nd.key,
+    present: nd.present.map((ids) => (extra?.has(ids) ? { ...position(ids), extra: true as const } : position(ids))),
+    blocked: nd.blocked.map(position),
+    ...(nd.obstacles ? { obstacles: nd.obstacles.map(position) } : {}),
+    junkPrefixes: nd.junkPrefixes,
+    junkSuffixes: nd.junkSuffixes,
+    rarity: nd.rarity,
+    ...(nd.allowedMod ? { allowedMod: nd.allowedMod } : {}),
+    ...(nd.craftedJunk ? { craftedJunk: nd.craftedJunk } : {}),
+    ...(nd.craftedTarget ? { craftedTarget: position(nd.craftedTarget) } : {}),
+    ...(nd.desecratedJunk ? { desecratedJunk: nd.desecratedJunk } : {}),
+    ...(nd.abyssMark ? { abyssMark: true as const } : {}),
+    ...(nd.desecratedTarget ? { desecratedTarget: label(nd.desecratedTarget) } : {}),
+    ...(nd.desecratedTarget && bothSides(nd.desecratedTarget) ? { desecratedSide: position(nd.desecratedTarget).type } : {}),
+    ...(nd.fracturedJunk ? { fracturedJunk: nd.fracturedJunk } : {}),
+    ...(nd.fracturedTarget ? { fracturedTarget: label(nd.fracturedTarget), ...(bothSides(nd.fracturedTarget) ? { fracturedSide: position(nd.fracturedTarget).type } : {}), ...(position(nd.fracturedTarget).essence ? { fracturedMade: true as const } : {}) } : {}),
+    ...(nd.fracturedAlso ? { fracturedAlso: nd.fracturedAlso.map(label) } : {}),
+    ...(nd.lowJunk ? { lowJunk: nd.lowJunk } : {}),
+    isStart: nd.isStart,
+    isGoal: nd.isGoal,
+    ...(nd.isRestart ? { isRestart: true as const } : {}),
+    // Steps-to-goal, taken from the solver rather than recomputed here. This used to be a second copy
+    // of the same expression, and it silently went wrong the moment rarity joined the formula: a Magic
+    // item is at least a Regal and an Annulment away however good its mods are, and a UI that didn't
+    // know that would draw the solver's forward steps as steps backwards.
+    depth: nd.depth,
+    visitRate: nd.visitRate,
+    expectedCost: nd.expectedCost,
+    ...(nd.action ? { action: actionLabel(data, nd.action) } : {}),
+    ...(nd.actionCost !== undefined ? { actionCost: nd.actionCost } : {}),
+    ...(nd.action?.currency === 'desecrate' ? { keepsOne: true as const } : {}),
+    ...(nd.rerollAbove !== undefined ? { rerollAbove: nd.rerollAbove } : {}),
+    ...(nd.action?.currency === 'lock' && nd.action.else ? { lockElse: actionLabel(data, nd.action.else) } : {}),
+    ...(nd.lockUses ? { lockUses: nd.lockUses } : {}),
+    ...(nd.nextBest ? { nextBest: { action: actionLabel(data, nd.nextBest.action), expectedCost: nd.nextBest.expectedCost } } : {}),
+  };
+}
+
+const mapEdge = (data: PatchData, e: PolicyEdge): EnginePolicyEdge =>
+  ({
+    from: e.from, to: e.to, action: actionLabel(data, e.action), prob: e.prob, regress: e.regress,
+    ...(e.finishes ? { finishes: e.finishes } : {}),
+  });
+
+/** Same rule as the frontier's: only an unomened Desecration leans on the assumed spawn weight. */
+const leansOnAssumedOdds = (actions: Iterable<McAction>): boolean =>
+  [...actions].some((a) => a.currency === 'desecrate' && a.boss === undefined);
+
+/** Which assumption a result rests on, for the note that has to name it. Both can apply at once. */
+const assumedFromOf = (pool: boolean, desecrate: boolean): EngineResult['assumedFrom'] =>
+  pool && desecrate ? 'both' : pool ? 'rune-pool' : desecrate ? 'desecration' : undefined;
+
+/** The items that came as far as an Exalt with the Omen of Catalysing Exaltation (`replay.raised`): of every one the step had, its start overs' too. */
+function raisedBy(replay: Extract<NonNullable<MarkovResult['replay']>, { readonly ok: true }>): Pick<NonNullable<EngineMarkovResult['replay']>, 'raised'> {
+  const items = 1 + (replay.movesPerCraft.restart ?? 0);
+  const by = new Map<string, { name: string; quality: number; share: number }>();
+  for (const { action: a, first } of replay.spendByMove) {
+    if (a.currency !== 'exalt' || !a.catalyst || !first) continue;
+    const k = `${a.catalyst.id}:${a.catalyst.quality}`;
+    const at = by.get(k) ?? { name: CATALYST_BY_ID.get(a.catalyst.id)?.name ?? a.catalyst.id, quality: a.catalyst.quality, share: 0 };
+    by.set(k, { ...at, share: at.share + first / items });
+  }
+  return by.size > 0 ? { raised: [...by.values()] } : {};
+}
+
+/** Map the from-item MDP result into UI shapes: mod-text node labels, human action names, layout depth. */
+export function mapMarkov(
+  data: PatchData, res: MarkovResult, poolAssumed = false,
+  /** The craft's targets, for the tier each position was asked at. Optional so a caller that has none
+   *  still gets every other label; the graph then shows sides without tiers. */
+  targets: readonly TargetInput[] = [],
+): EngineMarkovResult {
+  /**
+   * The positions of one holding, named — with the SIDE appended to any two that read alike.
+   *
+   * Eight base/text collisions exist in 0.5.0, all the `ItemFoundRarity` prefix/suffix pair, and they
+   * are two genuinely different modifiers an item can carry at once. A graph BOX shows one position
+   * at a time so it never had to care; a holding lists several on one line, where "Rarity + Rarity"
+   * reads as a rendering bug rather than as the two modifiers it is. Appended only on collision, so
+   * every other row stays as short as it was.
+   */
+  const bySide = (positions: readonly (readonly string[])[]): string[] => {
+    const labels = positions.map((ids) => positionLabel(data, ids));
+    const seen = new Map<string, number>();
+    for (const l of labels) seen.set(l, (seen.get(l) ?? 0) + 1);
+    return labels.map((l, i) => {
+      if ((seen.get(l) ?? 0) < 2) return l;
+      const side = data.mods.get(positions[i]![0]!)?.type;
+      return side ? `${l} (${side})` : l;
+    });
+  };
+  const desecrateAssumed = leansOnAssumedOdds(res.policy.values());
+  const assumedFrom = assumedFromOf(poolAssumed, desecrateAssumed);
+  const turned = res.flux ?? res.fluxSpare;
+  const flux = turned && { ...turned, idle: fluxIdle(res.nodes, turned) };
+  return {
+    applicable: true, feasible: res.feasible, expectedCost: res.expectedCost,
+    converged: res.converged, bound: res.bound,
+    assumedOdds: poolAssumed || desecrateAssumed,
+    ...(assumedFrom ? { assumedFrom } : {}),
+    nodes: res.nodes.map((nd) => mapNode(data, nd, askedTierOf(targets), flux)),
+    edges: res.edges.map((e) => mapEdge(data, e)),
+    ...(res.bareCost !== undefined ? { bareCost: res.bareCost } : {}),
+    ...(res.whittled ? { whittled: true } : {}),
+    ...(res.offTierUntracked ? { offTierUntracked: true } : {}),
+    ...(res.gatedTooBig ? { gatedTooBig: true } : {}),
+    ...(res.gatedSearch ? { gatedSearch: true } : {}),
+    ...(res.whittledAfterFracture ? { whittledAfterFracture: true } : {}),
+    ...(res.flux ? { flux: res.flux } : {}),
+    ...(res.fluxSpare ? { fluxSpare: res.fluxSpare } : {}),
+    ...(flux?.idle ? { fluxIdle: true as const } : {}),
+    ...(res.junkLockRestarts ? { junkLockRestarts: true } : {}),
+    // Same labels the graph's boxes use, so a merged same-family position reads "Fire or Cold" in
+    // both places rather than two spellings of one state — then disambiguated, because a holding puts
+    // several positions on ONE line and two of them can print identically.
+    ...(res.holdings ? {
+      holdings: res.holdings.map((h) => ({ present: bySide(h.present), positions: h.present, cost: h.cost, rarity: h.rarity, key: h.key })),
+    } : {}),
+    ...(res.restartCost !== undefined ? { restartCost: res.restartCost } : {}),
+    ...(res.routes ? { routes: res.routes } : {}),
+    ...(res.drawnTable ? { drawnTable: res.drawnTable } : {}),
+    // The replay, as plain numbers: the watch shares a caller asked for, and what the policy really
+    // costs. A declined replay carries its reason instead, so a panel can say why a column is empty.
+    ...(res.replay?.ok
+      ? { replay: {
+        runs: res.replay.runs, seen: res.replay.seen, meanCost: res.replay.meanCost, stdErr: res.replay.stdErr,
+        costPercentiles: res.replay.costPercentiles, movesPerCraft: res.replay.movesPerCraft,
+        // A Lock's own line is the Lock alone: the orb or fallback it led to is a line of its own (markovReplay.ts).
+        spendByMove: res.replay.spendByMove.map((m) => ({ label: m.action.currency === 'lock' ? HINEKORA_LOCK : actionLabel(data, m.action), count: m.count, spent: m.spent, ...(m.rerolls !== undefined ? { rerolls: m.rerolls } : {}) })),
+        ...(res.replay.sales ? { sales: res.replay.sales } : {}),
+        ...raisedBy(res.replay),
+      } }
+      : {}),
+    ...(res.replay && !res.replay.ok ? { replayReason: res.replay.reason } : {}),
+    ...(res.reason ? { reason: res.reason } : {}),
+    ...(res.stoppedEarly ? { stoppedEarly: true as const } : {}),
+    ...(res.withoutBones ? { withoutBones: true as const } : {}),
+  };
+}
+
+/** The tier each modifier a graph names is at, by its words. */
+export function tiersOf(nodes: EngineMarkovResult['nodes']): [string, number][] {
+  const out = new Map<string, number>();
+  for (const n of nodes) {
+    for (const p of [...n.present, ...n.blocked]) if (p.tier !== undefined) out.set(p.text, p.tier);
+  }
+  return [...out];
+}
+
+/**
+ * A route from a starting item (`routeFrom`), in the shape the craft's own graph has — so the same
+ * `PolicyGraph` draws it. Its cost is the root's, which the walk visits first; the table, the holdings
+ * and the bare cost stay with the craft's result, since a route answers none of what they answer.
+ */
+export function mapRoute(
+  data: PatchData, route: { readonly nodes: readonly PolicyNode[]; readonly edges: readonly PolicyEdge[] },
+  from: EngineMarkovResult,
+  /** The craft's targets, where `from` came without its drawn graph to read the tiers off (checkAnswer.ts). */
+  targets?: readonly TargetInput[],
+): EngineMarkovResult {
+  // A packed plan says its tiers itself (`leanOf`): reading its graph for them froze the page for seconds.
+  const tierByText = targets ? undefined : new Map(from.tiers ?? tiersOf(from.nodes));
+  const tierOf: TierOf = targets ? askedTierOf(targets) : (ids) => tierByText!.get(positionLabel(data, ids));
+  // One state alone (the item a move finishes as, realFinish.ts) is named as the plan it belongs to names its own.
+  const turned = from.flux ?? from.fluxSpare;
+  const flux = turned && { ...turned, idle: route.nodes.length > 1 ? fluxIdle(route.nodes, turned) : from.fluxIdle === true };
+  return {
+    applicable: from.applicable, feasible: from.feasible, converged: from.converged, bound: from.bound,
+    expectedCost: route.nodes[0]!.expectedCost,
+    assumedOdds: leansOnAssumedOdds(route.nodes.flatMap((nd) => (nd.action ? [nd.action] : []))),
+    /**
+     * Labelled from the craft's OWN graph rather than from a target list this function was never given.
+     *
+     * A route walks states of the same craft, so every position it can name has already been named
+     * there, tier and all — reading it back is both cheaper than re-deriving and impossible to
+     * disagree with. A position the craft's drawn subset happens not to contain simply arrives with no
+     * tier, which is the same honest gap as a caller who passed no targets.
+     */
+    nodes: route.nodes.map((nd) => mapNode(data, nd, tierOf, flux)),
+    edges: route.edges.map((e) => mapEdge(data, e)),
+    ...(flux?.idle ? { fluxIdle: true as const } : {}),
+    ...(from.restartCost !== undefined ? { restartCost: from.restartCost } : {}),
+  };
+}
+
+export function mapAlternatives(data: PatchData, res: AlternativesResult): EngineAlternatives {
+  const rows = res.frontier.map((a: Alternative): EngineAlternative => {
+    const { dropped, swapped, valueRetained } = a.closeness;
+    return {
+      slots: a.slots.map((s) => toEngineSlot(data, s)),
+      isTarget: dropped === 0 && swapped === 0 && valueRetained >= 1 - 1e-9,
+      dropped, swapped, valueRetained,
+      inBudget: a.inBudget,
+      inBudgetMax: a.inBudgetMax,
+      exact: a.inBudgetMax - a.inBudget < 1e-9,
+      plan: mapFrontier(data, { frontier: [a.plan], plansEvaluated: 1 }).frontier[0]!,
+    };
+  });
+  return { rows, nodesEvaluated: res.nodesEvaluated, truncated: res.truncated };
+}

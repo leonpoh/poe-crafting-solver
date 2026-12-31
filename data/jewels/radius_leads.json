@@ -1,0 +1,6 @@
+{
+ "source": "https://vaal.tools/mods/jewel/, read 2026-12-27: whether a Time-Lost jewel's modifier is granted by the Small or the Notable passives in its radius, with the same value ranges as RePoE's. A player's paste confirms the sword one.",
+ "note": "By RePoE mod id: only the 1.0 modifiers whose wording Exiled Exchange 2's pinned stats.ndjson lacks (apply_jewels.mjs `radiusText`). Used by apply_radius_leads.mjs.",
+ "small": ["JewelRadiusSwordDamage", "JewelRadiusDaggerDamage", "JewelRadiusTrapDamage", "JewelRadiusAmbushDamage", "JewelRadiusImpaleMagnitude", "JewelRadiusFragmentDamage", "JewelRadiusShadeLife", "JewelRadiusShadeDuration", "JewelRadiusStunThresholdfromEnergyShield", "JewelRadiusAilmentThresholdfromEnergyShield"],
+ "notable": ["JewelRadiusSanddiskArea", "JewelRadiusSanddiskTravelDistance", "JewelRadiusSurpassingFissure", "JewelRadiusPiercingProjectiles", "JewelRadiusSlowEffectOnSelf", "JewelRadiusTrapCooldownRecovery", "JewelRadiusImpaleSurpassingExtract", "JewelRadiusHazardRearmChance"]
+}

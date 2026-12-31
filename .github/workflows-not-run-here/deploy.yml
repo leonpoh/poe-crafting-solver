@@ -1,0 +1,67 @@
+name: Deploy
+
+# Puts main live on the server (poecraftingsolver.com) once CI has passed on it, so a merge deploys
+# itself. It SSHes in with a key that may only run deploy/remote-deploy.sh, hands that script this
+# run's short-lived read-only token (the repository is private; the server keeps no GitHub login),
+# then checks the site answers. Setup, and what each secret holds: deploy/README.md, "Deploy on merge".
+#
+# Secrets: DEPLOY_HOST (the server's IP), DEPLOY_SSH_KEY (the private key), DEPLOY_HOST_KEY (the
+# server's /etc/ssh/ssh_host_ed25519_key.pub, so the job only talks to the real server).
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time, and a newer one waits rather than cancelling one mid-build.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to the server
+    # Only a passing CI run of a push to main (not a pull request that targets main), or a manual run.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read   # the token handed to the server can read the code and nothing else
+
+    steps:
+      - name: Deploy
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+          TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          for v in HOST SSH_KEY HOST_KEY; do
+            if [ -z "$(printenv "$v")" ]; then echo "::error::secret DEPLOY_$v is not set (deploy/README.md, Deploy on merge)"; exit 1; fi
+          done
+          install -m 700 -d ~/.ssh
+          # Rebuild the key's layout: a copy from a browser terminal often loses its line breaks (or
+          # adds Windows ones), and ssh rejects that as "error in libcrypto".
+          body=$(printf '%s' "$SSH_KEY" | tr -d '\r\n' | sed -e 's/.*-----BEGIN OPENSSH PRIVATE KEY-----//' -e 's/-----END OPENSSH PRIVATE KEY-----.*//' | tr -d ' ')
+          { echo '-----BEGIN OPENSSH PRIVATE KEY-----'; printf '%s' "$body" | fold -w 70; echo; echo '-----END OPENSSH PRIVATE KEY-----'; } > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          # The host key file holds "ssh-ed25519 AAAA... root@host"; known_hosts wants the host in front.
+          printf '%s %s\n' "$HOST" "$(echo "$HOST_KEY" | tr -d '\r' | awk '{print $1, $2}')" > ~/.ssh/known_hosts
+          printf '%s\n%s\n' "$TOKEN" "$SHA" | ssh -i ~/.ssh/deploy_key \
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=10 \
+            "ubuntu@$HOST" deploy
+
+      - name: Check the site answers
+        run: |
+          for i in $(seq 1 18); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://poecraftingsolver.com/ || true)
+            if [ "$code" = 200 ]; then echo "site is up"; exit 0; fi
+            echo "got $code, waiting"; sleep 10
+          done
+          echo "::error::https://poecraftingsolver.com/ did not answer 200 within 3 minutes of the deploy"
+          exit 1

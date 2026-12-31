@@ -1,0 +1,169 @@
+/* Step cards, polished (2026-12-09, the maintainer's pick "C" on the redesign canvas): today's layout, with the item
+   level and slots on each item, P2/S1 tier tags, the mod a roll took off struck through, each result tinted by what
+   it does to the craft with a chance bar, the move's effect under its name, and the next card as a button. */
+
+/* The item level and the slots in use, one quiet line above the mods. */
+.mc-fact { white-space: nowrap; }
+.mc-mods li.mc-facts { flex-wrap: wrap; column-gap: 0; justify-content: center; font-size: 11.5px; color: var(--muted); font-weight: 400; font-style: normal;
+  padding-bottom: 4px; margin-bottom: 2px; border-bottom: 1px solid rgba(255, 255, 255, .06); }
+
+/* A split craft's first step: the other side is the next step's work, neither wanted yet nor junk. */
+.mc-later.mc-prefix { color: color-mix(in srgb, var(--pre) 75%, var(--faint)); }
+.mc-later.mc-suffix { color: color-mix(in srgb, var(--suf) 75%, var(--faint)); }
+.mc-later .mc-tag { opacity: 1; }
+
+/* What the roll took off: struck through in red, with a word for anyone who can't tell colours apart. */
+.mc-removed, .mc-removed.mc-prefix, .mc-removed.mc-suffix { color: #e9907a !important; font-style: normal;
+  background: rgba(208, 112, 80, .14); border-radius: 3px; }
+.mc-removed del { min-width: 0; text-decoration-thickness: 1.5px; overflow-wrap: break-word; }
+/* A long mod keeps its line and REMOVED goes under it; beside it, a narrow card broke words in half. */
+.mc-mods li.mc-removed { flex-wrap: wrap; }
+.mc-mods li.mc-removed del { max-width: calc(100% - 34px); }
+.mc-removed .mc-tag { border-color: currentColor; color: inherit; }
+.mc-gone { margin-left: auto; padding-left: 6px; font: 700 10px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; }
+
+/* The move's effect in one line under its name. */
+.fl-effect { display: block; max-width: 190px; margin: 2px auto 0; font-size: 12.5px; line-height: 1.35; color: var(--muted); text-align: center; }
+
+/* The chance bar under each result's chance, in the result's colour. */
+.fl-bar { display: block; height: 4px; margin-top: 4px; border-radius: 2px; background: rgba(255, 255, 255, .08); overflow: hidden; }
+.fl-bar i { display: block; height: 100%; border-radius: 2px; background: var(--o-same); }
+.fl-done .fl-bar i, .fl-progress .fl-bar i { background: var(--o-progress); }
+.fl-onward .fl-bar i { background: var(--o-onward); }
+.fl-setback .fl-bar i { background: var(--o-setback); }
+.fl-restart .fl-bar i { background: var(--o-restart); }
+
+/* One step at a time: each result a tinted panel, green moves on, grey changes nothing, orange and red set back. */
+.lv-one .fl-out { --o-tint: var(--o-same); padding: 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--o-tint) 35%, transparent);
+  background: color-mix(in srgb, var(--o-tint) 7%, transparent); }
+.lv-one .fl-out.fl-done, .lv-one .fl-out.fl-progress { --o-tint: var(--o-progress); }
+.lv-one .fl-out.fl-onward { --o-tint: var(--o-onward); }
+.lv-one .fl-out.fl-setback { --o-tint: var(--o-setback); }
+.lv-one .fl-out.fl-restart { --o-tint: var(--o-restart); }
+.lv-one .fl-out.fl-rest { --o-tint: var(--o-same); }
+
+/* Where a result leads, as a button: the card it names is the click target a player looks for. */
+.lv-one .fl-out .fl-next { margin-top: 8px; font-size: 13.5px; color: var(--ink); }
+.lv-one .fl-out .fl-next .sc-link { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 12px; margin: 2px 0;
+  border: 1.5px solid var(--accent); border-radius: 6px; color: var(--accent); font-weight: 700; text-decoration: none; }
+.lv-one .fl-out .fl-next .sc-link:hover { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+@media (hover: none) { .lv-one .fl-out .fl-next .sc-link { min-height: 44px; } }
+
+/* What the roll added: a NEW mark in a neutral white (gold already means fractured). 2026-12-10. */
+.mc-new { margin-left: auto; padding: 1px 5px; border-radius: 3px; background: #e8edf2; color: #14171a;
+  font: 700 10px/1.2 var(--body); letter-spacing: .06em; text-transform: uppercase; font-style: normal; flex: none; }
+.mc-added .mc-t { min-width: 0; flex: 0 1 auto; overflow-wrap: anywhere; }
+.mc-added { background: rgba(232, 237, 242, .07); border-radius: 3px; }
+
+/* A start over keeps its card (the maintainer's pick "A", 2026-12-10): tinted red, "Start over" by its chance, one line
+   on why, and a red-outlined button where the other results say where they go on. */
+.lv-one .fl-out.fl-over-card { --o-tint: var(--o-restart); }
+.fl-over-card .fl-bar i { background: var(--o-restart); }
+.fl-over-tag { float: right; margin-top: 6px; font: 700 11px/1 var(--body); letter-spacing: .06em; text-transform: uppercase; color: #f0a58a; }
+.fl-over { display: flex; flex-direction: column; gap: 6px; }
+.lv-notyours { margin: 12px 0 4px; padding: 10px 12px; border-left: 3px solid var(--o-restart, #c8674a); align-items: flex-start; }
+.fl-over-why { font-size: 13px; line-height: 1.35; color: #e8c3b4; }
+.fl-over-go { min-height: 40px; padding: 8px 10px; border: 1.5px solid var(--o-restart); border-radius: 6px; background: transparent;
+  color: #f0a58a; font: 700 13.5px/1.2 var(--body); cursor: pointer; }
+.fl-over-go:hover { background: color-mix(in srgb, var(--o-restart) 16%, transparent); }
+.fl-over-go:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (hover: none) { .fl-over-go { min-height: 44px; } }
+
+/* "Or skip the start: buy one of these" (BuyInstead.tsx, the maintainer's design 2026-12-20): the two half-made items
+   worth buying, in the cost card. The step cards' own offer is buyItem.css. */
+.bi { flex-basis: 100%; margin-top: 18px; }
+.bi-h { margin: 0 0 10px; font: 700 1.05rem/1.3 var(--body); color: var(--ink); letter-spacing: 0; }
+.bi-list { display: grid; gap: 12px; }
+.bi-offer { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; padding: 12px; border-radius: 8px; background: var(--well); }
+.bi-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.bi-text { display: grid; gap: 4px; }
+.bi-text p { margin: 0; }
+.bi-what { font-weight: 700; color: var(--ink); }
+.bi-math { color: var(--muted); }
+.bi-math b { color: var(--rare); }
+.bi-in { display: flex; gap: 6px; align-items: center; }
+.bi-in input { width: 7em; min-height: 44px; font-size: 16px; }
+.bi-in select { min-height: 44px; }
+@media (max-width: 700px) {
+  .bi-offer { grid-template-columns: minmax(0, 1fr); }
+  .bi-offer > .bi-item { max-width: 280px; }
+}
+/* On a phone a result's item is half a card wide: the REMOVED and NEW marks go under their mod, not beside it, where they
+   left the mod a few letters a line or ran off the card. */
+@media (max-width: 760px) {
+  .mc-mods li.mc-removed, .mc-mods li.mc-added { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  .mc-mods .mc-gone, .mc-mods .mc-new { grid-column: 2; justify-self: start; margin: 0 0 3px; }
+  .mc-mods .mc-gone { padding-left: 0; }
+  .mc-mods li.mc-removed del { max-width: none; }
+}
+
+/* What to take of a Desecration's three, above the results it is about: numbers in the text, so a copy and a screen
+   reader have them too (2026-12-29). */
+.fl-kept { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.fl-kept > .fl-keep { margin: 0; max-width: 78ch; font-size: 13px; }
+.fl-pick { list-style: none; margin: 4px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; color: var(--ink); }
+.fl-pick b { font-weight: 600; }
+.fl-pick-n { color: var(--accent); font-weight: 700; }
+/* Where the reroll comes in, between the offers you take and the ones left for the new three. */
+.fl-reroll { margin: 2px 0; padding: 4px 0 4px 10px; border-left: 2px solid var(--accent); color: var(--ink); }
+.fl-reroll-why { margin-top: 4px; color: var(--ink); }
+/* Behind Hinekora's Lock: the results of each of its two orbs under a heading of their own (lockGroups.tsx). */
+.fl-peeks { display: grid; gap: 18px; align-content: start; min-width: 0; }
+.fl-peek { display: grid; gap: 8px; min-width: 0; }
+.fl-peek .fl-keep { margin: 0; max-width: 78ch; font-size: 13px; }
+.fl-peek-h { display: flex; align-items: center; text-align: left; gap: 8px; margin: 0; font: 700 15px/1.3 var(--body); letter-spacing: 0; color: var(--ink); }
+.fl-peek-h .sc-icons { flex: none; display: flex; width: auto; margin: 0; }
+.fl-peek-h img, .lv-one .fl-peek-h .s-icons img { width: 30px; height: 30px; }
+.fl-peek-p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+/* A move with catalysts, in the order you do it. */
+.fl-do { margin: 2px auto 0; padding: 0 0 0 20px; max-width: 190px; display: grid; gap: 3px; text-align: left; font-size: 13px; line-height: 1.35; color: var(--ink); }
+.fl-do li::marker { color: var(--accent); font-weight: 700; }
+/* The tries and the cost are the whole goal's, not this card's: apart from the mods this card's item holds. */
+.lv-cost::before { content: '·'; margin-right: 8px; }
+
+/* The way so far is one card long: its number is the heading's, and saying it twice helps nobody. */
+.lv-one .lv-path:not(:has(li + li)) { visibility: hidden; }
+
+/* On a phone (2026-12-29): the boxes round a card give their width back, and a result is its chance and bar on one row,
+   its item without the picture the card above already shows, and its link. Every line of it stays. */
+@media (max-width: 760px) {
+  .s-card.s-result:has(ol.lv) { padding-left: 6px; padding-right: 6px; }
+  .s-result .s-best:has(ol.lv) { padding-left: 8px; padding-right: 8px; }
+  .s-best > ol.lv { margin-left: -8px; margin-right: -8px; }
+  .lv-box.lv-one { padding-left: 10px; padding-right: 10px; }
+  .lv-one .fl, .lv-one .fl-step { grid-template-columns: minmax(0, 1fr); }
+  .fl-do { max-width: none; margin: 0; grid-column: 1 / -1; }
+  .lv-one .lv-head { gap: 2px 8px; margin-bottom: 8px; }
+  .lv-one .lv-stepno { font-size: 19px; }
+  .lv-one .lv-title { font-size: 1.05rem; }
+  .lv-one .lv-path:not(:has(li + li)) { display: none; }
+  .lv-one .lv-stepnav { gap: 8px 12px; padding-top: 8px; padding-bottom: 8px; }
+  .lv-one .lv-stepnav:not(.lv-stepnav-bottom) { margin-bottom: 8px; }
+  .lv-one .lv-big { min-height: 46px; }
+  .lv-one .fl-step { gap: 6px; padding-bottom: 0; }
+  .lv-one .fl-from .mc-has-art { grid-template-columns: 84px minmax(0, 1fr); }
+  .lv-one .fl-from .mc-has-art .mc-art { min-height: 84px; padding: 6px; }
+  .lv-one .fl-from .mc-head { padding: 6px 8px; }
+  .lv-one .fl-from .mc-mods { padding: 8px 10px 6px; font-size: 13px; }
+  .lv-meta { margin-left: 0; flex-wrap: wrap; gap: 0 8px; font-size: 13px; }
+  .lv-cost::before { content: none; }
+  .lv-one .fl-out .mc-art { display: none; }
+  .lv-one .fl-out .mc-has-art { display: block; }
+  .lv-one .fl-outs { gap: 8px; }
+  .lv-one .fl-out { padding: 6px 8px; gap: 4px; }
+  .lv-one .fl-out .fl-pct { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; line-height: 1.2; }
+  .lv-one .fl-out .fl-pct .why { min-height: 32px; }
+  .lv-one .fl-out .fl-bar { flex: 1 1 60px; margin: 0; }
+  .lv-one .fl-over-tag { order: 1; float: none; margin: 0; }
+  .lv-one .fl-out .mc-head { padding: 4px 8px; font-size: 13.5px; }
+  .lv-one .fl-out .mc-mods { padding: 6px 8px 5px; gap: 1px; font-size: 13px; }
+  .lv-one .fl-out .mc-mods::before { top: 2px; }
+  .lv-one .fl-out .mc-mods li.mc-facts, .lv-one .fl-out .mc-mods li.mc-implicit { padding-bottom: 2px; margin-bottom: 2px; }
+  /* A result's item is the card's whole width now, so its marks fit beside the mod again. */
+  .fl-out .mc-mods li.mc-removed, .fl-out .mc-mods li.mc-added { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .fl-out .mc-mods .mc-gone, .fl-out .mc-mods .mc-new { grid-column: 3; align-self: center; margin: 0; }
+  /* The link beside its words where both fit. */
+  .lv-one .fl-out .fl-next { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 0; font-size: 13px; }
+  .lv-one .fl-out .fl-next .sc-link { margin: 0; }
+  .lv-one .fl-out .fl-next > .fl-yours, .lv-one .fl-out .fl-next > .fl-over { flex: 1 1 100%; }
+}

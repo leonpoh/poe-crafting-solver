@@ -1,0 +1,4 @@
+{
+  "source": "The game's own modifier tags (RePoE, in data/patches/<patch>/mods.json `tags`). The library's \"Kind of mod\" chips offer these, in this order; which ones to offer is the maintainer's choice (2026-12-05), following the kinds players filter crafts by.",
+  "tags": ["life", "mana", "energy_shield", "resistance", "fire", "cold", "lightning", "chaos", "physical", "attack", "caster", "critical", "speed", "minion", "attribute", "gem", "defences"]
+}

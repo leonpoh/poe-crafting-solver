@@ -1,0 +1,90 @@
+{
+ "wands, white, free base, two targets": {
+  "expectedCost": 9.07255332728064,
+  "bound": "exact",
+  "bareCost": 9.07255332728064,
+  "nodes": 10,
+  "edges": 16,
+  "sha256": "d74b18a34697b0c99f23d862bdbfd84bd6f150df9ce1a47a128b849db4e05c4a"
+ },
+ "wands, white, paid base, tier target": {
+  "expectedCost": 1464.1128157742253,
+  "bound": "exact",
+  "bareCost": 1464.1128157742253,
+  "nodes": 98,
+  "edges": 246,
+  "sha256": "3d6761cb49ce1039d8e6351f1aefcfb46144b777f026cfc37a29f941a801617d"
+ },
+ "wands, held rare with junk": {
+  "expectedCost": 2624.1401259132126,
+  "bound": "exact",
+  "bareCost": 2302.001841693779,
+  "nodes": 40,
+  "edges": 151,
+  "sha256": "e7513ee65ebd0ccc0b32b35cbb438025fc353064dfbe8a172485ce3cfc28b9d3"
+ },
+ "wands, magic start": {
+  "expectedCost": 3203.542861012359,
+  "bound": "exact",
+  "bareCost": 3183.9037126447056,
+  "nodes": 46,
+  "edges": 190,
+  "sha256": "ed69377c4ab38b4e7f1bc540994414d7c0bf22b2d18aa39d8ec049f680fe11c9"
+ },
+ "rings, white, currencies excluded": {
+  "expectedCost": 9832.235850552292,
+  "bound": "exact",
+  "bareCost": 9832.235850552292,
+  "nodes": 73,
+  "edges": 225,
+  "sha256": "173bcdafe68956d9964df72c744be8f82a61e084db4f982052a2148102292b42"
+ },
+ "wands, held rare, desecrated target": {
+  "expectedCost": 1.945,
+  "bound": "exact",
+  "bareCost": 230.6884449570936,
+  "nodes": 2,
+  "edges": 1,
+  "sha256": "4d0b7fcf69ed56f5120e5c31273df3415d7f77f90f3d847ee23f57c98f5b8ab1"
+ },
+ "wands, white, regular essence": {
+  "expectedCost": 14.317211932686895,
+  "bound": "exact",
+  "bareCost": 14.317211932686895,
+  "nodes": 5,
+  "edges": 6,
+  "sha256": "8986ff84fd8f8f2bafc232f8fc5ff408e9d3898687e695cc03978c7c50717af1"
+ },
+ "wands, held rare, perfect essence": {
+  "expectedCost": 90.73,
+  "bound": "exact",
+  "bareCost": 234.40817331393467,
+  "nodes": 2,
+  "edges": 1,
+  "sha256": "c35207c98df787c3508d339252680371bf428297babbe4d6582c008ddd85d22a"
+ },
+ "boots, white, free suffix": {
+  "expectedCost": 29.307919994250696,
+  "bound": "exact",
+  "bareCost": 29.307919994250696,
+  "nodes": 14,
+  "edges": 25,
+  "sha256": "da24b079f93554889da6f051036e07f9c7afc2066155bb6cde2c8082bcbba0d9"
+ },
+ "wands, held rare, fractured target": {
+  "expectedCost": 431.5657025611031,
+  "bound": "exact",
+  "bareCost": 450.744584718023,
+  "nodes": 3,
+  "edges": 6,
+  "sha256": "0a9f78be9c7ce705ce4eae0a2adfbaee5da21e1928e941453c3fa77015dff832"
+ },
+ "wands, white, cross-family alternatives": {
+  "expectedCost": 15.161309548540371,
+  "bound": "exact",
+  "bareCost": 15.161309548540371,
+  "nodes": 13,
+  "edges": 22,
+  "sha256": "ade2df603df242812c4a21fb74089bf3ebe59ce6ff2f826a14f06116bc737f03"
+ }
+}

@@ -1,0 +1,51 @@
+/* "Start from a bought base?" under the cost card (FindBases.tsx): price a few bases, compare them, pick one. */
+.s-summary > .fb { flex: 1 1 100%; min-width: 0; }
+.fb h2 { margin: 0 0 6px; }
+.fb p { margin: 0; }
+.fb-head { display: flex; justify-content: space-between; align-items: center; gap: 16px 28px; }
+.fb-head > div { max-width: 60ch; }
+.fb-head .s-primary { flex: none; min-height: 46px; }
+.fb-body { margin-top: 20px; display: grid; gap: 14px; }
+.fb-seg { display: inline-flex; justify-self: start; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--well); }
+.fb-seg button { min-height: 42px; border: 0; background: none; color: var(--muted); padding: 0 16px; border-radius: 6px; font-weight: 600; }
+.fb-seg .on { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); }
+.fb-n { color: var(--good); font-weight: 400; }
+.fb-note { color: var(--muted); }
+.fb-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.fb-list { list-style: none; margin: 0; padding: 0; }
+.fb-row { display: grid; grid-template-columns: minmax(0, 1fr) 470px; gap: 20px; align-items: center; padding: 14px 0; border-top: 1px solid var(--line); }
+.fb-t { font-weight: 600; font-size: 1.05rem; }
+.fb-prefix { color: var(--pre); } .fb-suffix { color: var(--suf); }
+.fb-tier { color: var(--muted); font-weight: 400; font-size: 14px; white-space: nowrap; }
+.fb-roll { color: var(--muted); font-size: 14.5px; }
+.fb-price { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.fb-price input { width: 5em; } .fb-price select { min-height: 44px; }
+.fb-link { display: inline-flex; align-items: center; min-height: 44px; }
+.fb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.fb-foot .s-primary { min-height: 46px; }
+.fb-bar { flex: 1 0 100%; height: 8px; border-radius: 4px; background: var(--well); overflow: hidden; }
+.fb-bar i { display: block; height: 100%; background: var(--accent); }
+.fb-busy p { flex: 1; }
+.fb-best { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: center; padding: 18px; background: var(--well); border-radius: 8px; }
+.fb-best > div:last-child { display: grid; gap: 8px; justify-items: start; }
+.fb-verdict { font-size: 1.2rem; font-weight: 700; }
+.fb-cost { font-size: 1.1rem; } .fb-cost b { font-size: 1.9rem; color: var(--rare); } .fb-cost span { color: var(--muted); }
+.fb-best .s-primary { margin-top: 6px; min-height: 46px; }
+.fb-h3 { margin: 8px 0 0; font: 700 1.05rem/1.3 var(--body); }
+.fb-res { list-style: none; margin: 0; padding: 0; }
+.fb-res li { display: grid; grid-template-columns: minmax(0, 1fr) 220px 10em; gap: 18px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); color: var(--muted); }
+.fb-res .on { color: var(--ink); font-weight: 700; }
+.fb-res i { height: 8px; } .fb-res i b { display: block; height: 100%; border-radius: 4px; background: var(--faint); opacity: .55; }
+.fb-res .on i b { background: var(--accent); opacity: 1; }
+.fb-stay { display: grid; gap: 6px; }
+.fb-res strong { text-align: right; font-variant-numeric: tabular-nums; }
+.fb > .fb-body > .sc-link { justify-self: start; }
+@media (max-width: 760px) {
+  .fb-head { flex-direction: column; align-items: stretch; }
+  .fb-row, .fb-best { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .fb-seg { display: flex; } .fb-seg button { flex: 1; padding: 6px 8px; }
+  .fb-res li { grid-template-columns: minmax(0, 1fr) auto; } .fb-res i { display: none; }
+  .fb-foot .s-primary { width: 100%; }
+}
+.fb-open { flex: none; min-height: 46px; padding: 0 22px; border: 1.5px solid var(--accent); font-weight: 700; }
+.fb-foot .s-fine { flex: 1 1 300px; }

@@ -1,0 +1,180 @@
+/* The page inside the in-game overlay app (`?overlay=1`): only the step cards, under the overlay's strip.
+   Everything else the planner draws (the form, the totals, the start and end items, the footer) is hidden, so the
+   small always-on-top window shows the card the player is on. Colours are the site's own tokens (simple.css). */
+
+.s-overlay .s-planner > :not(.s-results) { display: none; }
+.s-overlay .s-results { margin-top: 0; }
+.s-overlay .s-summary,
+.s-overlay .s-journey > .s-stop,
+.s-overlay .s-journey > .s-arrow,
+.s-overlay .s-recipes,
+.s-overlay .why-tip { display: none; }
+.s-overlay .s-journey { display: block; overflow: visible; padding: 0; }
+.s-overlay .s-journey > .s-result { width: auto; margin: 0 0 12px; }
+.s-overlay .s-page, .s-overlay { padding: 8px 10px; }
+.s-overlay .lv-one { margin: 0 auto; max-width: 1100px; }
+
+.ov-strip {
+  position: sticky; top: 0; z-index: 5;
+  margin: 0 0 10px; padding: 10px 14px;
+  border: 1px solid var(--line-2); border-radius: 10px;
+  background: var(--panel); color: var(--ink);
+}
+.ov-strip p { margin: 0; }
+.ov-strip .ov-fine { color: var(--muted); font-size: .92rem; }
+.ov-moved { border-color: color-mix(in srgb, #7fd18b 55%, var(--line-2)); }
+.ov-off, .ov-unsure, .ov-dead { border-color: color-mix(in srgb, #e0a050 60%, var(--line-2)); }
+.ov-strip.ov-off { background: color-mix(in srgb, #e0a050 8%, var(--panel)); }
+.ov-undo { margin-left: 10px; }
+.ov-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ov-choice {
+  min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px;
+  border-radius: 8px; border: 1px solid var(--line-2); background: transparent; color: var(--accent);
+  font: inherit; text-decoration: none; cursor: pointer;
+}
+.ov-choice.s-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 700; }
+
+/* Item pictures on the step cards (simple.css `.lv-one`), smaller in the overlay's small window: about 100px for the
+   item now, 70px for each outcome, 48px for the orb (the approved step-card art design, 2026-12-04). */
+@media (min-width: 761px) { .s-overlay .lv-one .fl-step { grid-template-columns: 200px 150px 1fr; } }
+.s-overlay .lv-one .fl-out { width: 170px; }
+.s-overlay .lv-one .mc-has-art .mc-art { height: 70px; padding: 6px; }
+.s-overlay .lv-one .fl-from .mc-has-art .mc-art { height: 100px; padding: 8px; }
+.s-overlay .lv-one .fl-orb .s-icons img { width: 48px; height: 48px; }
+
+/* The site's menu (SiteNav.tsx) has no place in the overlay's small window. */
+.s-overlay .nav-bar, .s-overlay .nav-tabbar { display: none; }
+body:has(.s-overlay) { padding-bottom: 0; }
+
+/* The note for players on overlay 0.1.0, which can't update itself (OldOverlayNote.tsx). Above the strip, not sticky:
+   it scrolls away with the page while the strip stays. */
+.ov-old {
+  margin: 0 0 10px; padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, #e0a050 60%, var(--line-2)); border-radius: 10px;
+  background: color-mix(in srgb, #e0a050 8%, var(--panel)); color: var(--ink);
+}
+.ov-old p { margin: 0; }
+.ov-old .ov-fine { color: var(--muted); font-size: .92rem; margin-top: 4px; }
+
+/* ── The small overlay (the maintainer's design, 2026-12-14) ───────────────────────────────────────────────────
+   Only the step card the player is on: Back, their item, the orb, and a tile per result to click (OverlayStep.tsx).
+   The cost, the shopping list, the colour key, the step trail and Forward stay on the website. */
+.s-overlay .s-journey > .s-result > h2,
+.s-overlay .s-journey > .s-result > .s-muted,
+.s-overlay .s-journey > .s-result > .s-carry-own,
+.s-overlay .s-best > .s-big,
+.s-overlay .s-best > .s-muted,
+.s-overlay .s-best > .s-spend,
+.s-overlay .s-how-row,
+.s-overlay .s-every,
+.s-overlay .lv-mode,
+.s-overlay .mc-key,
+.s-overlay .lv-head,
+.s-overlay .lv-rail,
+.s-overlay .lv-path,
+.s-overlay .lv-path-now,
+.s-overlay .lv-stepnav-bottom,
+.s-overlay .lv-stepnav .lv-big:last-child { display: none; }
+.s-overlay .s-page, .s-overlay { padding: 6px 8px; }
+.s-overlay .s-journey > .s-result { padding: 0; border: 0; background: none; box-shadow: none; margin: 0 0 8px; }
+.s-overlay .lv-box, .s-overlay .lv-one { padding: 0; border: 0; background: none; box-shadow: none; }
+.s-overlay .lv-one, .s-overlay .lv, .ov-step { scroll-margin-top: calc(var(--ov-bar, 0px) + 40px); }
+.s-overlay .lv-stepnav { justify-content: flex-start; padding: 0 0 6px; margin: 0; border: 0; background: none; }
+.s-overlay .lv-stepnav .lv-big { width: auto; min-width: 0; min-height: 0; padding: 3px 12px; font-size: 12.5px; border-width: 1.5px; border-radius: 6px; }
+
+/* The strip: one short line (the tip under "press Alt+S" stays on the start page). It sits under the window's own
+   top bar when the app draws one (`--ov-bar`, set by overlay-app/main.cjs). */
+.s-overlay .ov-strip { top: var(--ov-bar, 0px); margin: 0 0 6px; padding: 5px 10px; border-radius: 7px; font-size: 12.5px; }
+.s-overlay .ov-wait .ov-fine { display: none; }
+
+/* The Back button sits on the card's top line, left of "Step 1.2 · Use: …". */
+.s-overlay .lv-one { position: relative; }
+.s-overlay .lv-stepnav-top { position: absolute; left: 0; top: 0; z-index: 1; padding: 0; }
+/* A finished part has no such line: its "Keep this item. Go on to part 2" leaves the button its place. */
+.s-overlay .lv-stepnav-top ~ .lv-next { margin: 0 0 8px; padding-left: 84px; min-height: 24px; }
+/* Fracture first's lock-in cards and the finished item have no such line at all: there the button takes one of its own,
+   above the item. It sat on the corner of the item's name plate (2026-12-30). */
+.s-overlay .lv-one:not(:has(.ov-step, .lv-next)) > .lv-stepnav-top { position: static; width: max-content; padding: 0 0 6px; }
+.ov-head { display: flex; align-items: baseline; gap: 12px; margin: 0 0 8px; padding-left: 84px; min-height: 24px; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; }
+.ov-num { font-weight: 800; color: var(--text, #eee); }
+.ov-use b { color: #d1a650; }
+.ov-hint { margin-left: auto; font-size: 11.5px; }
+.ov-row { display: flex; gap: 8px; align-items: flex-start; }
+
+.ov-from { width: 172px; flex: none; box-sizing: border-box; padding: 6px 7px; border: 1.5px solid #d1a650; border-radius: 7px;
+  background: #1b1710; box-shadow: 0 0 14px -6px #d1a650; }
+.ov-yours { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d1a650; }
+.ov-orb { width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 34px; color: #d1a650; }
+.ov-orb img { width: 32px; height: 32px; }
+.ov-outs { flex: 1; min-width: 0; list-style: none; margin: 0; padding: 0 0 2px; display: flex; gap: 7px; overflow-x: auto; }
+.ov-out { position: relative; flex: 1 0 92px; max-width: 150px; box-sizing: border-box; padding: 6px 7px; display: flex; flex-direction: column; gap: 3px;
+  border: 1.5px solid #34302a; border-radius: 7px; background: #15130f; }
+.ov-wanted, .ov-done { border-color: #4f7a4f; background: #111a11; }
+.ov-over { border-color: color-mix(in srgb, #e06060 55%, #34302a); background: #1a1212; }
+.ov-can:hover, .ov-can:focus-within { border-color: #d1a650; background: #221d13; }
+.s-overlay .ov-pick, .s-overlay .ov-pick:hover, .s-overlay .ov-pick:focus { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; margin: 0;
+  border: 0; border-radius: 6px; background: transparent; box-shadow: none; cursor: pointer; z-index: 2; }
+.ov-pick:focus-visible { outline: 2px solid #d1a650; outline-offset: 1px; }
+.ov-pct { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
+.ov-pct b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.ov-wanted .ov-pct b, .ov-done .ov-pct b { color: #7fd17f; }
+.ov-tone { font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.ov-wanted .ov-tone, .ov-done .ov-tone { color: #7fd17f; }
+.ov-over .ov-tone, .ov-over .ov-pct b { color: #e88a8a; }
+.ov-bar { display: block; height: 3px; border-radius: 2px; background: #2a261f; }
+.ov-bar i { display: block; height: 3px; border-radius: 2px; background: #a9b4c4; }
+.ov-wanted .ov-bar i, .ov-done .ov-bar i { background: #7fd17f; }
+.ov-over .ov-bar i { background: #e88a8a; }
+
+/* The cards inside, bare: the picture (sockets and runes on it), then the mods. The name plate gives way to one word
+   ("Magic", "Rare") under the picture; the player's own item keeps its name. */
+.s-overlay .ov-step .mc { display: flex; flex-direction: column; border: 0; background: none; box-shadow: none; }
+.s-overlay .ov-step .mc .mc-art { order: -2; box-sizing: content-box; width: auto; max-width: 100%; height: 40px; min-height: 0; margin: 2px auto; padding: 0;
+  border: 0; background: none; object-fit: contain; }
+.s-overlay .ov-step .ov-from .mc .mc-art { height: 46px; margin: 2px 0; }
+.s-overlay .ov-step .mc-head { order: -1; padding: 0; margin: 0 0 3px; min-height: 0; background: none; border: 0; text-align: left;
+  font: 700 12px/1.2 var(--display); color: var(--r); text-shadow: none; }
+.s-overlay .ov-step .mc-head::before, .s-overlay .ov-step .mc-head::after { content: none; }
+.s-overlay .ov-out .mc-head { display: none; }
+/* A result tile reads top to bottom: chance, bar, picture, "Rare", the new mod. */
+.s-overlay .ov-out .mc { display: contents; }
+.ov-pct { order: 1; } .ov-bar { order: 2; } .s-overlay .ov-out .mc .mc-art { order: 3; } .ov-label { order: 4; } .s-overlay .ov-out .mc-mods { order: 5; }
+.ov-label { font-size: 11px; font-weight: 700; }
+.s-overlay .ov-step .mc-mods::before { content: none; }
+.s-overlay .ov-step .mc-new { flex: none; padding: 0 3px; font-size: 8.5px; line-height: 1.4; }
+.ov-out:has(.mc-normal) .ov-label { color: #c8c8c8; }
+.ov-out:has(.mc-magic) .ov-label { color: #8888ff; }
+.ov-out:has(.mc-rare) .ov-label { color: #ffff77; }
+.s-overlay .ov-step .mc-facts { display: none; }
+.s-overlay .ov-step .mc-mods { padding: 0; margin: 0; }
+.s-overlay .ov-step .mc-mods li { font-size: 11px; line-height: 1.25; padding: 1px 0; }
+/* Every line on a result tile is what that roll changed, so the "new" chip says nothing here. */
+.s-overlay .ov-out .mc-new { display: none; }
+.s-overlay .ov-step .mc-mods li { overflow-wrap: normal; word-break: normal; hyphens: none; }
+/* The card is one block at any width: the site's desktop step card is a three-column grid. */
+.s-overlay .lv-one .fl-step:has(> .ov-step) { display: block; grid-template-columns: none; padding: 0; border: 0; background: none; box-shadow: none; }
+/* No panel around the card: the window is the panel. */
+.s-overlay .s-best { padding: 4px 0 0; margin: 0; border: 0; background: none; box-shadow: none; }
+.s-overlay .lv { margin: 0; }
+/* The card never grows past the window: more results than fit scroll sideways inside the row. */
+.s-overlay .fl:has(.ov-step), .s-overlay .lv-one:has(.ov-step), .s-overlay .lv-level:has(.ov-step) { display: block; min-width: 0; max-width: 100%; }
+.ov-step, .ov-row { min-width: 0; max-width: 100%; }
+.ov-head > * { flex: none; }
+.ov-head .ov-hint { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* Behind Hinekora's Lock: what to use on the tiles after it, in a narrow column before them. */
+.ov-group { flex: 0 0 88px; font-size: 11px; font-weight: 700; line-height: 1.3; color: #d1a650; padding-top: 6px; }
+
+/* The base's quality, said in two lines: with its pictures and steps it filled the window and step 1.1 was out of view. */
+.s-overlay .s-quality:has(.qs-flow) > :not(h2):not(h2 + p) { display: none; }
+/* The cards beside it, a skill base's, the Flux's and the finish, leave out only their picture and the note on the cost: which
+   skill to pick, and that a Vaal Infuser can corrupt the item, are said nowhere else. */
+.s-overlay .s-quality > .ic, .s-overlay .s-quality > .s-fine { display: none; }
+.s-overlay .s-quality > p, .s-overlay .s-quality > div > p { margin: 2px 0 0; font-size: 14px; line-height: 1.35; }
+.s-overlay .s-quality { padding: 8px 12px; margin: 0 0 8px; }
+.s-overlay .s-quality h2 { font-size: 16px; margin: 0; }
+/* A skill base's own card comes before the quality one: said in as few lines, so step 1.1 is still in view under both. */
+.s-overlay .s-quality[data-testid='base-step'] > h2,
+.s-overlay .s-quality[data-testid='base-step'] ~ .s-quality:has(.qs-flow) > p { display: none; }
+.s-overlay .s-quality[data-testid='base-step'] > p { margin: 0; font-size: 12.5px; }
+.s-overlay .s-quality h2 + p { margin: 2px 0 0; }

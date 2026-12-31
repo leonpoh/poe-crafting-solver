@@ -1,0 +1,438 @@
+{
+  "source": "Exiled Exchange 2 (MIT), renderer/public/data/en/stats.ndjson",
+  "commit": "7c24537776533fa5a3af2afd9916cdb060f73c00",
+  "read": "2026-12-30",
+  "about": "Trade-site stat ids per tablet modifier. `ambiguous` means the ids cover more than one wording of the stat, so a search asks for any of them and can list a modifier the player did not ask for.",
+  "stats": {
+    "Tablets/Abyss4AdditionalChance": {
+      "ids": [
+        "explicit.stat_2890355696"
+      ]
+    },
+    "Tablets/AbyssAdditionalChance": {
+      "ids": [
+        "explicit.stat_1070816711"
+      ]
+    },
+    "Tablets/AbyssDepthsChance": {
+      "ids": [
+        "explicit.stat_2722831300"
+      ]
+    },
+    "Tablets/AbyssEffectivenessPerChasm": {
+      "ids": [
+        "explicit.stat_664606484"
+      ]
+    },
+    "Tablets/AbyssExtraModifiers": {
+      "ids": [
+        "explicit.stat_2789248444"
+      ]
+    },
+    "Tablets/AbyssExtraTickets": {
+      "ids": [
+        "explicit.stat_1710200734"
+      ]
+    },
+    "Tablets/AbyssIncreasedRewards": {
+      "ids": [
+        "explicit.stat_4256531808"
+      ]
+    },
+    "Tablets/AbyssMonsterIncrease": {
+      "ids": [
+        "explicit.stat_944630113"
+      ]
+    },
+    "Tablets/AbyssRareMonsterIncrease": {
+      "ids": [
+        "explicit.stat_243380454"
+      ]
+    },
+    "Tablets/BreachAdditionalRares": {
+      "ids": [
+        "explicit.stat_3762913035"
+      ]
+    },
+    "Tablets/BreachBossChance": {
+      "ids": [
+        "explicit.stat_2433436306"
+      ]
+    },
+    "Tablets/BreachHivebloodQuantity": {
+      "ids": [
+        "explicit.stat_2778285247"
+      ]
+    },
+    "Tablets/BreachMonsterQuantity": {
+      "ids": [
+        "explicit.stat_1210760818"
+      ]
+    },
+    "Tablets/BreachRareMonsterPotency": {
+      "ids": [
+        "explicit.stat_2895378479"
+      ]
+    },
+    "Tablets/BreachWombgiftLevelChance": {
+      "ids": [
+        "explicit.stat_2889272422"
+      ]
+    },
+    "Tablets/BreachWombgiftQuantity": {
+      "ids": [
+        "explicit.stat_472809816"
+      ]
+    },
+    "Tablets/DeliriumAdditionalShardsChance": {
+      "ids": [
+        "explicit.stat_900933517"
+      ]
+    },
+    "Tablets/DeliriumBossChance": {
+      "ids": [
+        "explicit.stat_3962960008"
+      ]
+    },
+    "Tablets/DeliriumDifficultyIncrease": {
+      "ids": [
+        "explicit.stat_1769611692"
+      ]
+    },
+    "Tablets/DeliriumDoodadsIncrease": {
+      "ids": [
+        "explicit.stat_551040294"
+      ]
+    },
+    "Tablets/DeliriumFogDissipationDelayNew": {
+      "ids": [
+        "explicit.stat_3226351972"
+      ]
+    },
+    "Tablets/DeliriumFogPersistence": {
+      "ids": [
+        "explicit.stat_3350944114"
+      ]
+    },
+    "Tablets/DeliriumMonsterSplinterIncrease": {
+      "ids": [
+        "explicit.stat_3836551197"
+      ]
+    },
+    "Tablets/DeliriumPackSizeIncrease": {
+      "ids": [
+        "explicit.stat_3465791711"
+      ]
+    },
+    "Tablets/DeliriumRareMonsterPause": {
+      "ids": [
+        "explicit.stat_2323782229"
+      ]
+    },
+    "Tablets/Expedition2RunicModPassoverChance": {
+      "ids": [
+        "explicit.stat_3871299443"
+      ]
+    },
+    "Tablets/ExpeditionAdditionalSentinels": {
+      "ids": [
+        "explicit.stat_1109460697"
+      ]
+    },
+    "Tablets/ExpeditionBuriedStrongboxes": {
+      "ids": [
+        "explicit.stat_181823691"
+      ]
+    },
+    "Tablets/ExpeditionChanceForTwinnedElites": {
+      "ids": [
+        "explicit.stat_779964546"
+      ]
+    },
+    "Tablets/ExpeditionChanceForVerisiumRemnant": {
+      "ids": [
+        "explicit.stat_3653794255"
+      ]
+    },
+    "Tablets/ExpeditionExplosionRadius": {
+      "ids": [
+        "explicit.stat_3039133122"
+      ]
+    },
+    "Tablets/ExpeditionFrozenBosses": {
+      "ids": [
+        "explicit.stat_1183698646"
+      ]
+    },
+    "Tablets/ExpeditionIncreasedMonsterRarity": {
+      "ids": [
+        "explicit.stat_2905096233"
+      ]
+    },
+    "Tablets/ExpeditionIncreasedVerisium": {
+      "ids": [
+        "explicit.stat_3520418269"
+      ]
+    },
+    "Tablets/ExpeditionLogbookIncrease": {
+      "ids": [
+        "explicit.stat_1083387327"
+      ]
+    },
+    "Tablets/ExpeditionRunicMonsters": {
+      "ids": [
+        "explicit.stat_1640965354"
+      ]
+    },
+    "Tablets/ExpeditionUnearthedRares": {
+      "ids": [
+        "explicit.stat_3963944561"
+      ]
+    },
+    "Tablets/ExpeditionVaalRemnants": {
+      "ids": [
+        "explicit.stat_2852112245"
+      ]
+    },
+    "Tablets/IncursionBossChance": {
+      "ids": [
+        "explicit.stat_3937291366"
+      ]
+    },
+    "Tablets/IncursionExtraPacks": {
+      "ids": [
+        "explicit.stat_3294218801"
+      ]
+    },
+    "Tablets/IncursionExtraPacksChance": {
+      "ids": [
+        "explicit.stat_1359775981"
+      ]
+    },
+    "Tablets/IncursionPackSize": {
+      "ids": [
+        "explicit.stat_890040946"
+      ]
+    },
+    "Tablets/IncursionRareChestChance": {
+      "ids": [
+        "explicit.stat_2514439422"
+      ]
+    },
+    "Tablets/IncursionSecondaryEncounters": {
+      "ids": [
+        "explicit.stat_632698321"
+      ]
+    },
+    "Tablets/IncursionTokenChance": {
+      "ids": [
+        "explicit.stat_1940774881"
+      ]
+    },
+    "Tablets/MapAdditionalAzmeriWisp": {
+      "ids": [
+        "explicit.stat_358129101"
+      ]
+    },
+    "Tablets/MapAdditionalEssence": {
+      "ids": [
+        "explicit.stat_395808938"
+      ]
+    },
+    "Tablets/MapAdditionalEssenceChance": {
+      "ids": [
+        "explicit.stat_1825943485"
+      ]
+    },
+    "Tablets/MapAdditionalExile": {
+      "ids": [
+        "explicit.stat_3550168289"
+      ]
+    },
+    "Tablets/MapAdditionalExileChance": {
+      "ids": [
+        "explicit.stat_1352729973"
+      ]
+    },
+    "Tablets/MapAdditionalModifier": {
+      "ids": [
+        "explicit.stat_588512487"
+      ]
+    },
+    "Tablets/MapAdditionalShrine": {
+      "ids": [
+        "explicit.stat_1468737867"
+      ]
+    },
+    "Tablets/MapAdditionalShrineChance": {
+      "ids": [
+        "explicit.stat_689816330"
+      ]
+    },
+    "Tablets/MapAdditionalSpiritChance": {
+      "ids": [
+        "explicit.stat_3815617979"
+      ]
+    },
+    "Tablets/MapAdditionalStoneCircle": {
+      "ids": [
+        "explicit.stat_2839545956"
+      ]
+    },
+    "Tablets/MapAdditionalStrongbox": {
+      "ids": [
+        "explicit.stat_3240183538"
+      ]
+    },
+    "Tablets/MapAdditionalStrongboxChance": {
+      "ids": [
+        "explicit.stat_4279535856"
+      ]
+    },
+    "Tablets/MapAdditionalUniqueMonsterModifier": {
+      "ids": [
+        "explicit.stat_3371085671"
+      ]
+    },
+    "Tablets/MapBossAdditionalEssence": {
+      "ids": [
+        "explicit.stat_2162684861"
+      ]
+    },
+    "Tablets/MapBossAdditionalShrine": {
+      "ids": [
+        "explicit.stat_3042527515"
+      ]
+    },
+    "Tablets/MapBossAdditionalSpirit": {
+      "ids": [
+        "explicit.stat_775597083"
+      ]
+    },
+    "Tablets/MapBossAdditionalStrongbox": {
+      "ids": [
+        "explicit.stat_3040603554"
+      ]
+    },
+    "Tablets/MapBossExperience": {
+      "ids": [
+        "explicit.stat_3860150265"
+      ]
+    },
+    "Tablets/MapBossQuantity": {
+      "ids": [
+        "explicit.stat_3119172063"
+      ]
+    },
+    "Tablets/MapBossRarity": {
+      "ids": [
+        "explicit.stat_4255069232"
+      ]
+    },
+    "Tablets/MapBossWaystoneChance": {
+      "ids": [
+        "explicit.stat_1457896329"
+      ]
+    },
+    "Tablets/MapDroppedGoldIncrease": {
+      "ids": [
+        "explicit.stat_1276056105"
+      ]
+    },
+    "Tablets/MapDroppedItemRarityIncrease": {
+      "ids": [
+        "explicit.stat_2306002879"
+      ]
+    },
+    "Tablets/MapDroppedMapsIncrease": {
+      "ids": [
+        "explicit.stat_2777224821"
+      ]
+    },
+    "Tablets/MapExperienceGainIncrease": {
+      "ids": [
+        "explicit.stat_57434274"
+      ]
+    },
+    "Tablets/MapMagicPackIncrease": {
+      "ids": [
+        "explicit.stat_3873704640"
+      ]
+    },
+    "Tablets/MapMonsterEffectiveness": {
+      "ids": [
+        "explicit.stat_2065500219"
+      ]
+    },
+    "Tablets/MapMonsterRarityIncrease": {
+      "ids": [
+        "explicit.stat_4142653832"
+      ]
+    },
+    "Tablets/MapPackSizeIncrease": {
+      "ids": [
+        "explicit.stat_2017682521"
+      ]
+    },
+    "Tablets/MapRareChestCount": {
+      "ids": [
+        "explicit.stat_231864447"
+      ]
+    },
+    "Tablets/MapRarePackIncrease": {
+      "ids": [
+        "explicit.stat_3793155082"
+      ]
+    },
+    "Tablets/MapStoneCircleChance": {
+      "ids": [
+        "explicit.stat_267210597"
+      ]
+    },
+    "Tablets/RitualAdditionalReroll": {
+      "ids": [
+        "explicit.stat_120737942"
+      ]
+    },
+    "Tablets/RitualChanceForNoCost": {
+      "ids": [
+        "explicit.stat_937291386"
+      ]
+    },
+    "Tablets/RitualDeferCostIncrease": {
+      "ids": [
+        "explicit.stat_1345835998"
+      ]
+    },
+    "Tablets/RitualDeferSpeed": {
+      "ids": [
+        "explicit.stat_28208665"
+      ]
+    },
+    "Tablets/RitualMagicMonsters": {
+      "ids": [
+        "explicit.stat_3979184174"
+      ]
+    },
+    "Tablets/RitualOmenChance": {
+      "ids": [
+        "explicit.stat_4219853180"
+      ]
+    },
+    "Tablets/RitualRareMonsters": {
+      "ids": [
+        "explicit.stat_1031644647"
+      ]
+    },
+    "Tablets/RitualRerollCostIncrease": {
+      "ids": [
+        "explicit.stat_2282052746"
+      ]
+    },
+    "Tablets/RitualTributeIncrease": {
+      "ids": [
+        "explicit.stat_159726667"
+      ]
+    }
+  }
+}

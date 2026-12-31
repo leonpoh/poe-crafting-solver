@@ -1,0 +1,85 @@
+<!doctype html>
+<!-- Written by src/guides/guides.test.tsx (WRITE_GUIDES=1) from src/guides/: edit those, never this file. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoE2 crafting solver vs crafting simulator: which do you need? – PoE Crafting Solver</title>
+    <meta name="description" content="The difference between a Path of Exile 2 crafting simulator, which lets you click orbs and see random results, and a crafting solver, which works out the cheapest plan and its average cost before you spend anything." />
+    <link rel="canonical" href="https://poecraftingsolver.com/guides/solver-vs-simulator/" />
+    <meta property="og:type" content="article" />
+    <meta property="og:site_name" content="PoE Crafting Solver" />
+    <meta property="og:url" content="https://poecraftingsolver.com/guides/solver-vs-simulator/" />
+    <meta property="og:title" content="PoE2 crafting solver vs crafting simulator: which do you need? – PoE Crafting Solver" />
+    <meta property="og:description" content="The difference between a Path of Exile 2 crafting simulator, which lets you click orbs and see random results, and a crafting solver, which works out the cheapest plan and its average cost before you spend anything." />
+    <meta property="og:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="twitter:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#100e0b" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/guides/guides.css?v=1" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Crafting solver vs crafting simulator","description":"The difference between a Path of Exile 2 crafting simulator, which lets you click orbs and see random results, and a crafting solver, which works out the cheapest plan and its average cost before you spend anything.","dateModified":"2026-12-21","mainEntityOfPage":"https://poecraftingsolver.com/guides/solver-vs-simulator/","image":"https://poecraftingsolver.com/og.jpg?v=3","author":{"@type":"Organization","name":"PoE Crafting Solver","url":"https://poecraftingsolver.com/"},"publisher":{"@type":"Organization","name":"PoE Crafting Solver","url":"https://poecraftingsolver.com/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://poecraftingsolver.com/"},{"@type":"ListItem","position":2,"name":"Crafting guides","item":"https://poecraftingsolver.com/guides/"},{"@type":"ListItem","position":3,"name":"Crafting solver vs crafting simulator","item":"https://poecraftingsolver.com/guides/solver-vs-simulator/"}]}</script>
+  </head>
+  <body>
+    <header class="topnav"><div class="topnav-in">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32" />PoE Crafting Solver</a>
+      <nav aria-label="Site"><a href="/">Plan a craft</a><a href="/#library">Craft library</a><a href="/simulator/">Simulator</a><a href="/#my-crafts">My crafts</a><a href="/#waystones">Waystones</a><a href="/#tools">Tools</a><a href="/best-items/">Best items</a><a href="/guides/" aria-current="page">Guides</a><a href="/glossary/">Glossary</a></nav>
+    </div></header>
+    <main>
+      <p class="crumbs"><a href="/guides/">Crafting guides</a> › Crafting solver vs crafting simulator</p>
+      <article>
+      <h1>Crafting solver vs crafting simulator</h1>
+      <p class="lede">A <b>simulator</b> lets you practise: you click an orb and see one random result. A <b>solver</b> plans: it looks at every result every step could have and tells you the cheapest way to reach your item, and what it will cost on average.</p>
+      <p class="meta">3 min read · Updated 2026-12-21 for Path of Exile 2 1.0</p>
+
+      <section>
+        <h2>Side by side</h2>
+        <table class="g-table">
+          <thead><tr><th></th><th>Crafting simulator</th><th>Crafting solver</th></tr></thead>
+          <tbody>
+            <tr><td>You get</td><td>One random result per click</td><td>A step-by-step plan for every result</td></tr>
+            <tr><td>Cost</td><td>What your practice run happened to cost</td><td>The average over many tries, plus how bad an unlucky run gets</td></tr>
+            <tr><td>Next step</td><td>You decide</td><td>Each step says what to do after each result, including when to start over</td></tr>
+            <tr><td>Prices</td><td>Often none; <a href="/simulator/">ours</a> shows what each click costs</td><td>Today’s prices from poe.ninja</td></tr>
+            <tr><td>Good for</td><td>Learning how orbs feel, testing an idea</td><td>Deciding whether a craft is worth it and doing it as cheaply as possible</td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <h2>Why one run tells you little</h2>
+        <p>Crafting is a chain of random steps. A simulator run that finished in five orbs might take fifty the next time. To know what a craft really costs you have to count every way it can go, how likely each one is, and what you would do next in each case. That is the solver’s job.</p>
+        <p>The answer is an <b>average cost</b>: what the craft costs over many tries, counting every miss and start over. The site also plays the plan out many times to show the spread, for example “9 in 10 crafts cost less than X”.</p>
+      </section>
+      <section>
+        <h2>What a plan looks like</h2>
+        <ol>
+          <li>You pick a base and the mods you want, at the tier you need.</li>
+          <li>The solver works out the cheapest way to get there from a white item, or from an item you already have.</li>
+          <li>You follow it one step card at a time: use this orb, here is every way it can land, and what to do next for each.</li>
+        </ol>
+        <p>Read the <a href="/guide/">how-to guide</a> for a walk-through, or <a href="/">plan a craft</a> now.</p>
+      </section>
+      <section>
+        <h2>Use both</h2>
+        <p>They answer different questions. Practise with a simulator if you want to learn how the orbs feel. When it is your own currency on the line, plan with a solver first.</p>
+        <p>This site has both: try orbs on any base in the <a href="/simulator/">crafting simulator</a>, with the odds of every click, then plan the real craft from the item you made.</p>
+      </section>
+      </article>
+      <nav class="next" aria-label="Next guide"><a href="/guides/crafting-basics/"><img src="https://repoe-fork.github.io/poe2/Art/2DItems/Currency/CurrencyAddModToRare.png" alt="" width="48" height="48" loading="lazy" /><span><small>Next guide</small>Crafting basics: what every orb does</span></a></nav>
+      <div class="cta">
+        <a class="btn" href="/">Plan a craft</a>
+        <a class="btn ghost" href="/guide/">How to plan a craft</a>
+        <span class="fine">Free, no sign-up. It works out the cheapest way to craft the item you want.</span>
+      </div>
+      <footer>
+        <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Prices from poe.ninja. Game art from the game's files via RePoE.</p>
+        <p><a href="/">Home</a> · <a href="/guides/">Crafting guides</a> · <a href="/best-items/">Best items</a> · <a href="/mods/">Mod weights</a> · <a href="/guide/">Guide</a> · <a href="/glossary/">Glossary</a> · <a href="/crafting-changes/">What changed for crafting</a></p>
+      </footer>
+    </main>
+    <script src="/guides/guides.js?v=1" defer></script>
+  </body>
+</html>

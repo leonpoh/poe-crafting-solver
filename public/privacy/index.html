@@ -1,0 +1,133 @@
+<!doctype html>
+<!-- The privacy policy (2026-12-06; the price add-on back 2026-12-26: extension/): what the site keeps and sends. Every sentence is traced to the code that does it: server/sellPrices.mjs (the shared price list), server/profitListings.mjs (Profit crafts), server/craftIndex.mjs (library counts), server/shares.mjs (shared plans), server/visitSteps.mjs (how far a visit gets), src/simple/main.tsx (error reports, visitor counts). Change it when one of those changes. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy – PoE Crafting Solver</title>
+    <meta name="description" content="What PoE Crafting Solver keeps and sends: no accounts, no names, nothing sold, nothing about you in the shared price list." />
+    <link rel="canonical" href="https://poecraftingsolver.com/privacy/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PoE Crafting Solver" />
+    <meta property="og:url" content="https://poecraftingsolver.com/privacy/" />
+    <meta property="og:title" content="Privacy – PoE Crafting Solver" />
+    <meta property="og:description" content="What PoE Crafting Solver keeps and sends: no accounts, no names, nothing sold, nothing about you in the shared price list." />
+    <meta property="og:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta property="og:image:width" content="2400" />
+    <meta property="og:image:height" content="1260" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="theme-color" content="#100e0b" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <style>
+      /* The home page's palette and type (src/simple/simple.css). */
+      :root { color-scheme: dark; --bg: #100e0b; --panel: #17140f; --well: #0c0b09; --line: #2e281f; --line-2: #3d3528;
+        --ink: #ece4d2; --muted: #a89f8c; --faint: #8a8272; --accent: #d1a650; --accent-ink: #1a1306; --rare: #ecd27e;
+        --display: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif; --body: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; }
+      * { box-sizing: border-box; }
+      html { background: var(--bg); }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 var(--body); }
+      a { color: var(--accent); text-underline-offset: 3px; }
+      main { max-width: 52rem; margin: 0 auto; padding: 32px max(16px, env(safe-area-inset-left, 0px)) 72px; }
+      .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--rare); font: 700 1.4rem/1 var(--display); }
+      .brand img { width: 32px; height: 32px; image-rendering: pixelated; }
+      h1 { font: 600 2.4rem/1.08 var(--display); color: var(--rare); margin: 26px 0 10px; text-wrap: balance; }
+      h2 { font: 600 1.6rem/1.15 var(--display); color: var(--rare); margin: 0 0 8px; }
+      h3 { font: 600 1.15rem/1.2 var(--body); margin: 18px 0 4px; }
+      p { margin: 0 0 12px; max-width: 68ch; }
+      .lede { font-size: 1.12rem; color: var(--ink); }
+      .toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; padding: 0; list-style: none; }
+      .toc a { display: inline-block; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 999px; text-decoration: none; color: var(--ink); font-size: .95rem; }
+      .toc a:hover { border-color: var(--accent); }
+      section { padding: 28px 0 8px; border-top: 1px solid var(--line); margin-top: 28px; scroll-margin-top: 12px; }
+      figure { margin: 14px 0 16px; }
+      figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); }
+      figcaption { font-size: .88rem; color: var(--faint); margin-top: 6px; }
+      b.ui { color: var(--rare); font-weight: 600; }
+      ol, ul { padding-left: 1.3rem; max-width: 68ch; } li { margin-bottom: 6px; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 30px; padding: 18px; background: var(--panel); border: 1px solid var(--line-2); border-radius: 10px; }
+      .btn { display: inline-block; background: var(--accent); color: var(--accent-ink); font-weight: 700; padding: 11px 22px; border-radius: 8px; text-decoration: none; }
+      .btn.ghost { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+      details { border-bottom: 1px solid var(--line); padding: 10px 0; } summary { cursor: pointer; font-weight: 600; }
+      details p { margin: 8px 0 0; color: var(--muted); }
+      dl { margin: 0; } dt { font: 600 1.15rem/1.3 var(--body); color: var(--rare); margin: 22px 0 4px; scroll-margin-top: 12px; }
+      dd { margin: 0; max-width: 68ch; color: var(--ink); } dd p { margin: 0 0 8px; } .see { color: var(--muted); font-size: .95rem; }
+      .fine { color: var(--faint); font-size: .92rem; }
+      footer { margin-top: 40px; font-size: .85rem; color: var(--faint); }
+      /* The site's menu (src/simple/SiteNav.tsx), so this page reads as part of the site (2026-12-05 review). */
+      body { background: radial-gradient(ellipse 80% 480px at 50% 0, rgba(209, 166, 80, .10), transparent 75%), var(--bg); }
+      .topnav { position: sticky; top: 0; z-index: 10; background: rgba(12, 10, 8, .94); border-bottom: 1px solid #4a3c26; }
+      .topnav-in { max-width: 72rem; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding: 10px 16px; }
+      .topnav .brand { margin-right: auto; }
+      .topnav nav { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+      .topnav nav a { color: var(--muted); text-decoration: none; font-weight: 600; padding: 6px 2px; }
+      .topnav nav a:hover { color: var(--ink); }
+      .topnav nav a[aria-current] { color: var(--rare); border-bottom: 2px solid var(--accent); }
+      main { background: rgba(16, 14, 11, .9); }
+    </style>
+  </head>
+  <body>
+    <header class="topnav"><div class="topnav-in">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32" />PoE Crafting Solver</a>
+      <nav aria-label="Site"><a href="/">Plan a craft</a><a href="/#library">Craft library</a><a href="/simulator/">Simulator</a><a href="/#my-crafts">My crafts</a><a href="/#waystones">Waystones</a><a href="/#tools">Tools</a><a href="/guides/">Guides</a><a href="/glossary/">Glossary</a></nav>
+    </div></header>
+    <main>
+      <h1>Privacy</h1>
+      <p class="lede">PoE Crafting Solver has no accounts and asks for no name or email. Nothing is sold or shared with advertisers. This page says what the site keeps and sends.</p>
+      <ul class="toc">
+        <li><a href="#site">The website</a></li>
+        <li><a href="#browser">Kept in your browser</a></li>
+        <li><a href="#add-on">The price add-on</a></li>
+        <li><a href="#contact">Questions</a></li>
+      </ul>
+
+      <section id="site">
+        <h2>The website</h2>
+        <h3>The shared price list</h3>
+        <p>When you type a craft’s trade price and press Save price, the server keeps, for that craft (the item base, the wanted modifiers and the league), the price, its time, and a code made from your internet address mixed with a secret that changes every day and is never written down. That code only lets one player count once per day; it can’t be turned back into your address, and the next day’s code doesn’t match it. The list never holds an account, a name, an address or a trade listing. It is wiped at each new game patch.</p>
+        <p>When the price you typed is more than the craft costs, the page also saves the plan as a shared link and the server keeps it, with that price, in a list of crafts that pay, which anyone can read. Nothing is posted to Discord unless you post it yourself. The server counts, with the same daily code, how many crafts each player added that day (at most 30), and keeps nothing else about who added one.</p>
+        <h3>The craft library</h3>
+        <p>When you open a craft in the library, the server counts it, telling visits apart with the same kind of daily code. Crafts that players solve may be kept, with their plans, so the next player gets the answer at once. A plan holds only the craft and its steps, never anything about you.</p>
+        <h3>Shared links</h3>
+        <p>When you press Share, the plan is kept on the server under a random link, for anyone who has that link.</p>
+        <h3 id="creator-links">Creator links</h3>
+        <p>A creator’s link is a link to this site with <code>?ref=</code> and the name of a creator the site lists, usually under one of their videos. When you open one and the page has been on screen for a few seconds, it tells the server which creator’s link it was, whether the link opened a craft, and whether this browser is new to that creator’s links this month. A browser run by a script sends nothing. The server keeps only three counts for each creator and month: visits, visitors and crafts opened. To leave out bots and count a browser once, it reads your address and browser type when the visit arrives, and makes the same kind of daily code from them, kept in memory only; neither is written down. Your browser keeps which creators’ links it has opened and the month, so it is counted as a visitor once a month. A link with a name the site doesn’t list sends nothing.</p>
+        <h3>Returning visitors</h3>
+        <p>To see whether players come back, the planner page makes up a random number the first time you open it and keeps it in your browser’s storage (not a cookie). Once a day, after the page has been on screen for a few seconds, it sends that number to our server. The server keeps that number and the days it was seen, and deletes a number not seen for 90 days. No address, no browser type and no crafts are kept. Only the site’s owner sees the totals. A browser run by a script sends nothing. Clearing the site’s data in your browser removes the number; you are then counted as a new visitor.</p>
+        <h3>How far a visit gets</h3>
+        <p>To see where players get stuck, the planner page also sends, under that same random number, how far the visit got: whether the form was changed, a modifier added, a search started, a plan shown and its steps followed. With it go how long the page was on screen at the last of those, how long each search ran and how it ended, whether a modifier search or a pasted item came up empty, whether the visit came from Google, Reddit, YouTube, Discord, another page of this site or elsewhere (never the address), and whether the device is a phone or a computer. It never says which item or modifiers you chose, what you typed or what you pasted. It is sent when you leave or hide the page, kept with the day it came, and deleted after 45 days. Only the site’s owner sees the totals.</p>
+        <h3>Words the site could not read</h3>
+        <p>When a modifier search finds nothing, or a pasted line isn’t recognised as a modifier, the page sends those words so the site can learn to read them. Nothing else goes with them: no name, no random number, not the rest of what you pasted. The server doesn’t keep your address with them. Text that holds a link, an email address or a long number is left out, and so is anything over 120 characters. The words are kept with how often they came on each day, deleted after 45 days, and seen only by the site’s owner.</p>
+        <h3>Visitor counts and error reports</h3>
+        <p>The site counts visits with Cloudflare Web Analytics, which sets no cookies. When something breaks, the page sends our own server the error message, what you were doing (such as working out a craft), and the server notes your browser’s name and whether it is a phone. If the browser itself ends the page, for example when it runs out of memory, the page says so the next time that tab loads it. Addresses, modifiers and quoted words are taken out of the message first. No name, address or random number is kept with it. It is deleted after 45 days, and only the site’s owner sees it.</p>
+        <h3>Server logs</h3>
+        <p>The server doesn’t keep a log of visitors’ addresses. Your address reaches it, as it does any website, and is used only to make the daily codes above (for creator links, with your browser type).</p>
+      </section>
+
+      <section id="browser">
+        <h2>Kept in your browser</h2>
+        <p>Your crafts, your settings (language, prices you typed) and solved plans are kept in your own browser’s storage, so the site remembers them next time. They stay on your computer. Clearing the site’s data in your browser removes them.</p>
+      </section>
+
+      <section id="add-on">
+        <h2>The price add-on</h2>
+        <p>The browser add-on “PoE Crafting Solver: fill in trade prices” works on this site only. When you press “Fill in the price”, it runs that one search on the official trade site from your own browser, as if you had opened the link, so the trade site sees it with your trade site cookies if you are signed in. It hands the listings’ prices to the page, which puts their average in the box. It never searches by itself.</p>
+        <p>The add-on keeps when it last searched, and any wait the trade site asked for, in your browser. It sends our server nothing. A sell price it filled in goes to the shared price list only if you press Save. It reads no other page, no tabs and no history. Removing the add-on removes what it kept.</p>
+      </section>
+
+      <section id="contact">
+        <h2>Questions</h2>
+        <p>Ask on the site’s Discord server: <a href="https://discord.gg/WBUsuWnauW">discord.gg/WBUsuWnauW</a>.</p>
+        <p class="fine">Last changed 2026-12-26.</p>
+      </section>
+
+      <footer>
+        This product isn’t affiliated with or endorsed by Grinding Gear Games in any way. Prices from poe.ninja.
+        <a href="/">Home</a> · <a href="/guide/">Guide</a> · <a href="/glossary/">Glossary</a> · <a href="/crafting-changes/">What changed for crafting</a> · <a href="/privacy/">Privacy</a>
+      </footer>
+    </main>
+  </body>
+</html>

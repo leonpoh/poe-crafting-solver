@@ -1,0 +1,4 @@
+{
+  "source": "The game patch the shipped data stands for, as shown to players. The data folder keeps its old name (patches/0.5.0); its `patch` field (\"1.0\" since the 1.0 rebuild of 2026-12-12) is what the solve server's caches and the library are keyed on. Rebuilt from a RePoE export of the 1.0.0.2.3 client (tools/refresh/run.sh), refreshed 2026-12-17 from RePoE's public 1.0.0.5.2 export.",
+  "patch": "1.0"
+}

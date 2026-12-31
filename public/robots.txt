@@ -1,0 +1,8 @@
+# poecraftingsolver.com. Every page may be crawled; /api/ only answers the app's own calls.
+User-agent: *
+Allow: /
+Disallow: /api/
+# The language copies of the home page, under their own file names; search finds them at /?lang=<code>.
+Disallow: /lang/
+
+Sitemap: https://poecraftingsolver.com/sitemap.xml

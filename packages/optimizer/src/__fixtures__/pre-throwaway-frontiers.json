@@ -1,0 +1,1147 @@
+{
+ "recordedAt": "62315a9",
+ "identity": {
+  "wands, white, two targets": {
+   "plansEvaluated": 18,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.03426887358212535,
+     "expected": 4.0996749,
+     "perAttempt": 0.20718999999999999,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "greater"
+      }
+     ]
+    }
+   ]
+  },
+  "wands, white, tier target": {
+   "plansEvaluated": 216,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.0006250297697368776,
+     "expected": 229.11104451724137,
+     "perAttempt": 0.40488999999999997,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 9,
+       "tier": "greater"
+      },
+      {
+       "currency": "regal",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.000788133374723924,
+     "expected": 470.65598666379316,
+     "perAttempt": 21.0732,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 9,
+       "tier": "perfect"
+      }
+     ]
+    },
+    {
+     "probability": 0.0012679175328948087,
+     "expected": 1891.03637224138,
+     "perAttempt": 23.541,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 9,
+       "tier": "perfect"
+      },
+      {
+       "currency": "regal",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      }
+     ]
+    }
+   ]
+  },
+  "rings, white, currencies excluded": {
+   "plansEvaluated": 180,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.00036400636783639735,
+     "expected": 412.47508859375,
+     "perAttempt": 0.6009,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Rings/Strength",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Rings/IncreasedLife",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Rings/Dexterity",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.000367540410242576,
+     "expected": 448.31358947265625,
+     "perAttempt": 2.8092,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Rings/Strength",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Rings/IncreasedLife",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Rings/Dexterity",
+       "minTierIndex": 0,
+       "tier": "greater"
+      }
+     ]
+    },
+    {
+     "probability": 0.00039394940899637853,
+     "expected": 725.399805065104,
+     "perAttempt": 21.0732,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Rings/Strength",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Rings/IncreasedLife",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Rings/Dexterity",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      }
+     ]
+    },
+    {
+     "probability": 0.0004074327965066712,
+     "expected": 3953.41562025,
+     "perAttempt": 44.0133,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Rings/Strength",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Rings/IncreasedLife",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "regal",
+       "add": "Rings/Dexterity",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      }
+     ]
+    }
+   ]
+  },
+  "wands, white, regular essence": {
+   "plansEvaluated": 3,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.12165450121654502,
+     "expected": 7.096726,
+     "perAttempt": 6.1343000000000005,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "essence",
+       "add": "Wands/Essence_SpellCriticalStrikeChanceIncrease",
+       "essenceTier": 0,
+       "essenceLevel": "lesser"
+      }
+     ]
+    }
+   ]
+  },
+  "wands, white, desecration": {
+   "plansEvaluated": 21546,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.0015625744243421937,
+     "expected": 96.1908771172414,
+     "perAttempt": 2.3498900000000003,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "regal",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      }
+     ]
+    },
+    {
+     "probability": 0.001576266749447848,
+     "expected": 237.27299333189657,
+     "perAttempt": 23.0182,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      }
+     ]
+    },
+    {
+     "probability": 0.0016345350886211103,
+     "expected": 3497.7340208919545,
+     "perAttempt": 170.61088999999998,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "throwaway",
+       "orb": "regal",
+       "throwaway": {
+        "id": "filler:2",
+        "side": "any"
+       }
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:2"
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.0026442225864022526,
+     "expected": 6247.242044015327,
+     "perAttempt": 183.89399999999998,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "throwaway",
+       "orb": "regal",
+       "throwaway": {
+        "id": "filler:1",
+        "side": "any"
+       }
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:1"
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "greater",
+       "constrainTo": "prefix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.0029630295649046515,
+     "expected": 18182.04208726437,
+     "perAttempt": 951.0980000000001,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "throwaway",
+       "orb": "regal",
+       "throwaway": {
+        "id": "filler:1",
+        "side": "any"
+       }
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:1"
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "perfect",
+       "constrainTo": "prefix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.008191774997572806,
+     "expected": 46276.99292521074,
+     "perAttempt": 1123.3799999999999,
+     "steps": [
+      {
+       "currency": "throwaway",
+       "orb": "transmute",
+       "throwaway": {
+        "id": "filler:0:a",
+        "side": "any"
+       },
+       "tier": "greater"
+      },
+      {
+       "currency": "throwaway",
+       "orb": "regal",
+       "throwaway": {
+        "id": "filler:0:b",
+        "side": "any"
+       }
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:0:a"
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:0:b"
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "greater",
+       "constrainTo": "prefix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "perfect",
+       "constrainTo": "suffix"
+      }
+     ]
+    },
+    {
+     "probability": 0.009179435812883002,
+     "expected": 125481.325296705,
+     "perAttempt": 1890.5839999999998,
+     "steps": [
+      {
+       "currency": "throwaway",
+       "orb": "transmute",
+       "throwaway": {
+        "id": "filler:0:a",
+        "side": "any"
+       },
+       "tier": "greater"
+      },
+      {
+       "currency": "throwaway",
+       "orb": "regal",
+       "throwaway": {
+        "id": "filler:0:b",
+        "side": "any"
+       }
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:0:a"
+      },
+      {
+       "currency": "annul",
+       "remove": "filler:0:b"
+      },
+      {
+       "currency": "desecrate",
+       "add": "Wands/Desecrated_SpellAreaOfEffect",
+       "boss": "liege",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/IncreasedMana",
+       "minTierIndex": 0,
+       "tier": "perfect",
+       "constrainTo": "prefix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "perfect",
+       "constrainTo": "suffix"
+      }
+     ]
+    }
+   ]
+  },
+  "sceptres, white, four targets": {
+   "plansEvaluated": 5293,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.000014871427030794708,
+     "expected": 10286.004310567776,
+     "perAttempt": 10.1619,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/AlliesInPresenceAllDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.000015124575975811355,
+     "expected": 12368.739011189247,
+     "perAttempt": 12.4144,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/AlliesInPresenceAllDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.00001740097899257888,
+     "expected": 12573.808114855829,
+     "perAttempt": 30.6784,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/AlliesInPresenceAllDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.000041110947492539496,
+     "expected": 15562.764641124024,
+     "perAttempt": 0.6398,
+     "steps": [
+      {
+       "currency": "alchemy",
+       "adds": [
+        "Sceptres/LocalIncreasedSpiritPercent",
+        "Sceptres/AlliesInPresenceAllResistances",
+        "Sceptres/AlliesInPresenceAllDamage",
+        "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "wands, rare item with junk": {
+   "plansEvaluated": 15,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.013721185510428101,
+     "expected": 707.68,
+     "perAttempt": 159.7,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/WeaponSpellDamageAndMana"
+      }
+     ]
+    },
+    {
+     "probability": 0.020604395604395604,
+     "expected": 867.5658666666666,
+     "perAttempt": 163.49599999999998,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/WeaponSpellDamageAndMana"
+      }
+     ]
+    },
+    {
+     "probability": 0.026881720430107527,
+     "expected": 1140.0503999999999,
+     "perAttempt": 172.28199999999998,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "greater",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/WeaponSpellDamageAndMana"
+      }
+     ]
+    },
+    {
+     "probability": 0.035842293906810034,
+     "expected": 4554.0426,
+     "perAttempt": 172.28199999999998,
+     "steps": [
+      {
+       "currency": "annul",
+       "remove": "Wands/WeaponSpellDamageAndMana"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "greater",
+       "constrainTo": "suffix"
+      }
+     ]
+    },
+    {
+     "probability": 0.039447731755424056,
+     "expected": 10620.6867,
+     "perAttempt": 939.4859999999999,
+     "steps": [
+      {
+       "currency": "annul",
+       "remove": "Wands/WeaponSpellDamageAndMana"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "perfect",
+       "constrainTo": "suffix"
+      }
+     ]
+    }
+   ]
+  },
+  "wands, magic item": {
+   "plansEvaluated": 45,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.006780295059736738,
+     "expected": 15.233521344827585,
+     "perAttempt": 0.27159,
+     "steps": [
+      {
+       "currency": "augment",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "regal",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.011070955919780108,
+     "expected": 84.67464000000001,
+     "perAttempt": 9.7587,
+     "steps": [
+      {
+       "currency": "regal",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.013725861416130252,
+     "expected": 242.1066482758621,
+     "perAttempt": 11.967,
+     "steps": [
+      {
+       "currency": "regal",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    },
+    {
+     "probability": 0.016967443311836902,
+     "expected": 1285.032459770115,
+     "perAttempt": 30.231,
+     "steps": [
+      {
+       "currency": "regal",
+       "add": "Wands/Intelligence",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    }
+   ]
+  },
+  "wands, rare item, free suffix": {
+   "plansEvaluated": 21,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.05311355311355311,
+     "expected": 18.82758620689655,
+     "perAttempt": 1,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.14309210526315788,
+     "expected": 66.81710344827587,
+     "perAttempt": 9.561,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/WeaponSpellDamage",
+       "minTierIndex": 0,
+       "constrainTo": "prefix"
+      }
+     ]
+    }
+   ]
+  },
+  "wands, rare item, fractured mod": {
+   "plansEvaluated": 15,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.02035002035002035,
+     "expected": 525.24,
+     "perAttempt": 159.7,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/GlobalIncreaseSpellSkillGemLevelWeapon"
+      }
+     ]
+    },
+    {
+     "probability": 0.030030030030030026,
+     "expected": 635.8068000000001,
+     "perAttempt": 163.49599999999998,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/GlobalIncreaseSpellSkillGemLevelWeapon"
+      }
+     ]
+    },
+    {
+     "probability": 0.032362459546925564,
+     "expected": 778.4874,
+     "perAttempt": 168.486,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/GlobalIncreaseSpellSkillGemLevelWeapon"
+      }
+     ]
+    },
+    {
+     "probability": 0.042553191489361694,
+     "expected": 795.2769999999999,
+     "perAttempt": 172.28199999999998,
+     "steps": [
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "greater",
+       "constrainTo": "suffix"
+      },
+      {
+       "currency": "annul",
+       "remove": "Wands/GlobalIncreaseSpellSkillGemLevelWeapon"
+      }
+     ]
+    },
+    {
+     "probability": 0.053763440860215055,
+     "expected": 3078.1325999999995,
+     "perAttempt": 172.28199999999998,
+     "steps": [
+      {
+       "currency": "annul",
+       "remove": "Wands/GlobalIncreaseSpellSkillGemLevelWeapon"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "greater",
+       "constrainTo": "suffix"
+      }
+     ]
+    },
+    {
+     "probability": 0.05917159763313609,
+     "expected": 9279.671699999999,
+     "perAttempt": 939.4859999999999,
+     "steps": [
+      {
+       "currency": "annul",
+       "remove": "Wands/GlobalIncreaseSpellSkillGemLevelWeapon"
+      },
+      {
+       "currency": "exalt",
+       "add": "Wands/LocalAttributeRequirements",
+       "minTierIndex": 0,
+       "tier": "perfect",
+       "constrainTo": "suffix"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "withPerfect": {
+  "sceptres, white, an Alloy": {
+   "plansEvaluated": 3888,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.000013728113055924407,
+     "expected": 11731.312702437572,
+     "perAttempt": 68.9969,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "perfect-essence",
+       "add": "Sceptres/PerfectEssence_MaximumPuppeteerStacks",
+       "remove": "Sceptres/LocalIncreasedSpiritPercent",
+       "omen": "sinistral"
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.000014687328701887435,
+     "expected": 12189.828346118564,
+     "perAttempt": 89.4692,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0,
+       "tier": "greater"
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "perfect-essence",
+       "add": "Sceptres/PerfectEssence_MaximumPuppeteerStacks",
+       "remove": "Sceptres/LocalIncreasedSpiritPercent",
+       "omen": "sinistral"
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.000016034913020130107,
+     "expected": 14183.573251961952,
+     "perAttempt": 89.5134,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "perfect-essence",
+       "add": "Sceptres/PerfectEssence_MaximumPuppeteerStacks",
+       "remove": "Sceptres/LocalIncreasedSpiritPercent",
+       "omen": "sinistral"
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      }
+     ]
+    },
+    {
+     "probability": 0.00002124797116299128,
+     "expected": 220348.03811129613,
+     "perAttempt": 73.5026,
+     "steps": [
+      {
+       "currency": "transmute",
+       "add": "Sceptres/AlliesInPresenceAllResistances",
+       "minTierIndex": 0,
+       "tier": "perfect"
+      },
+      {
+       "currency": "augment",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "regal",
+       "add": "Sceptres/GlobalIncreaseMinionSpellSkillGemLevelWeapon",
+       "minTierIndex": 0
+      },
+      {
+       "currency": "perfect-essence",
+       "add": "Sceptres/PerfectEssence_MaximumPuppeteerStacks",
+       "remove": "Sceptres/LocalIncreasedSpiritPercent",
+       "omen": "sinistral"
+      },
+      {
+       "currency": "exalt",
+       "add": "Sceptres/LocalIncreasedSpiritPercent",
+       "minTierIndex": 0
+      }
+     ]
+    }
+   ]
+  },
+  "sceptres, rare item with junk, an Alloy": {
+   "plansEvaluated": 2,
+   "truncated": false,
+   "frontier": [
+    {
+     "probability": 0.3333333333333333,
+     "expected": 11.898000000000001,
+     "perAttempt": 3.966,
+     "steps": [
+      {
+       "currency": "perfect-essence",
+       "add": "Sceptres/PerfectEssence_MaximumPuppeteerStacks",
+       "remove": "Sceptres/Strength"
+      }
+     ]
+    },
+    {
+     "probability": 0.5,
+     "expected": 328.53200000000004,
+     "perAttempt": 164.26600000000002,
+     "steps": [
+      {
+       "currency": "perfect-essence",
+       "add": "Sceptres/PerfectEssence_MaximumPuppeteerStacks",
+       "remove": "Sceptres/Strength",
+       "omen": "dextral"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

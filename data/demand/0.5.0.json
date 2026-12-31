@@ -1,0 +1,154 @@
+{
+  "patch": "0.5.0",
+  "updated": "2026-12-06",
+  "source": "streamer gear",
+  "characters": 5,
+  "minWearers": 2,
+  "groups": [
+    {
+      "baseId": "Helmets_int",
+      "baseName": "Sorcerous Tiara",
+      "slot": "Helm",
+      "mods": [
+        "Helmets_int/LocalEnergyShield",
+        "Helmets_int/LocalEnergyShieldPercent"
+      ],
+      "wearers": 3,
+      "level": 81,
+      "medianTier": {
+        "Helmets_int/LocalEnergyShield": 1,
+        "Helmets_int/LocalEnergyShieldPercent": 1
+      }
+    },
+    {
+      "baseId": "Boots_int",
+      "baseName": "Sekhema Sandals",
+      "slot": "Boots",
+      "mods": [
+        "Boots_int/FireResistance",
+        "Boots_int/LocalEnergyShield",
+        "Boots_int/LocalEnergyShieldPercent",
+        "Boots_int/MovementVelocity"
+      ],
+      "wearers": 2,
+      "level": 80,
+      "medianTier": {
+        "Boots_int/FireResistance": 2,
+        "Boots_int/LocalEnergyShield": 1,
+        "Boots_int/LocalEnergyShieldPercent": 1,
+        "Boots_int/MovementVelocity": 2
+      }
+    },
+    {
+      "baseId": "Helmets_int",
+      "baseName": "Ancestral Tiara",
+      "slot": "Helm",
+      "mods": [
+        "Helmets_int/Essence_ItemFoundRarityIncrease",
+        "Helmets_int/LocalEnergyShield",
+        "Helmets_int/LocalEnergyShieldPercent"
+      ],
+      "wearers": 2,
+      "level": 80,
+      "medianTier": {
+        "Helmets_int/Essence_ItemFoundRarityIncrease": 1,
+        "Helmets_int/LocalEnergyShield": 1,
+        "Helmets_int/LocalEnergyShieldPercent": 1
+      }
+    },
+    {
+      "baseId": "Helmets_int",
+      "baseName": "Sorcerous Tiara",
+      "slot": "Helm",
+      "mods": [
+        "Helmets_int/LightningResistance",
+        "Helmets_int/LocalEnergyShield",
+        "Helmets_int/LocalEnergyShieldPercent"
+      ],
+      "wearers": 2,
+      "level": 81,
+      "medianTier": {
+        "Helmets_int/LightningResistance": 2,
+        "Helmets_int/LocalEnergyShield": 1,
+        "Helmets_int/LocalEnergyShieldPercent": 1
+      }
+    },
+    {
+      "baseId": "Rings",
+      "baseName": "Gold Ring",
+      "slot": "Ring2",
+      "mods": [
+        "Rings/Essence_ItemFoundRarityIncrease",
+        "Rings/FireResistance",
+        "Rings/ItemFoundRarityIncreasePrefix"
+      ],
+      "wearers": 2,
+      "level": 77,
+      "medianTier": {
+        "Rings/Essence_ItemFoundRarityIncrease": 1,
+        "Rings/FireResistance": 3,
+        "Rings/ItemFoundRarityIncreasePrefix": 1
+      }
+    },
+    {
+      "baseId": "Amulets",
+      "baseName": "Gold Amulet",
+      "slot": "Amulet",
+      "mods": [
+        "Amulets/BaseSpirit",
+        "Amulets/PerfectEssence_AllDefences"
+      ],
+      "wearers": 2,
+      "level": 78,
+      "medianTier": {
+        "Amulets/BaseSpirit": 1,
+        "Amulets/PerfectEssence_AllDefences": 1
+      }
+    },
+    {
+      "baseId": "Amulets",
+      "baseName": "Gold Amulet",
+      "slot": "Amulet",
+      "mods": [
+        "Amulets/GlobalIncreaseSpellSkillGemLevel",
+        "Amulets/PerfectEssence_AllDefences"
+      ],
+      "wearers": 2,
+      "level": 78,
+      "medianTier": {
+        "Amulets/GlobalIncreaseSpellSkillGemLevel": 1,
+        "Amulets/PerfectEssence_AllDefences": 1
+      }
+    },
+    {
+      "baseId": "Amulets",
+      "baseName": "Amber Amulet",
+      "slot": "Amulet",
+      "mods": [
+        "Amulets/IncreasedMana",
+        "Amulets/PerfectEssence_AllDefences"
+      ],
+      "wearers": 2,
+      "level": 80,
+      "medianTier": {
+        "Amulets/IncreasedMana": 3,
+        "Amulets/PerfectEssence_AllDefences": 1
+      }
+    },
+    {
+      "baseId": "Belts",
+      "baseName": "Plate Belt",
+      "slot": "Belt",
+      "mods": [
+        "Belts/IncreasedLife",
+        "Belts/IncreasedMana"
+      ],
+      "wearers": 2,
+      "level": 81,
+      "medianTier": {
+        "Belts/IncreasedLife": 1,
+        "Belts/IncreasedMana": 1
+      }
+    }
+  ]
+}

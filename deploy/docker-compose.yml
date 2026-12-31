@@ -1,0 +1,91 @@
+# The whole site on one machine: `docker compose up -d --build` from this folder (deploy/README.md).
+#
+#   web    Caddy: HTTPS on ports 80/443 for $DOMAIN, the pages, /api/solve and /api/share → app
+#   app    the solve server and its warm workers; checked answers kept as files on disk for 12 hours (the fast
+#          copy), and for good in the plan library on disk (a price refresh re-prices a kept plan instead of
+#          waiting for a browser)
+#   redis  who is checking which craft, and how far along: small, in memory only
+name: poe2-craft-paths
+
+services:
+  web:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: web, args: { VITE_SENTRY_DSN: "${VITE_SENTRY_DSN:-}" } }
+    restart: unless-stopped
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env, e.g. DOMAIN=poe2craft.com}
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+      # The overlay installer and overlay.json (deploy/publish-overlay.sh), served at /downloads/.
+      - downloads:/srv/downloads
+      # The last week's builds' hashed files, for tabs opened before an update (deploy/web-start.sh).
+      - oldstatic:/old
+    depends_on: [app]
+
+  app:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: app, args: { VITE_SENTRY_DSN: "${VITE_SENTRY_DSN:-}" } }
+    restart: unless-stopped
+    # A cap on the solve server (and its checkers, if MAX_JOBS brings them back). Two checks at once took up to 2.5 GB
+    # each and ran the whole 4 GB machine out of memory six times on 2026-12-15/16. Capped, the kernel stops a process
+    # inside this container (a checker is replaced, solveServer.mjs `spawnWorker`) and SSH, Docker and Caddy keep the
+    # memory they need.
+    mem_limit: ${APP_MEM_LIMIT:-3g}
+    environment:
+      REDIS_URL: redis://redis:6379
+      MAX_JOBS: ${MAX_JOBS:-0}
+      SOLVE_TTL_MS: ${SOLVE_TTL_MS:-43200000}
+      SOLVE_SEED_MAX_MILLIS: ${SOLVE_SEED_MAX_MILLIS:-60000}
+      # Shared crafts are kept for good, on disk (not in Redis, which forgets on a restart).
+      SHARE_DIR: /data/shares
+      SHARE_MAX_TOTAL: ${SHARE_MAX_TOTAL:-2147483648}
+      # Visits from creators' links, per month (server/creatorVisits.mjs): kept beside the shares so they last.
+      REF_FILE: /data/shares/creator-visits.json
+      # Returning visitors (server/returningVisitors.mjs): a random id per browser and the days it came.
+      RETURNING_FILE: /data/shares/returning-visitors.json
+      # How far each visit got before it left (server/visitSteps.mjs), kept 45 days.
+      STEPS_FILE: /data/shares/visit-steps.json
+      # The searches and pasted lines the page could not read (server/failedText.mjs), kept 45 days.
+      FAILED_FILE: /data/shares/failed-text.json
+      # The errors visitors' pages hit (server/siteErrors.mjs), kept 45 days.
+      ERRORS_FILE: /data/shares/site-errors.json
+      # The owner's key to the returning-visitors page (/stats.html), a secret kept only in deploy/.env (16+
+      # characters). Unset, the page shows nothing.
+      STATS_KEY: ${STATS_KEY:-}
+      SELL_FILE: /data/shares/sell-prices.json
+      # Profit crafts players found and worked out (server/profitCrafts.mjs).
+      PROFIT_FILE: /data/shares/profit-crafts.json
+      # The weekly post of the library's top profit crafts to Discord (server/weeklyPost.mjs): the #profit-crafts
+      # channel's webhook, a secret kept only in deploy/.env. Unset, nothing is posted.
+      DISCORD_PROFIT_WEBHOOK: ${DISCORD_PROFIT_WEBHOOK:-}
+      WEEKLY_EMPTY_NOTE: ${WEEKLY_EMPTY_NOTE:-1}
+      # Every proved plan, kept for good on disk and re-priced when the prices change (server/library.mjs).
+      SOLVE_LIBRARY: /data/library
+      SOLVE_LIBRARY_MAX: ${SOLVE_LIBRARY_MAX:-17179869184}
+      # Big plans too big to check, kept for good beside it (SOLVE_LIBRARY/unchecked), re-costed in the next
+      # player's browser after a price refresh (solveServer.mjs `bigPlans`).
+      SOLVE_BIG_PLANS_MAX: ${SOLVE_BIG_PLANS_MAX:-8589934592}
+      # The checked answers players fetch, gzipped files (server/answers.mjs): a big craft's is tens of MB, too
+      # big for Redis's memory. Swept after SOLVE_TTL_MS.
+      SOLVE_ANSWERS: /data/answers
+    volumes:
+      - shares:/data/shares
+      - library:/data/library
+      - answers:/data/answers
+    depends_on: [redis]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    # No disk, and small: it holds only claims, progress and failures since the answers moved to files (2026-11-25),
+    # so the memory goes to the plan checkers instead. Capped, oldest dropped first if it ever fills.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "${REDIS_MAXMEMORY:-128mb}", "--maxmemory-policy", "allkeys-lru"]
+
+volumes:
+  shares:
+  library:
+  answers:
+  caddy_data:
+  caddy_config:
+  downloads:
+  oldstatic:

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PoE2 Crafting Simulator: try orbs with real odds – PoE Crafting Solver</title>
+    <!-- The crafting simulator (src/simulator/). The tool is drawn by React over the pre-drawn heading in #root; the
+         how-to, the comparison and the questions below it are plain HTML here, so search engines read them. -->
+    <meta name="description" content="Free PoE2 crafting simulator: click Exalt, Chaos, essences and bones on any base, with the game's real modifier odds and what each click costs." />
+    <link rel="canonical" href="https://poecraftingsolver.com/simulator/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PoE Crafting Solver" />
+    <meta property="og:url" content="https://poecraftingsolver.com/simulator/" />
+    <meta property="og:title" content="PoE2 Crafting Simulator: try orbs with real odds" />
+    <meta property="og:description" content="Click real orbs on a real item: the game's modifier odds, every tier, and what each click costs. Free, in your browser." />
+    <meta property="og:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="twitter:image" content="https://poecraftingsolver.com/og.jpg?v=3" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#100e0b" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icon-16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"PoE2 Crafting Simulator","alternateName":["Path of Exile 2 crafting simulator","PoE crafting simulator"],"url":"https://poecraftingsolver.com/simulator/","applicationCategory":"GameApplication","operatingSystem":"Any (web browser)","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Click Path of Exile 2 crafting currency on any base and see the game's real modifier odds and what each click costs.","isPartOf":{"@type":"WebSite","name":"PoE Crafting Solver","url":"https://poecraftingsolver.com/"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Are these the real chances?","acceptedAnswer":{"@type":"Answer","text":"The odds come from the game's own modifier weights for patch 1.0 (poe2db, RePoE), the same numbers the crafting solver plans with. A few weights the game data does not give are estimates, marked ≈ in the odds, and the page says where it assumes something."}},{"@type":"Question","name":"Which items and currencies can I use?","acceptedAnswer":{"@type":"Answer","text":"Every base the solver knows, at any item level. Orbs of Transmutation, Augmentation, Alchemy and Annulment, Regal, Exalted and Chaos Orbs at Regular, Greater and Perfect strength, the Fracturing Orb, essences, Perfect Essences, bones and the omens that go with them."}},{"@type":"Question","name":"Does it cost anything?","acceptedAnswer":{"@type":"Answer","text":"No. It is free, needs no sign-up, and runs in your browser. The prices shown are what the clicks would cost in game, from poe.ninja."}}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://poecraftingsolver.com/"},{"@type":"ListItem","position":2,"name":"Crafting simulator","item":"https://poecraftingsolver.com/simulator/"}]}</script>
+  </head>
+  <body class="sim-page">
+    <header class="topnav"><div class="topnav-in">
+      <a class="brand" href="/"><img src="/icon.svg" alt="" width="32" height="32" />PoE Crafting Solver</a>
+      <nav aria-label="Site"><a href="/">Plan a craft</a><a href="/#library">Craft library</a><a href="/simulator/" aria-current="page">Simulator</a><a href="/#my-crafts">My crafts</a><a href="/#waystones">Waystones</a><a href="/#tools">Tools</a><a href="/guides/">Guides</a><a href="/glossary/">Glossary</a></nav>
+    </div></header>
+    <main class="sim-main">
+      <div id="root">
+        <div class="sim-head">
+          <h1>PoE2 crafting simulator</h1>
+          <p class="sim-lede">Click real orbs on a real item, with the game's modifier odds and today's prices. Nothing is spent.</p>
+        </div>
+        <noscript><p>The simulator runs in your browser and needs JavaScript.</p></noscript>
+      </div>
+
+      <section id="how" class="sim-seo">
+        <h2>How to use the PoE2 crafting simulator</h2>
+        <ol>
+          <li><b>Pick a base and its item level.</b> The item level decides which modifier tiers can roll; the modifiers it shuts out are listed under the odds.</li>
+          <li><b>Pick a currency and press Use</b> (or the F key). Transmute, Augment, Regal, Exalt, Chaos, Annul, Alchemy and Fracture are on the bench, with Greater and Perfect strengths, omens, essences and bones beside them.</li>
+          <li><b>Read the odds before you click.</b> The Next click panel lists every modifier the click can add (or remove), its chance as a percentage and as "1 in N", its tiers and its weight.</li>
+          <li><b>Star the modifiers you want.</b> Each orb then shows the chance its next click gives you one, and the planner can work out the cheapest way to get them for real.</li>
+        </ol>
+        <p>Undo, Redo and Reset (Q, E, R) move through your clicks, and the list of clicks takes you back to any point. The Spent box adds up what the clicks would have cost.</p>
+      </section>
+
+      <section class="sim-seo">
+        <h2>Simulator or solver?</h2>
+        <table class="sim-table">
+          <thead><tr><th></th><th>Crafting simulator</th><th><a href="/">Crafting solver</a></th></tr></thead>
+          <tbody>
+            <tr><th scope="row">What you do</th><td>Click orbs yourself, one at a time</td><td>Pick the modifiers you want; it works out the steps</td></tr>
+            <tr><th scope="row">What you learn</th><td>What one click can do, and its odds</td><td>The cheapest way to the finished item, and its expected cost</td></tr>
+            <tr><th scope="row">Good for</th><td>Learning orbs, testing an idea, having fun</td><td>Deciding whether a craft is worth it, then following it</td></tr>
+          </tbody>
+        </table>
+        <p>More on the difference in the guide <a href="/guides/solver-vs-simulator/">Crafting solver vs crafting simulator</a>.</p>
+      </section>
+
+      <section class="sim-seo">
+        <h2>Questions</h2>
+        <h3 id="odds">Are these the real chances?</h3>
+        <p>The odds come from the game's own modifier weights for patch 1.0 (poe2db, RePoE), the same numbers the crafting solver plans with. A few weights the game data does not give are estimates, marked ≈ in the odds. Two things the game never shows are assumed: a Fracturing Orb picks each modifier it can lock equally often, and a rolled number is equally likely anywhere in its tier's range.</p>
+        <h3>Which items and currencies can I use?</h3>
+        <p>Every base the solver knows, at any item level. Orbs of Transmutation, Augmentation, Alchemy and Annulment, Regal, Exalted and Chaos Orbs at Regular, Greater and Perfect strength, the Fracturing Orb, essences and Perfect Essences, bones, and the omens that go with them. Hinekora's Lock, Forgemarks, catalysts and Essence of the Abyss are not in the simulator yet.</p>
+        <h3>What rules does it follow?</h3>
+        <p>The game's: a Magic item holds one prefix and one suffix, a Rare its base's limit; two rolled modifiers of the same kind never sit together; a fractured modifier is never removed; an item holds one essence modifier and one desecrated modifier. A bone shows three different modifiers and you keep one.</p>
+        <h3>Does it cost anything?</h3>
+        <p>No. It is free, needs no sign-up, and runs in your browser. The prices are what the clicks would cost in game, from poe.ninja.</p>
+      </section>
+
+      <footer class="sim-foot">
+        <p>This product isn't affiliated with or endorsed by Grinding Gear Games in any way. Prices from poe.ninja. Game art from the game's files via RePoE.</p>
+        <p>Built on the <a href="https://github.com/Dboire9/POE2_HTC" target="_blank" rel="noopener noreferrer">POE2_HTC</a> engine (AGPL-3.0). · <a href="https://github.com/leonpoh/poe-crafting-solver" target="_blank" rel="noopener noreferrer"><b>Source code</b></a></p>
+        <p><a href="/">Home</a> · <a href="/guides/">Crafting guides</a> · <a href="/guide/">Guide</a> · <a href="/glossary/">Glossary</a> · <a href="/crafting-changes/">What changed for crafting</a> · <a href="/privacy/">Privacy</a></p>
+      </footer>
+    </main>
+    <script type="module" src="/src/simulator/main.tsx"></script>
+  </body>
+</html>

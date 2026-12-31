@@ -1,0 +1,5 @@
+# WebAssembly's 128-bit vector instructions (every current browser; an engine without them fails to compile the module
+# and the solver runs its TypeScript original). The compiler only vectorises what it can without reordering any
+# floating-point operation, so every answer is unchanged.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

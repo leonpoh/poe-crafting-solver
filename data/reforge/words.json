@@ -1,0 +1,7 @@
+{
+  "source": "Exiled Exchange 2 stats.ndjson (MIT), commit 572c1925e4737d2c5f79143d03280df9660c1d8f: the game's wording of each stat",
+  "note": "Bloodforged modifiers RePoE words wrongly: apply_bloodforged.mjs words a mod from here, by its one stat's id, before RePoE's text. local_unique_mages_legacy_1 (the belt's 'of Blood' suffix, a roll of 1 to 14): RePoE prints 'Legacy of Legacy of &lt;Utility Flask&gt;'; the game prints 'Legacy of #', the roll naming one of the fourteen below (EE2's matchers, values 1 to 14). Added 2026-12-19.",
+  "words": {
+    "local_unique_mages_legacy_1": "Legacy of Amethyst, Basalt, Bismuth, Diamond, Gold, Granite, Jade, Quicksilver, Ruby, Sapphire, Silver, Stibnite, Sulphur or Topaz"
+  }
+}

@@ -1,0 +1,55 @@
+/* The steps held back while the search still runs (HeldPlan.tsx). */
+.s-held { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 16px; padding: 32px 20px;
+  border: 1px dashed var(--line-2); text-align: center; }
+.s-held h3 { margin: 0; font: 600 1.35rem var(--display); color: var(--accent); }
+.s-held p { margin: 0; max-width: 60ch; color: var(--muted); }
+.s-held-bar { flex-direction: column; align-items: stretch; gap: 6px; }
+.s-held-bar .s-bar { flex: none; width: 100%; height: 8px; }
+.s-held .s-held-bar { width: min(520px, 100%); flex: none; min-width: 0; }
+.s-held-sound { display: inline-flex; align-items: center; gap: 8px; }
+.s-held-note { margin: 8px 0 0; color: var(--muted); }
+.s-total .s-held-bar { margin-top: 10px; min-width: 0; }
+.s-total-actions .s-held-stop { width: 100%; min-height: 44px; border-color: var(--accent); }
+
+/* The "calculating" ring (design C, 2026-12-16): it turns the whole time the computer works, so a bar that stands on
+   one number for minutes never reads as a crashed page. */
+.s-calc { position: relative; display: inline-block; flex: none; color: var(--accent); }
+.s-calc svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.s-calc-track { fill: none; stroke: var(--line); stroke-width: 5; }
+.s-calc-arc { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.s-calc-arc2 { fill: none; stroke: var(--rare); stroke-opacity: .55; stroke-width: 2; stroke-linecap: round; }
+.s-calc svg.s-calc-glass { inset: 32%; width: 36%; height: 36%; }
+.s-calc-ring { animation: s-calc-spin 1.4s linear infinite; }
+.s-calc-ring2 { animation: s-calc-spin 2.6s linear infinite reverse; }
+.s-calc-glass { animation: s-calc-flip 3s ease-in-out infinite; }
+@keyframes s-calc-spin { to { transform: rotate(360deg); } }
+@keyframes s-calc-flip { 0%, 40% { transform: rotate(0); } 50%, 90% { transform: rotate(180deg); } 100% { transform: rotate(360deg); } }
+.s-calc-dots span { animation: s-calc-dot 1.2s infinite; }
+.s-calc-dots span:nth-child(2) { animation-delay: .2s; }
+.s-calc-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes s-calc-dot { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
+/* The bar's stripes drift while the search runs. */
+.s-bar-live > div { background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, .18) 0 7px, transparent 7px 14px),
+  linear-gradient(90deg, #9b7533, var(--accent)); background-size: 28px 100%, 100% 100%; animation: s-calc-stripe 1s linear infinite; }
+@keyframes s-calc-stripe { from { background-position: 0 0, 0 0; } to { background-position: 28px 0, 0 0; } }
+/* Reduce motion (the system's setting or the site's switch): no spin or drift, only a slow pulse of the ring. */
+@media (prefers-reduced-motion: reduce) {
+  .s-calc-ring, .s-calc-ring2, .s-calc-glass, .s-calc-dots span, .s-bar-live > div { animation: none; }
+  .s-calc { animation: s-calc-pulse 2.4s ease-in-out infinite; }
+}
+.s-calm .s-calc-ring, .s-calm .s-calc-ring2, .s-calm .s-calc-glass, .s-calm .s-calc-dots span, .s-calm .s-bar-live > div { animation: none !important; }
+.s-calm .s-calc { animation: s-calc-pulse 2.4s ease-in-out infinite; }
+@keyframes s-calc-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+.s-overlay .s-calc-ring, .s-overlay .s-calc-ring2, .s-overlay .s-calc-glass, .s-overlay .s-bar-live > div { animation: none !important; }
+
+.s-held h3 .s-calc-dots { display: inline-block; min-width: 1.2em; text-align: left; }
+.s-held .s-held-now { color: var(--ink); }
+.s-held-keep { display: flex; gap: 14px; align-items: flex-start; text-align: left; width: min(620px, 100%); box-sizing: border-box;
+  padding: 14px 18px; background: var(--panel-2); border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); }
+.s-held-keep svg { flex: none; margin-top: 2px; }
+.s-held-keep div { display: flex; flex-direction: column; gap: 2px; }
+.s-held-keep b { color: var(--rare); font-size: 1.03rem; }
+.s-held-keep span { color: var(--ink); font-size: .92rem; }
+/* By the Find button: the small ring, then the bar and its words. */
+.s-run-progress { gap: 10px; }
+.s-run-progress .s-held-bar { flex: 1; min-width: 0; }

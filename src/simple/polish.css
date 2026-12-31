@@ -1,0 +1,328 @@
+/* ── The second polish pass (2026-12-05) ────────────────────────────────────────────────────────────────────────
+   1. The item box drawn after the game's own item tooltip: the game's name plate with the name in the rarity's colour, small-caps
+      lettering in the site's plain font, centred lines, the game's divider line.
+      The name plate and divider are the game's own tooltip art (public/tip/, each rarity its own), the rest our CSS.
+   2. The effects an independent design review kept (hover lift, step slide, outcomes in turn, orb pulse, goal
+      shimmer, rune seating), all transform/opacity, none in the in-game overlay, none under reduced motion.
+   3. Navigation: the help button, the compact language picker, the planner's jump strip, the library's phone sheet. */
+
+:root {
+  /* The item boxes' lettering: the site's plain font (the maintainer's call 2026-12-07; Fontin SmallCaps, the game's
+     tooltip typeface, from 2026-12-05 read as odd). */
+  --tip: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif;
+  /* Our own ornament: a line ending in a small diamond and a dot, tinted with the rarity's colour by mask. */
+  --orn: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 16'%3E%3Cpath d='M0 8h22' stroke='%23000' stroke-width='1.4'/%3E%3Cpath d='M29 2l6 6-6 6-6-6z' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3Ccircle cx='29' cy='8' r='1.8'/%3E%3Ccircle cx='38' cy='8' r='1.5'/%3E%3C/svg%3E");
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+}
+.s-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── 1. The item box ─────────────────────────────────────────────────────────────────────────────────────────── */
+.ic { --rl: color-mix(in srgb, var(--r) 42%, #000); background: rgba(0, 0, 0, .92); border: 0; border-radius: 0;
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .9); font-family: var(--tip); }
+/* The name plate: the game's own rare tooltip header (public/tip/, one frame for every rarity, the maintainer's
+   call 2026-12-05): per rarity a middle (repeated) and an end piece, drawn again flipped for the left end (::before),
+   and its divider line. White and magic items wear the game's white and magic plates; rare (and unique) the rare one. */
+.ic, .lib-card, .lv-one .mc { --plate-end: url('/tip/plate-right.webp'); --plate-mid: url('/tip/plate-middle.webp'); --plate-sep: url('/tip/separator.webp'); }
+.ic-normal, .lv-one .mc-normal { --plate-end: url('/tip/normal-right.webp'); --plate-mid: url('/tip/normal-middle.webp'); --plate-sep: url('/tip/normal-separator.webp'); }
+.ic-magic, .lv-one .mc-magic { --plate-end: url('/tip/magic-right.webp'); --plate-mid: url('/tip/magic-middle.webp'); --plate-sep: url('/tip/magic-separator.webp'); }
+.ic-head, .lib-band, .lv-one .mc-head { position: relative; isolation: isolate; border: 0;
+  background: var(--plate-end) right top / auto 100% no-repeat, var(--plate-mid) left top / auto 100% repeat-x;
+  box-shadow: none; text-shadow: 0 1px 2px #000; }
+.ic-head::before, .lib-band::before, .lv-one .mc-head::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+  margin: 0; z-index: -1; pointer-events: none; mask: none; -webkit-mask: none; transform: scaleX(-1); transform-origin: center;
+  background: var(--plate-end) right top / auto 100% no-repeat; }
+.ic-head { display: flex; flex-direction: column; justify-content: center; min-height: 54px; padding: 6px 40px; }
+.ic-head::after, .lib-card-title::before, .lib-card-title::after, .lv-one .mc-head::after { content: none; }
+.ic-name, .ic-base { font: 700 1.3rem/1.12 var(--tip); letter-spacing: .01em; }
+.ic-name + .ic-base { font-size: 1.18rem; opacity: 1; }
+.ic-normal .ic-name, .ic-normal .ic-base { color: #c8c8c8; }
+.ic-art { background: none; position: relative; }
+.ic-props { color: #7f7f7f; font-size: 15px; line-height: 1.45; }
+.ic-props b { color: #f2f2f2; font-weight: 500; }
+/* The game's divider line between blocks. */
+.ic-sep, .lib-sep { height: 8px; margin: 4px 0; background: var(--plate-sep, url('/tip/separator.webp')) center / min(221px, 90%) 8px no-repeat; }
+.ic-sep span { display: none; }
+/* The game centres every line; the P/S tag keeps its gutter on the left and an equal gutter balances it on the right. */
+.ic-mod { grid-template-columns: 30px minmax(0, 1fr) 30px; gap: 6px; text-align: center; font-size: 15.5px; line-height: 1.35; margin: 4px 0; }
+.ic-mod > .ic-tags { grid-column: 2; }
+.ic-tier { font-family: var(--body); }
+.ic-flag, .ic-note { font-family: var(--body); font-size: 12.5px; }
+/* The "fractured" tag belongs to the mod above it: gold and upright like the desecrated one, with a rule under the mod.
+   Faded and on its own line it read as the label of the next mod (a player's report, 2026-12-19: "fractured Break Armour"). */
+.ic-fractured .ic-flag { color: var(--fractured); font-style: normal; font-weight: 600; }
+.ic-fractured .ic-flag::before { content: '\25C6\00A0'; }
+.ic-mod.ic-fractured { padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid color-mix(in srgb, var(--fractured) 30%, transparent); }
+.ic-mod.ic-fractured:last-child { border-bottom: 0; padding-bottom: 0; }
+.ic-cap { font-family: var(--body); border-top: 0; background: none; }
+.ic-prefix { color: #8f97ff; } .ic-suffix { color: #b993ff; }
+.ic-open { font-family: var(--body); font-size: 14px; }
+
+/* The picture and its sockets share one box, so a socket sits on the item's own cells (ItemCard Sockets). */
+.ic-pic { position: relative; display: inline-block; max-width: 70%; line-height: 0; }
+.ic-art .ic-pic > img { max-width: 100%; }
+/* The item's inventory cells (w x h, set inline): as tall as the picture, centred on it. Game art is cropped to the
+   item, so a staff's picture is far narrower than its 2 x 4 cells; the game centres it in them, so we centre the cells. */
+.ic-socks { position: absolute; top: 0; left: 50%; height: 100%; transform: translateX(-50%); pointer-events: none; }
+/* The socket is the game's own picture of a filled socket (art.ts `socketFillUrl`), ring and all. */
+.ic-sock { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; }
+.ic-sock img { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; max-width: none; max-height: none; }
+.ic-sock::after { content: ''; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid rgba(255, 220, 140, .8); opacity: 0; pointer-events: none; }
+
+/* The library's craft: the same plate, a smaller picture, so more crafts fit on a screen. */
+.lib-grid { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.lib-card { --rl: color-mix(in srgb, var(--r) 42%, #000); border: 0; border-radius: 0; gap: 8px; padding-bottom: 12px; background: rgba(0, 0, 0, .92);
+  font-family: var(--tip); position: relative; }
+.lib-band { padding: 9px 36px; min-height: 54px; }
+.lib-card-title { position: relative; padding: 0 40px; }
+.lib-card-title::before { left: 0; } .lib-card-title::after { right: 0; }
+.lib-band .lib-save { margin-right: 0; }
+.lib-card h2 { font: 700 1.22rem/1.12 var(--tip); }
+.lib-base { font: 700 1.05rem/1.12 var(--tip); }
+.lib-art { height: 128px; }
+.lib-art img { max-height: 118px; }
+.lib-sub { font-size: 14.5px; color: #7f7f7f; }
+.lib-mods { font-size: 15px; gap: 2px; }
+.lib-mods li { grid-template-columns: 30px 1fr 30px; text-align: center; }
+.lib-tag, .lib-fine, .lib-meta, .lib-sell-line, .lib-grade, .lib-more, .lib-save, .lib-details { font-family: var(--body); }
+/* Grades: one slim row each, the name left and the cost right. */
+.lib-grades { gap: 6px; }
+.lib-grade { min-height: 40px; padding: 4px 12px; flex-wrap: wrap; }
+.lib-grade-label { font-weight: 600; }
+.lib-orb { width: 18px; height: 18px; vertical-align: -4px; }
+.lib-more { min-height: 36px; padding: 0 10px; font-size: 14px; }
+.lib-small { display: flex; flex-direction: column; gap: 6px; }
+
+/* ── 2. Effects ─────────────────────────────────────────────────────────────────────────────────────────────── */
+/* Buttons: a press you can feel, gold focus rings for the keyboard. */
+button:not(:disabled):active, .s-primary:active { transform: scale(.98); transition: transform 80ms; }
+:focus-visible { outline-color: var(--o-done, #f2d27a); }
+
+/* Library crafts lift 2px on hover, a faint glow in their rarity's colour fading in on a layer of its own. */
+@media (hover: hover) {
+  .lib-card { transition: transform 150ms var(--ease-out); }
+  .lib-card::after { content: ''; position: absolute; inset: -1px; pointer-events: none; opacity: 0; transition: opacity 150ms var(--ease-out);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--r) 55%, transparent), 0 0 22px color-mix(in srgb, var(--r) 30%, transparent); }
+  .lib-card:hover { transform: translateY(-2px); }
+  .lib-card:hover::after { opacity: .7; }
+}
+
+/* A step card coming in: from the right on Forward, from the left on Back (LevelLadder sets fx-fwd / fx-back). */
+@keyframes fx-in-fwd { from { opacity: .4; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+@keyframes fx-in-back { from { opacity: .4; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
+.fx-fwd .lv-level { animation: fx-in-fwd 180ms var(--ease-out); }
+.fx-back .lv-level { animation: fx-in-back 180ms var(--ease-out); }
+/* Its outcomes, one after another, 40 ms apart, the fourth and later together. */
+@keyframes fx-up { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.fx-fwd .fl-out, .fx-back .fl-out { animation: fx-up 200ms var(--ease-out) both; }
+.fx-fwd .fl-out:nth-child(2), .fx-back .fl-out:nth-child(2) { animation-delay: 40ms; }
+.fx-fwd .fl-out:nth-child(3), .fx-back .fl-out:nth-child(3) { animation-delay: 80ms; }
+.fx-fwd .fl-out:nth-child(n+4), .fx-back .fl-out:nth-child(n+4) { animation-delay: 120ms; }
+/* The orb you just used pulses once, on Forward only. */
+@keyframes fx-pulse { 0% { transform: scale(1); } 45% { transform: scale(1.08); } 100% { transform: scale(1); } }
+.fx-fwd .fl-orb img { animation: fx-pulse 220ms var(--ease-out); }
+/* The finished item: one slow gold light across its frame, once per plan. */
+@keyframes fx-sweep { from { transform: translateX(-110%); } to { transform: translateX(110%); } }
+.fx-goal .fl-done .mc, .fx-goal .lv-goal .ic { position: relative; overflow: hidden; }
+.fx-goal .fl-done .mc::after, .fx-goal .lv-goal .ic::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 40%, rgba(255, 225, 140, .26) 50%, transparent 60%); transform: translateX(-110%);
+  animation: fx-sweep 900ms ease-in-out 120ms 1; }
+/* A rune added to the item you want drops 12px into its socket, a ring fades out from it, its line lights once. */
+@keyframes fx-seat { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes fx-ring { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes fx-line { from { opacity: 0; } 30% { opacity: 1; } to { opacity: 0; } }
+.ic-sock.fx-new img { animation: fx-seat 300ms var(--ease-out) both; }
+.ic-sock.fx-new::after { animation: fx-ring 450ms ease-out 260ms both; }
+.ic-rune.fx-new { position: relative; }
+.ic-rune.fx-new::after { content: ''; position: absolute; inset: -2px -6px; background: rgba(255, 220, 140, .16); border-radius: 3px;
+  pointer-events: none; animation: fx-line 600ms ease-out 300ms both; }
+
+/* Reduced motion (the system's setting, or the site's own switch): nothing moves; every end state shows. */
+@media (prefers-reduced-motion: reduce) {
+  .lib-card, .lib-card:hover { transform: none; transition: none; }
+  .fx-fwd .lv-level, .fx-back .lv-level, .fx-fwd .fl-out, .fx-back .fl-out, .fx-fwd .fl-orb img, .ic-sock.fx-new img { animation: none; }
+  .fx-goal .fl-done .mc::after, .fx-goal .lv-goal .ic::after, .ic-sock.fx-new::after, .ic-rune.fx-new::after { animation: none; opacity: 0; }
+}
+.s-calm .lib-card, .s-calm .lib-card:hover { transform: none; transition: none; }
+.s-calm .lv-level, .s-calm .fl-out, .s-calm .fl-orb img, .s-calm .ic-sock img { animation: none !important; }
+.s-calm .mc::after, .s-calm .ic::after, .s-calm .ic-sock::after, .s-calm .ic-rune::after { animation: none !important; opacity: 0 !important; }
+.s-calm button:active { transform: none; }
+/* The in-game overlay: nothing moves at the edge of the player's screen. */
+.s-overlay .lv-level, .s-overlay .fl-out, .s-overlay .fl-orb img, .s-overlay .ic-sock img { animation: none !important; }
+.s-overlay .mc::after, .s-overlay .ic::after, .s-overlay .ic-sock::after, .s-overlay .ic-rune::after { animation: none !important; opacity: 0 !important; }
+
+/* ── 3. Navigation ──────────────────────────────────────────────────────────────────────────────────────────── */
+.nav-end .nav-help { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: none;
+  border: 1px solid #3a3122; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.nav-end .nav-help:hover:not(:disabled) { color: var(--ink); border-color: var(--accent); background: none; }
+/* The Discord link wears Discord's own purple so it stands out from the menu (the maintainer's call, 2026-12-14). */
+.nav-help-q { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor;
+  font: 700 12px/1 var(--body); }
+.s-lang-compact { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.s-lang-compact select { min-height: 44px; max-width: 132px; padding: 0 8px; font-size: 14px; }
+.s-calm-toggle { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font: inherit; cursor: pointer; }
+
+/* The planner's jump strip, sticky under the menu. */
+.jump { position: sticky; top: var(--nav-h, 101px); z-index: 30; margin: -10px 0 18px; padding: 6px 0; background: rgba(12, 10, 8, .9);
+  box-shadow: 0 0 0 100vmax rgba(12, 10, 8, .9); clip-path: inset(0 -100vmax); border-bottom: 1px solid #2e271c; backdrop-filter: blur(6px); }
+.jump ol { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; }
+.jump a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px 0 6px; border-radius: 20px; color: var(--muted);
+  text-decoration: none; font-weight: 600; font-size: 14.5px; white-space: nowrap; transition: color .15s, background-color .15s; }
+.jump a:hover { color: var(--ink); }
+.jump-n { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid #4a3c26;
+  font: 700 13px/1 var(--body); }
+.jump a.on { color: var(--rare); background: rgba(236, 210, 126, .08); }
+.jump a.on .jump-n { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.jump a[aria-disabled='true'] { opacity: .45; cursor: default; }
+.jump-words { display: inline-flex; flex-direction: column; line-height: 1.15; text-align: left; }
+.jump-short { display: none; }
+.jump-sub { font-size: 12.5px; color: #b5ab98; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jump-sub.need { color: var(--rare); }
+.jump-n.need { box-shadow: 0 0 0 2px rgba(236, 210, 126, .55); }
+.jump-hint { margin: 0; padding: 0 14px; color: var(--rare); font-size: 14px; }
+.jump-hint:empty { display: none; }
+/* A part reached from the strip lights up for a moment: the click shows where it went even when nothing scrolled. */
+.jump-lit { outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: 0 0 22px 2px rgba(209, 166, 80, .35); transition: outline-color .3s, box-shadow .3s; }
+@media (prefers-reduced-motion: reduce) { .jump-lit { transition: none; } }
+.s-overlay .jump { display: none; }
+#plan-start, #plan-want, #plan-prices, #plan-result { scroll-margin-top: calc(var(--nav-h, 101px) + 63px); }
+
+/* The library's toolbar: on a wide screen everything shows; on a phone, search plus one "Sort & filter" button. */
+.lib-sheet { display: contents; }
+.lib-sheet-head, .lib-sheet-done, .lib-sheet-open, .lib-sheet-veil { display: none; }
+@media (max-width: 640px) {
+  .jump { top: 0; margin-top: -6px; }
+  .jump-name, .jump-sub { display: none; }
+  .jump-short { display: inline; }
+  .jump a { padding: 0 10px 0 4px; gap: 6px; }
+  #plan-start, #plan-want, #plan-prices, #plan-result { scroll-margin-top: 64px; }
+  .lib-side { flex-wrap: nowrap; align-items: flex-end; }
+  .lib-side .lib-search { flex: 1; }
+  .lib-sheet-open { display: inline-flex; align-items: center; min-height: 44px; flex: none; }
+  .lib-sheet { display: none; }
+  .lib-sheet-veil { display: block; position: fixed; inset: 0; z-index: 59; }
+  .lib-sheet.lib-open { display: flex; flex-direction: column; gap: 14px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    max-height: 82vh; overflow-y: auto; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #15120d;
+    border-top: 1px solid var(--accent); box-shadow: 0 -20px 50px rgba(0, 0, 0, .8); }
+  .lib-sheet.lib-open .lib-sheet-head { display: block; margin: 0; font: 700 1.2rem var(--tip); color: var(--rare); }
+  .lib-sheet.lib-open .lib-sheet-done { display: block; min-height: 48px; position: sticky; bottom: 0; }
+  .nav-help-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .nav-end .nav-help { padding: 0 10px; }
+  .s-lang-compact select { max-width: 104px; }
+  .nav-tab { font-size: 11.5px; }
+}
+
+/* The step cards' items (LevelLadder MiniCard), and so the in-game overlay's: the same plate, smaller. */
+.lv-one .mc { border-radius: 0; font-family: var(--tip); }
+.lv-one .mc { border: 0; background: rgba(0, 0, 0, .92); }
+.lv-one .mc-head { padding: 10px 30px; font: 700 15.5px/1.2 var(--tip); letter-spacing: .01em; }
+/* An outcome's card is narrow: a smaller name with less padding stays on one line, so the plate isn't stretched to
+   two lines tall with its end pieces blown up (2026-12-07). */
+.lv-one .fl-out .mc-head { padding: 8px 18px; font-size: 13px; }
+.lv-one .mc-mods { font-size: 14.5px; }
+.lv-one .mc-tag { font-family: var(--body); }
+.lib-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
+/* Save: a star on the plate, its word kept for screen readers (the button's name still says Save / Saved). */
+.lib-band .lib-save { width: 40px; min-height: 40px; padding: 0; font-size: 20px; line-height: 1; background: rgba(8, 7, 5, .8); border-color: #6b5631; color: var(--accent); }
+.lib-band .lib-save.on { color: var(--rare); border-color: var(--accent); }
+.lib-save-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 640px) {
+  .nav-inner { flex-wrap: nowrap; }
+  .nav-end { flex-wrap: nowrap; gap: 6px; }
+  .nav-brand { min-width: 0; }
+  .nav-brand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .s-lang-globe { display: none; }
+  .s-lang-compact select { max-width: 92px; }
+  .lib-sheet.lib-open .lib-sheet-head { font-family: var(--body); }
+}
+
+/* ── The base picker: pictures in the list, and a grid of every base by kind (BasePicker.tsx) ── */
+.s-basepick-label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+.s-basepick-row { display: flex; gap: 8px; }
+.s-basepick-row input { flex: 1; min-width: 0; }
+.s-basepick-browse { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 44px; padding: 0 12px; white-space: nowrap; }
+.s-basepick-browse.on { border-color: var(--accent); color: var(--rare); }
+.s-basepick-list li { align-items: center; justify-content: flex-start; }
+.s-basepick-list li img { flex: none; object-fit: contain; }
+.s-basepick-list li .s-muted { margin-left: auto; }
+.s-basegrid-wrap { margin-top: 10px; padding: 12px; border: 1px solid #3a3122; background: rgba(5, 4, 3, .9); }
+.s-basegrid-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.s-basegrid-cats .lib-chip { min-height: 34px; font-size: 13.5px; }
+.s-basegrid { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px;
+  max-height: 420px; overflow-y: auto; }
+.s-basegrid-item { position: relative; width: 100%; min-height: 118px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  gap: 6px; padding: 18px 4px 8px; background: #0b0906; border: 1px solid #2e271c; border-radius: 0; color: #c8c8c8;
+  font: 700 13.5px/1.15 var(--tip); text-align: center; }
+.s-basegrid-item img { object-fit: contain; }
+.s-basegrid-item i { position: absolute; top: 4px; right: 6px; font: 600 11px/1 var(--body); color: var(--muted); font-style: normal; }
+.s-basegrid-item:hover:not(:disabled) { border-color: var(--accent); background: #0b0906; }
+.s-basegrid-item.on { border-color: var(--accent); color: var(--rare); box-shadow: 0 0 0 1px var(--accent), 0 0 14px rgba(214, 168, 80, .3); }
+
+/* ── The library's Compact view (LibraryCard `compact`): picture beside the name, grades in one row ── */
+.lib-cards-switch { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+.lib-cards-switch .lib-seg { margin: 0; }
+.lib-cards-switch .lib-seg button { min-height: 38px; }
+
+/* Review fixes (2026-12-05): readable compact mods, even rows, "work it out" unlike a price, a lighter picture grid. */
+.lib-more-mods { display: block !important; color: var(--muted); font-size: 13px; padding-left: 32px; }
+.lib-grade.lib-grade-todo { border-style: dashed; background: transparent; }
+.lib-grade.lib-grade-todo .lib-work { color: var(--muted); font-weight: 400; }
+.lib-grade.lib-grade-todo .lib-work::before { content: '▸ '; color: var(--accent); }
+.lib-cards-switch { scroll-margin-top: calc(var(--nav-h, 101px) + 19px); }
+.s-basegrid-cats { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+.s-basegrid-cats .lib-chip { flex: none; }
+.s-basegrid { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.s-basegrid-item { font: 600 12.5px/1.2 var(--body); }
+.s-basegrid-item i { font-size: 12px; color: #b9ad94; }
+.s-basepick-name { display: flex; flex-direction: column; min-width: 0; }
+.s-basepick-name .s-muted { margin-left: 0 !important; text-align: left !important; font-size: 12px !important; }
+.s-flow .s-row > .s-basefield { min-width: 0; }
+.s-basepick, .s-basegrid-wrap { min-width: 0; max-width: 100%; }
+.s-basegrid-cats { max-width: 100%; }
+/* A kind can hold fifty bases: the grid scrolls within the screen's height, the picked one brought into view. */
+.s-basegrid { max-height: 70vh; overflow-y: auto; }
+
+/* The item's own numbers (damage, attacks per second, DPS, defences) and how they were worked out. */
+.ic-stats-note { font-size: 12px; color: #6f6f6f; margin-top: 2px; }
+
+/* The compact card's DPS or defence line (LibraryCard.tsx statButton): its own row, across the card, above the grades. */
+
+/* The name in the game's own rarity colours, on the plate. */
+.ic-head, .lv-one .mc-head { color: #ffff77; }
+.ic-magic .ic-head, .lv-one .mc-magic .mc-head { color: #8888ff; }
+.ic-normal .ic-head, .lv-one .mc-normal .mc-head { color: #c8c8c8; }
+.ic-unique .ic-head { color: #af6025; }
+
+/* The run row: the button keeps its own height beside a long progress line (it stretched into a blank gold block on a
+   phone, 2026-12-05), and on a narrow screen the progress takes its own full row under it. */
+.s-flow .s-row.s-run-row { align-items: center; }
+.s-run-row .s-progress .s-muted { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.s-need-mod { flex-basis: 100%; margin: 0; }
+@media (max-width: 640px) {
+  .s-run-row .s-progress { flex-basis: 100%; }
+}
+
+/* A library card opens from its name and picture too (2026-12-05 review: only the small price boxes did). */
+.lib-title-open { all: unset; cursor: pointer; }
+.lib-title-open:hover, .lib-title-open:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+.lib-title-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lib-art-open { cursor: pointer; }
+.lib-grades-label { margin: 2px 0 -2px; font-size: 13px; color: #b5ab98; }
+/* My crafts with nothing in it: what it is for and the two ways to fill it. */
+.lib-empty-box { max-width: 560px; margin: 24px auto; padding: 24px; border: 1px solid #4a3c26; border-radius: 6px; background: rgba(12, 10, 8, .8); text-align: center; }
+.lib-empty-box p { margin: 0 0 10px; }
+.lib-empty-acts { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px !important; }
+.lib-mine { margin-bottom: 24px; }
+/* Save to My crafts, under the plan's cost beside Share. */
+.s-mine { display: flex; flex-direction: column; gap: 6px; }
+.s-mine button { width: 100%; min-height: 44px; }
+
+/* The item you want is framed gold, the target colour, whatever its rarity's own colour (2026-12-05 review). */
+.ic.ic-goal { outline: 2px solid var(--accent); outline-offset: 0; box-shadow: 0 0 22px rgba(209, 166, 80, .28); }
+/* Small labels in the plain font: the small-caps title font is for titles, and reads poorly under about 20 px. */
+.s-headline-label, .s-pc-title, .s-stop-label { font: 700 .82rem/1.2 var(--body); text-transform: uppercase; letter-spacing: .08em; }
+/* On a phone the two ways to start wrapped, and the second read as plain text: two full-width choices instead. */
+@media (max-width: 640px) {
+  #plan-start .s-tabs { display: grid; grid-template-columns: 1fr; gap: 6px; }
+  #plan-start .s-tabs button { border: 1px solid var(--line-2); border-radius: 6px; text-align: left; min-height: 44px; }
+  #plan-start .s-tabs button.on { border-color: var(--accent); }
+}

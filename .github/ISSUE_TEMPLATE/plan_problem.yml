@@ -1,0 +1,30 @@
+name: "🧭 A plan looks wrong"
+description: The site gave a plan, cost or odds that look wrong, or couldn't read an item
+title: "[Plan] "
+labels: ["bug", "plan"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! The "Report a problem" link on https://poecraftingsolver.com fills in the craft below for you.
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What looks wrong?
+      description: Which step, cost or number, and what you expected instead (and why, if you know — e.g. "in game this omen does X").
+      placeholder: "Step 2 says Chaos, but a Perfect Essence would be cheaper because…"
+    validations:
+      required: true
+  - type: textarea
+    id: craft
+    attributes:
+      label: The craft
+      description: Filled in by the site's report link. If you came here directly, paste the item you want (Ctrl+C in game), and the one you start from if any.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, a link to the item on trade, etc.

@@ -1,0 +1,83 @@
+/* ── The Atlas crafting page (AtlasView.tsx): its switch, and the Precursor Tablet planner (TabletsView.tsx, TabletPlan.tsx) ── */
+.s-atlas-title { font: 600 2.4rem/1.1 var(--display); color: var(--rare); margin: 0 0 6px; }
+.s-atlas > .s-muted { margin: 0 0 18px; }
+.s-atlas-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 640px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 26px; }
+.s-atlas-switch button { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border: 0; border-radius: 0; background: var(--panel); text-align: left; }
+.s-atlas-switch button + button { border-left: 1px solid var(--line); }
+.s-atlas-switch button span { display: flex; flex-direction: column; }
+.s-atlas-switch button span span { font-size: 13.5px; color: var(--muted); }
+.s-atlas-switch button.on, .s-atlas-switch button.on:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+.s-atlas-switch button.on span span { color: var(--accent-ink); opacity: .85; }
+.s-atlas-switch img { flex: none; object-fit: contain; }
+@media (max-width: 560px) { .s-atlas-switch { max-width: none; } .s-atlas-switch button { gap: 8px; padding: 8px 10px; } .s-atlas-switch img { width: 34px; height: 34px; } }
+
+.s-tab { display: flex; flex-direction: column; gap: 26px; }
+.s-tab-part h2 { font: 600 1.6rem/1.15 var(--display); color: var(--ink); margin: 0 0 12px; }
+.s-tab-bases, .s-tab-starts { display: flex; flex-wrap: wrap; gap: 10px; }
+.s-tab-bases button { display: flex; align-items: center; gap: 10px; min-height: 56px; padding: 6px 16px 6px 8px; border-width: 2px; font-weight: 600; }
+.s-tab-bases button img { object-fit: contain; }
+.s-tab-bases button.on, .s-tab-starts button.on { border-color: var(--accent); background: #2a2112; color: var(--rare); }
+.s-tab-starts button { min-height: 44px; padding: 8px 14px; }
+
+.s-tab-want { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.s-tab-picker { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.s-tab-picker > input { width: 100%; box-sizing: border-box; }
+.s-tab-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 720px) { .s-tab-cols { grid-template-columns: 1fr; } }
+.s-tab-col h3 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; }
+.s-tab-col.prefix h3 { color: var(--magic); }
+.s-tab-col.suffix h3 { color: #c7a6ff; }
+.s-tab-col h3 span { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.s-tab-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; max-height: 420px; overflow-y: auto; }
+.s-tab-col li button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; min-height: 44px; }
+.s-tab-col.prefix .s-tab-mod { color: #b9c2ff; }
+.s-tab-col.suffix .s-tab-mod { color: #d9c4ff; }
+.s-tab-col.prefix li button.on { border-color: var(--magic); background: #1b1d33; }
+.s-tab-col.suffix li button.on { border-color: #c7a6ff; background: #271c36; }
+.s-tab-card { flex: 1 1 280px; min-width: 260px; max-width: 380px; position: sticky; top: calc(var(--nav-h, 101px) + 16px); }
+@media (max-width: 860px) { .s-tab-card { position: static; max-width: none; order: -1; } }
+
+.s-tab-go { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; margin: 14px 0 6px; }
+.s-tab-go label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 14px; }
+.s-tab-price, .s-tab-pricebox { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.s-tab-price input, .s-tab-pricebox input { width: 110px; }
+.s-tab-go a { padding: 12px 0; }
+.s-tab-go .s-primary { margin-left: auto; min-height: 46px; }
+.s-tab-progress { display: flex; gap: 12px; align-items: center; color: var(--muted); }
+
+.s-tab-result { display: flex; flex-direction: column; gap: 22px; }
+.s-tab-result-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: baseline; }
+.s-tab-result-head h2 { margin: 0; font-size: 1.15rem; }
+.s-tab-unit { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 14px; }
+.s-tab-kicker { letter-spacing: .1em; margin: 0; }
+.s-tab-uses { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0; padding: 0; }
+.s-tab-uses li { display: inline-flex; align-items: center; gap: 6px; }
+.s-tab-net { color: var(--good); }
+.s-tab-steps h3, .s-tab-watch h3, .s-tab-tip h3 { margin: 0 0 8px; }
+.s-tab-moves summary, .s-tab-sell summary { cursor: pointer; min-height: 32px; color: var(--accent); }
+.s-tab-table { overflow-x: auto; }
+.s-tab-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.s-tab-table th { text-align: left; color: var(--muted); font-weight: 400; padding: 4px 8px; }
+.s-tab-table td { border-top: 1px solid var(--line); padding: 6px 8px; vertical-align: top; }
+.s-tab-stop { color: #f0c27a; }
+.s-tab-tier h4 { display: flex; align-items: center; gap: 8px; margin: 14px 0 6px; font-size: 14px; }
+.s-tab-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; display: inline-block; }
+.s-tab-tier.yours h4 { color: var(--good); }
+.s-tab-tier.superJackpot h4 { color: #f3d36b; }
+.s-tab-tier.jackpot h4 { color: #f0a35e; }
+.s-tab-tier.veryGood h4 { color: #c7a6ff; }
+.s-tab-tier.good h4 { color: #8fc3ff; }
+.s-tab-tier ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.s-tab-tier li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px; border-radius: 8px; background: var(--well); }
+.s-tab-watch-mods { flex: 1 1 320px; display: flex; flex-direction: column; color: #d9c4ff; }
+.s-tab-addown { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.s-tab-addown select { max-width: min(22rem, 100%); min-width: 0; }
+.s-tab select, .s-atlas select { max-width: 100%; }
+.s-tab-tip { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.s-tab-tip ul { margin: 6px 0 0; padding-left: 18px; }
+.s-tab-sell { border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+.s-tab-sale { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.s-tab-pays { color: var(--good); font-weight: 600; }
+.s-tab-loses { color: var(--bad); font-weight: 600; }
+.s-bad { color: var(--bad); }
+.s-tab-credit { margin-top: 4px; }
