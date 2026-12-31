@@ -47,13 +47,17 @@ const LOCAL = /(?:\s*\(local\)|(?<=[a-z])local)$/i;
 const TIER_AFTER = /\s*[[(]?\b(?:[PST]\d{1,2}|tier\s*\d{1,2})[\])]?$/i;
 /** What this page prints behind a wanted modifier. */
 const OR_BETTER = /\s+or better$/i;
+/** "+61 to Spirit fractured": the game's own mark behind a line, its brackets lost. */
+const MARK_AFTER = /(?<=\d.*)\s+(fractured|desecrated|crafted)$/i;
+/** "x to y", the two numbers of a list's "# to #". */
+const X_TO_Y = /(?<=^|\s)x to y(?=\s)/i;
 /** `41-45%` or `41% - 45%`, a range written without the game's brackets. */
 const BARE_RANGE = /(^|[\s+])\+?(\d+(?:\.\d+)?)%?\s*[-–—]\s*(\d+(?:\.\d+)?)(%?)(?=\s)/;
 
 /** One pasted line with what a site or a person puts around a modifier taken off. */
 export function bareLine(line: string): string {
   let l = line.trim().replace(BULLET, '').replace(OR_BETTER, '');
-  l = l.replace(SIDE_LABEL, '').replace(TIER_BEFORE, '').replace(TIER_AFTER, '').replace(LOCAL, '');
+  l = l.replace(SIDE_LABEL, '').replace(TIER_BEFORE, '').replace(TIER_AFTER, '').replace(LOCAL, '').replace(MARK_AFTER, ' ($1)').replace(X_TO_Y, '# to #');
   return l.replace(BARE_RANGE, (_m, before: string, lo: string, hi: string, unit: string) => `${before}(${lo}-${hi})${unit}`).trim();
 }
 

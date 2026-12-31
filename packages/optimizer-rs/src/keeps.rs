@@ -46,10 +46,15 @@ struct Batch {
     pair: Vec<Lanes>,
 }
 
-/// A scenario with fewer than three mods left to offer.
+/// A scenario that draws two ordinary mods at most: of a side with desecrated ones, or with fewer than three left.
 struct Few {
     of: u32,
     l: f64,
+    /// The odds of one, two and three desecrated offers over the ordered picks of that many (0, 0, 0: none), which atoms are
+    /// desecrated, and the sums of their shares, the shares' squares and their cubes.
+    c: [f64; 3],
+    carved: Vec<bool>,
+    s: [f64; 3],
     gg: f64,
     q: f64,
     r: f64,
@@ -74,16 +79,38 @@ struct Parts {
     out_start: Vec<u32>,
     atom_of: Vec<u32>,
     share: Vec<f64>,
-    /// Each scenario's own chance.
-    pr: Vec<f64>,
+    /// Each scenario's own chance, and where its side's answers start: the suffixes' after the prefixes' where the offer can be of either.
+    pr: Vec<(f64, usize)>,
+    sides: usize,
     batches: Vec<Batch>,
     few: Vec<Few>,
 }
 
+/// `snap`.
+#[inline]
+fn snap(x: f64) -> f64 {
+    if x < 1e-12 { 0.0 } else if x > 1.0 - 1e-12 { 1.0 } else { x }
+}
+
 #[inline]
 fn share_now(l: f64, g: f64, q: f64, r: f64) -> f64 {
-    let x = if l >= 2.0 { g * q - r } else if l == 1.0 { g } else { 1.0 };
-    if x < 1e-12 { 0.0 } else if x > 1.0 - 1e-12 { 1.0 } else { x }
+    snap(if l >= 2.0 { g * q - r } else if l == 1.0 { g } else { 1.0 })
+}
+
+/// `handShare`.
+#[inline]
+fn hand_share(l: f64, g: f64, q: f64, r: f64, c: &[f64; 3], s: &[f64; 3]) -> f64 {
+    let mut x = 0.0;
+    if c[0] > 0.0 {
+        x += c[0] * s[0] * if l >= 2.0 { g * q - r } else if l == 1.0 { g } else { 1.0 };
+    }
+    if c[1] > 0.0 {
+        x += c[1] * (s[0] * s[0] - s[1]) * if l >= 1.0 { g } else { 1.0 };
+    }
+    if c[2] > 0.0 {
+        x += c[2] * (s[0] * s[0] * s[0] - 3.0 * s[0] * s[1] + 2.0 * s[2]);
+    }
+    snap(x)
 }
 
 /// `Math.max(0, x)`.
@@ -92,16 +119,16 @@ fn max0(x: f64) -> f64 {
     if x.is_nan() { x } else if x > 0.0 { x } else { 0.0 }
 }
 
-/// How many numbers the table at the start of `p` takes.
+/// `blockLength`: how many numbers the table at the start of `p` takes.
 fn length_of(p: &[f64]) -> usize {
-    let mut at = 1;
+    let mut at = 2;
     for _ in 0..p[0] as usize {
-        at += 2 + 2 * p[at + 1] as usize;
+        at += 3 + 2 * p[at + 2] as usize;
     }
     let scenarios = p[at] as usize;
     at += 1;
     for _ in 0..scenarios {
-        at += 5 + p[at + 1] as usize;
+        at += 9 + p[at + 5] as usize;
     }
     at
 }
@@ -115,38 +142,40 @@ impl Table {
 impl Parts {
     /// The first half of `exactKeep`, and the parts of its loops that never read the order.
     fn new(block: &[f64], k: usize, offer: i32) -> Parts {
-        if offer > 3 {
+        if offer != 3 {
             panic!("exactKeep: an offer of {offer} (the sums are for three)");
         }
         let atoms = block[0] as usize;
-        let (mut m0, mut f0) = (vec![0.0; atoms], vec![0.0; atoms]);
+        let sides = block[1] as usize;
+        let (mut m0, mut f0, mut kind) = (vec![0.0; atoms], vec![0.0; atoms], vec![0u32; atoms]);
         let mut out_start = vec![0u32; k + 2];
-        let mut at = 1;
+        let mut at = 2;
         for a in 0..atoms {
-            let c = block[at + 1] as usize;
+            let c = block[at + 2] as usize;
             m0[a] = block[at];
+            kind[a] = block[at + 1] as u32;
             for e in 0..c {
-                out_start[block[at + 2 + 2 * e] as usize + 2] += 1;
-                f0[a] += block[at + 3 + 2 * e];
+                out_start[block[at + 3 + 2 * e] as usize + 2] += 1;
+                f0[a] += block[at + 4 + 2 * e];
             }
-            at += 2 + 2 * c;
+            at += 3 + 2 * c;
         }
         for j in 0..k {
             out_start[j + 2] += out_start[j + 1];
         }
         let entries = out_start[k + 1] as usize;
         let (mut atom_of, mut share) = (vec![0u32; entries], vec![0.0; entries]);
-        let mut at = 1;
+        let mut at = 2;
         for a in 0..atoms {
-            let c = block[at + 1] as usize;
+            let c = block[at + 2] as usize;
             for e in 0..c {
-                let j = block[at + 2 + 2 * e] as usize;
+                let j = block[at + 3 + 2 * e] as usize;
                 let slot = out_start[j + 1] as usize;
                 out_start[j + 1] += 1;
                 atom_of[slot] = a as u32;
-                share[slot] = block[at + 3 + 2 * e];
+                share[slot] = block[at + 4 + 2 * e];
             }
-            at += 2 + 2 * c;
+            at += 3 + 2 * c;
         }
         let mut pr = Vec::new();
         let mut batches: Vec<Batch> = Vec::new();
@@ -155,32 +184,49 @@ impl Parts {
         at += 1;
         for _ in 0..count {
             let chance = block[at];
-            let d = block[at + 1] as usize;
-            let mut m = m0.clone();
+            let side = block[at + 1] as u32;
+            let c = [block[at + 2], block[at + 3], block[at + 4]];
+            let d = block[at + 5] as usize;
+            let mut m: Vec<f64> = (0..atoms).map(|a| if kind[a] & 1 == side { m0[a] } else { 0.0 }).collect();
             for e in 0..d {
-                m[block[at + 2 + e] as usize] = 0.0;
+                m[block[at + 6 + e] as usize] = 0.0;
             }
-            let (gg, mut q, mut r) = (block[at + 2 + d], block[at + 3 + d], block[at + 4 + d]);
-            at += 5 + d;
+            let (gg, mut q, mut r) = (block[at + 6 + d], block[at + 7 + d], block[at + 8 + d]);
+            at += 9 + d;
             let mut live = 0usize;
             let mut mass = 0.0;
-            for &x in &m {
-                mass += x;
-                if x > 0.0 {
-                    live += 1;
+            let mut carved = vec![false; atoms];
+            let mut sums = [0.0f64; 3];
+            for a in 0..atoms {
+                if !(m[a] > 0.0) {
+                    continue;
                 }
+                if kind[a] < 2 {
+                    mass += m[a];
+                    live += 1;
+                    continue;
+                }
+                let f = f0[a];
+                m[a] = 0.0;
+                carved[a] = true;
+                sums[0] += f;
+                sums[1] += f * f;
+                sums[2] += f * f * f;
             }
-            if !(mass > 0.0) || !(chance > 0.0) {
+            let hand = c.iter().any(|&x| x > 0.0);
+            if (!hand && !(mass > 0.0)) || !(chance > 0.0) {
                 continue;
             }
             let mut id = vec![0.0; atoms];
-            for a in 0..atoms {
-                m[a] /= mass;
-                id[a] = if m[a] < 1.0 { 1.0 / (1.0 - m[a]) } else { 0.0 };
+            if mass > 0.0 {
+                for a in 0..atoms {
+                    m[a] /= mass;
+                    id[a] = if m[a] < 1.0 { 1.0 / (1.0 - m[a]) } else { 0.0 };
+                }
             }
-            let l = (offer as usize).min(live) as f64;
+            let l = live.min(if hand { 2 } else { 3 }) as f64;
             let of = pr.len() as u32;
-            pr.push(chance);
+            pr.push((chance, if sides == 2 && side == 1 { k } else { 0 }));
             if l < 3.0 {
                 if l == 2.0 {
                     q = 0.0;
@@ -191,7 +237,7 @@ impl Parts {
                         r += gv * gv * id[a];
                     }
                 }
-                few.push(Few { of, l, gg, q, r, m, id });
+                few.push(Few { of, l, c, carved, s: sums, gg, q, r, m, id });
                 continue;
             }
             if batches.last().is_none_or(|b| b.of.len() == LANES) {
@@ -220,16 +266,16 @@ impl Parts {
         for b in &mut batches {
             b.alive = (0..atoms as u32).filter(|&a| b.g[a as usize].iter().any(|&g| g > 0.0)).collect();
         }
-        Parts { k, f0, out_start, atom_of, share, pr, batches, few }
+        Parts { k, f0, out_start, atom_of, share, pr, sides, batches, few }
     }
 
     fn words(&self) -> usize {
         let atoms = self.f0.len();
         2 * self.share.len() + self.k + atoms
-            + self.batches.len() * (LANES * (atoms * atoms + 2 * atoms + 3) + atoms) + self.few.len() * (2 * atoms + 8)
+            + self.batches.len() * (LANES * (atoms * atoms + 2 * atoms + 3) + atoms) + self.few.len() * (2 * atoms + 16)
     }
 
-    /// The second half of `exactKeep`: `order[r]` is the r-th cheapest outcome; fills `w[0..k]`.
+    /// The second half of `exactKeep`: `order[r]` is the r-th cheapest outcome; fills `w[0..k]`, for each side.
     fn weigh(&self, order: &[i32], w: &mut [f64], s: &mut Work) {
         let k = self.k;
         if k == 0 {
@@ -262,9 +308,9 @@ impl Parts {
         for f in &self.few {
             self.weigh_few(f, order, s);
         }
-        w[..k].fill(0.0);
-        for (i, &pr) in self.pr.iter().enumerate() {
-            for (x, &y) in w[..k].iter_mut().zip(&s.ws[i * k..(i + 1) * k]) {
+        w[..k * self.sides].fill(0.0);
+        for (i, &(pr, from)) in self.pr.iter().enumerate() {
+            for (x, &y) in w[from..from + k].iter_mut().zip(&s.ws[i * k..(i + 1) * k]) {
                 *x += pr * y;
             }
         }
@@ -324,11 +370,21 @@ impl Parts {
     fn weigh_few(&self, b: &Few, order: &[i32], s: &mut Work) {
         let ws = &mut s.ws[b.of as usize * self.k..(b.of as usize + 1) * self.k];
         let (mut gg, mut q, mut r) = (b.gg, b.q, b.r);
-        let mut prev = share_now(b.l, gg, q, r);
+        let mut s123 = b.s;
+        let hand = b.c.iter().any(|&x| x > 0.0);
+        let now = |gg: f64, q: f64, r: f64, s: &[f64; 3]| if hand { hand_share(b.l, gg, q, r, &b.c, s) } else { share_now(b.l, gg, q, r) };
+        let mut prev = now(gg, q, r, &s123);
         let mut at = 0usize;
         for (rank, &end) in s.ends.iter().enumerate() {
             for step in &s.steps[at..end as usize] {
                 let x = step.x as usize;
+                if b.carved[x] {
+                    let (f0, f) = (step.from, step.to);
+                    s123[0] += f - f0;
+                    s123[1] += f * f - f0 * f0;
+                    s123[2] += f * f * f - f0 * f0 * f0;
+                    continue;
+                }
                 let go = b.m[x] * step.from;
                 let gn = b.m[x] * step.to;
                 gg += gn - go;
@@ -338,7 +394,7 @@ impl Parts {
                 }
             }
             at = end as usize;
-            let next = share_now(b.l, gg, q, r);
+            let next = now(gg, q, r, &s123);
             ws[order[rank] as usize] = max0(prev - next);
             prev = next;
         }
@@ -364,7 +420,7 @@ struct Work {
     ws: Vec<f64>,
 }
 
-/// One thread's tables and answers. An answer is `next | table << 32`, its `k` weights, then its order, two to a word.
+/// One thread's tables and answers. An answer is `next | table << 32`, its order, two to a word, then its `k` weights for each side.
 pub struct Store {
     /// Changes whenever answers or tables are let go: a place or a table number is good for one epoch.
     epoch: u32,
@@ -413,15 +469,16 @@ const fn hasher() -> BuildHasherDefault<FxHasher> {
 /// The order of the answer in `e`, as the `k` numbers it is.
 #[inline(always)]
 fn order_in(e: &[u64], k: usize) -> &[i32] {
-    let words = &e[1 + k..1 + k + k.div_ceil(2)];
+    let words = &e[1..1 + k.div_ceil(2)];
     // SAFETY: `words` holds at least 4·k bytes, aligned to 8, written as i32s by `keep`.
     unsafe { std::slice::from_raw_parts(words.as_ptr() as *const i32, k) }
 }
 #[inline(always)]
-fn weights_in(e: &[u64], k: usize) -> &[f64] {
-    let words = &e[1..1 + k];
+fn weights_in(e: &[u64], k: usize, all: usize) -> &[f64] {
+    let from = 1 + k.div_ceil(2);
+    let words = &e[from..from + all];
     // SAFETY: the same words, read as the f64s `keep` wrote.
-    unsafe { std::slice::from_raw_parts(words.as_ptr() as *const f64, k) }
+    unsafe { std::slice::from_raw_parts(words.as_ptr() as *const f64, all) }
 }
 
 fn head_of(table: u32, order: &[i32]) -> usize {
@@ -524,8 +581,8 @@ impl Store {
     /// Whether the solve asking still uses half the answers kept: the last one of each of its moves.
     fn in_use(&self, seen: &Seen) -> bool {
         let words = |at: u32| {
-            let k = self.tables[(self.entry(at)[0] >> 32) as usize].k;
-            1 + k + k.div_ceil(2)
+            let t = &self.tables[(self.entry(at)[0] >> 32) as usize];
+            1 + t.k * t.block[1] as usize + t.k.div_ceil(2)
         };
         seen.last.values().map(|&at| words(at)).sum::<usize>() * 2 > self.answer_room
     }
@@ -533,7 +590,8 @@ impl Store {
     /// Keeps `w` for `table` and `order`; its place, or 0 where it is too long to keep.
     fn keep(&mut self, seen: &Seen, head: usize, table: u32, order: &[i32], w: &[f64]) -> u32 {
         let k = order.len();
-        let len = 1 + k + k.div_ceil(2);
+        let from = 1 + k.div_ceil(2);
+        let len = from + w.len();
         if len >= BLOCK {
             return 0;
         }
@@ -554,26 +612,28 @@ impl Store {
         let at = (self.at_block << BLOCK_SHIFT | self.at_word) as u32;
         let e = &mut self.blocks[self.at_block][self.at_word..self.at_word + len];
         e[0] = self.heads[head] as u64 | (table as u64) << 32;
-        for j in 0..k {
-            e[1 + j] = w[j].to_bits();
+        for (x, y) in e[from..].iter_mut().zip(w) {
+            *x = y.to_bits();
         }
-        // SAFETY: the last `k.div_ceil(2)` words of `e` hold 4·k bytes and more.
-        unsafe { std::slice::from_raw_parts_mut(e[1 + k..].as_mut_ptr() as *mut i32, k) }.copy_from_slice(order);
+        // SAFETY: the `k.div_ceil(2)` words of `e` from its second hold 4·k bytes and more.
+        unsafe { std::slice::from_raw_parts_mut(e[1..from].as_mut_ptr() as *mut i32, k) }.copy_from_slice(order);
         self.heads[head] = at;
         self.at_word += len;
         at
     }
 
-    /// `exactKeep` of move `m`, whose table starts at `odds[block]`, for the outcomes in `order`: into `w[..k]`.
+    /// `exactKeep` of move `m`, whose table starts at `odds[block]`, for the outcomes in `order`: into `w[..k]`, or `w[..2·k]`
+    /// where the offer can be of either side (`exactKeep`).
     /// `chunk` and `block` say where the table lies; within one solve that is always the same table.
     #[allow(clippy::too_many_arguments)]
     pub fn weights(&mut self, seen: &mut Seen, m: u32, odds: &[f64], chunk: i32, block: usize, offer: i32, order: &[i32], w: &mut [f64]) {
         let k = order.len();
+        let all = k * odds[block + 1] as usize;
         seen.follow(self.epoch);
         if let Some(&at) = seen.last.get(&m) {
             let e = self.entry(at);
             if order_in(e, k) == order {
-                w[..k].copy_from_slice(weights_in(e, k));
+                w[..all].copy_from_slice(weights_in(e, k, all));
                 return;
             }
         }
@@ -595,14 +655,14 @@ impl Store {
         while at != 0 {
             let e = self.entry(at);
             if (e[0] >> 32) as u32 == table && order_in(e, k) == order {
-                w[..k].copy_from_slice(weights_in(e, k));
+                w[..all].copy_from_slice(weights_in(e, k, all));
                 break;
             }
             at = e[0] as u32;
         }
         if at == 0 {
             self.work_out(table as usize, order, w);
-            at = self.keep(seen, head, table, order, w);
+            at = self.keep(seen, head, table, order, &w[..all]);
             // Letting the answers go keeps the tables, so what this solve knows of them would still be right: it is found again.
             seen.follow(self.epoch);
         }

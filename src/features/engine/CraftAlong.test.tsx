@@ -93,9 +93,10 @@ describe('Craft along on a real craft', () => {
 });
 
 /**
- * A Desecration, where the player chooses: the hand-computed craft of markovEssenceDesecrate.test.ts —
- * a Rare with NP1 fractured, wanting the desecrated DP1, an Omen of Abyssal Echoes at 0.1. Kept: the
- * target whenever it is offered, and when all three are the junk suffixes, the plan throws them back once.
+ * A Desecration, where the player chooses: a Rare with NP1 fractured, wanting the desecrated DP1, one of the four prefixes
+ * the bone can put on it, an Omen of Abyssal Echoes at 0.1. Kept: the target whenever it is offered, and when all three
+ * are the others, the plan throws them back once. (The bone settles its side first and a reroll stays on it, so three
+ * suffixes are never thrown back for a prefix.)
  */
 describe('Craft along on a Desecration', () => {
   const mk = (id: string, type: 'prefix' | 'suffix', family: string, source: Mod['source']): Mod => ({
@@ -106,7 +107,7 @@ describe('Craft along on a Desecration', () => {
     id: 'S', name: 'S', category: 'Wands',
     pools: {
       normal: { prefixes: ['NP1'], suffixes: [] },
-      desecrated: { prefixes: ['DP1'], suffixes: ['DS1', 'DS2', 'DS3'] },
+      desecrated: { prefixes: ['DP1', 'DP2', 'DP3', 'DP4'], suffixes: [] },
       essence: { prefixes: [], suffixes: [] },
     },
   };
@@ -115,9 +116,7 @@ describe('Craft along on a Desecration', () => {
     mods: new Map([
       ['NP1', mk('NP1', 'prefix', 'Fp1', 'normal')],
       ['DP1', mk('DP1', 'prefix', 'FdP', 'desecrated')],
-      ['DS1', mk('DS1', 'suffix', 'FdS', 'desecrated')],
-      ['DS2', mk('DS2', 'suffix', 'FdS2', 'desecrated')],
-      ['DS3', mk('DS3', 'suffix', 'FdS3', 'desecrated')],
+      ...['DP2', 'DP3', 'DP4'].map((id) => [id, mk(id, 'prefix', `F${id}`, 'desecrated')] as const),
     ]),
     bases: new Map([['S', base]]),
   };
@@ -133,7 +132,7 @@ describe('Craft along on a Desecration', () => {
     expect(panel).toContain('It offers three modifiers and you keep one');
     const keep = panel.indexOf('DP1 lands — finished');
     const line = panel.indexOf('All three below this line?');
-    const junk = panel.indexOf('A suffix you did not ask for lands');
+    const junk = panel.indexOf('A prefix you did not ask for lands');
     expect(keep).toBeGreaterThan(-1);
     expect(line).toBeGreaterThan(keep);
     expect(junk).toBeGreaterThan(line);

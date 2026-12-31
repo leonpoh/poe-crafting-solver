@@ -17,9 +17,10 @@
 import { CATALYST_BY_ID, omenMultiplier } from '../../engine/src/quality.ts';
 import type { AffixType, ItemState, Mod, PatchData, PlacedMod, Rarity } from '../../engine/src/types.ts';
 import { CURRENCY_FLOOR } from '../../engine/src/types.ts';
+import { dealBone, type BoneCard } from '../../engine/src/bone.ts';
 import { comesFractured } from '../../engine/src/comesFractured.ts';
 import { familiesOf, floorFor, modTierWeight, resolveMod } from '../../engine/src/pool.ts';
-import { abyssMarkFloor, ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, DESECRATION_OFFER_COUNT, desecrationOmenForMod, lowestLevelMods, rollsAtItemLevel } from '../../engine/src/probability.ts';
+import { abyssMarkFloor, ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, desecrationOmenForMod, essenceGives, lowestLevelMods, rollsAtItemLevel } from '../../engine/src/probability.ts';
 import { limitsOf, sideCap } from '../../engine/src/item.ts';
 import { forgemarkFloor } from '../../engine/src/forgemarks.ts';
 import type { McAction } from './markovActions.ts';
@@ -95,6 +96,9 @@ export interface ReplayOptions {
   readonly onStart?: () => void;
 }
 
+/** The lines a bone's offer is thrown back over, by its side (`rerollLines`, markovRoute.ts). */
+export interface RerollLines { readonly prefix: number; readonly suffix: number }
+
 /** What an audit emulator is told about the craft, to play one move as the game would. */
 export interface EmulatorEnv {
   readonly rng: () => number;
@@ -102,12 +106,12 @@ export interface EmulatorEnv {
   readonly start: ItemState;
   /** What finishing from an item costs under the solved plan (Infinity off the lattice): a Desecration keeps its best offer by it. */
   readonly worth: (item: ItemState) => number;
-  /** For a Desecration with an Omen of Abyssal Echoes: throw the offer back when its best is worth more than this. */
-  readonly rerollAbove?: number;
+  /** For a Desecration with an Omen of Abyssal Echoes: throw the offer back when its best is worth more than its side's line. */
+  readonly rerollAbove?: RerollLines;
   /** What that reroll costs. */
   readonly rerollCost?: number;
   /** For a bone on a full item (`over`): how the plan plays its second half on what the removal left. */
-  readonly secondHalf?: (left: ItemState) => { readonly action: Extract<McAction, { readonly currency: 'desecrate' }>; readonly rerollAbove?: number } | undefined;
+  readonly secondHalf?: (left: ItemState) => { readonly action: Extract<McAction, { readonly currency: 'desecrate' }>; readonly rerollAbove?: RerollLines } | undefined;
   /** The base's Mark of the Abyssal Lord, if Essence of the Abyss is in the craft. */
   readonly abyssMark?: string;
   /** For Hinekora's Lock: use the orb when its preview is worth at most this to finish from, else `else`. */
@@ -211,7 +215,7 @@ export interface ReplayContext {
    * An Omen of Abyssal Echoes: its price, and per state the line the plan throws an offer back below
    * (`RouteTable.rerollAbove`). Without it an omened Desecration is played as a plain one.
    */
-  readonly reroll?: { readonly cost: number; readonly above: (key: StateKey) => number | undefined };
+  readonly reroll?: { readonly cost: number; readonly above: (key: StateKey) => RerollLines | undefined };
   /**
    * Hinekora's Lock (markovLock.ts): per state the plan plays one in, the line its preview is used under
    * (`RouteTable.lockBar`). Without it a plan with a Lock is not played out.
@@ -382,6 +386,12 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
     return last;
   };
 
+  /** What an essence gives: its mod, or one attribute of those the item can take, each as likely (`essenceGives`). */
+  const given = (item: ItemState, mod: Mod): Mod => {
+    const all = essenceGives(data, item, mod);
+    return all.length === 1 ? mod : all[Math.floor(rng() * all.length)]!;
+  };
+
   const place = (item: ItemState, side: AffixType, placed: PlacedMod, rarity: Rarity): ItemState => ({
     ...item,
     rarity,
@@ -409,25 +419,23 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
   const normalPool = start.base.pools.normal;
 
   /**
-   * One draw of a bone — the twin of `desecrateOutcomes` / `desecrateAnyOutcomes`. With a boss omen: that
-   * boss's carved pool, count-uniformly; without one: the base's normal and carved pools together, by
-   * weight, above the bone's floor (40 for an Ancient bone), and an Altered Collarbone's otherworldly mods. A side omen keeps it to one side, a full
+   * One hand of a bone — the twin of `desecrateOutcomes` / `desecrateAnyOutcomes`, dealt by the rule of bone.ts. With a boss
+   * omen: that boss's carved mods; without one: the base's normal and carved pools, ordinary mods above the bone's floor
+   * (40 for an Ancient bone), and an Altered Collarbone's otherworldly mods. A side omen keeps it to one side, a full
    * side is out, and every family on the item is out — the junk's included, which the lattice cannot
-   * see. What lands carries the bone's mark. `undefined` when nothing can land. `shown` holds
-   * the mods this offer already drew: they are out, since an offer never repeats one, and what lands joins them.
+   * see. What lands carries the bone's mark.
    */
-  const desecrationDraw = (
-    held: ItemState, a: Extract<McAction, { readonly currency: 'desecrate' }>, shown?: Set<string>,
-  ): ItemState | undefined => {
+  const desecrationHand = (
+    held: ItemState, a: Extract<McAction, { readonly currency: 'desecrate' }>, only?: AffixType,
+  ): { readonly side: AffixType; readonly item: ItemState }[] => {
     // On a Mark of the Abyssal Lord the bone takes the Mark off and draws on what is left, at least at its
     // floor (`bones` in markovActions.ts). A boss draw reads no floor.
     const item = a.mark ? unmarked(held, ctx.abyssMark ?? ctx.heldMark) ?? held : held;
     const fams = new Set([...item.prefixes, ...item.suffixes].flatMap((p) => familiesOf(resolveMod(data, p.modId))));
     const floor = Math.max(a.ancient ? ANCIENT_BONE_FLOOR : 0, a.mark ? abyssMarkFloor(level) : 0);
-    const cands: { mod: Mod; side: AffixType; w: number }[] = [];
-    let total = 0;
+    const cands: (BoneCard & { mod: Mod })[] = [];
     for (const side of ['prefix', 'suffix'] as const) {
-      if (a.side !== undefined && a.side !== side) continue;
+      if ((a.side !== undefined && a.side !== side) || (only !== undefined && only !== side)) continue;
       if ((side === 'prefix' ? item.prefixes : item.suffixes).length >= capOf('rare', side, item)) continue;
       const k = side === 'prefix' ? 'prefixes' : 'suffixes';
       // An Altered Collarbone adds the base's otherworldly mods to the plain draw.
@@ -436,26 +444,21 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
       for (const id of ids) {
         const mod = resolveMod(data, id);
         if (a.boss && (desecrationOmenForMod(mod) !== a.boss || !rollsAtItemLevel(mod, level))) continue;
-        if (shown?.has(mod.id)) continue; // an offer never shows one mod twice
         if (familiesOf(mod).some((f) => fams.has(f))) continue;
         const w = a.boss ? 1 : modTierWeight(mod, floor, level);
-        if (w <= 0) continue;
-        cands.push({ mod, side, w });
-        total += w;
+        if (w > 0) cands.push({ mod, side, carved: mod.source === 'desecrated', w });
       }
     }
-    if (total <= 0) return undefined;
-    let r = rng() * total;
-    let pick = cands[cands.length - 1]!;
-    for (const c of cands) { r -= c.w; if (r < 0) { pick = c; break; } }
-    shown?.add(pick.mod.id);
-    return place(item, pick.side, { modId: pick.mod.id, tierName: pickTier(pick.mod, floor), desecrated: true }, 'rare');
+    return dealBone(cands, rng).map((i) => {
+      const { mod, side } = cands[i]!;
+      return { side, item: place(item, side, { modId: mod.id, tierName: pickTier(mod, floor), desecrated: true }, 'rare') };
+    });
   };
 
   /**
-   * A Desecration as the plan plays it: three draws offered, the one the plan values most KEPT — the
+   * A Desecration as the plan plays it: three mods offered, the one the plan values most KEPT — the
    * cheapest to finish from, `keepWeights`' rule — and, with an Omen of Abyssal Echoes, the whole offer
-   * thrown back once when even its best sits above the plan's line, the omen spent only then. `extra`
+   * thrown back once when even its best sits above its side's line, the omen spent only then. `extra`
    * is that spend. `undefined` without the solved values the rule needs.
    */
   const offer = (
@@ -465,24 +468,19 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
     const worth = (it: ItemState): number => {
       return valueOf(keyOf(classify(it))) ?? Infinity;
     };
-    // An offer shows three DIFFERENT mods (the game never repeats one), boss or weighted, and a pool
-    // smaller than that is shown whole — as the solver counts it (`offerTail`).
-    const best = (): { item: ItemState; v: number } | undefined => {
-      let kept: { item: ItemState; v: number } | undefined;
-      const shown = new Set<string>();
-      for (let k = 0; k < DESECRATION_OFFER_COUNT; k++) {
-        const drawn = desecrationDraw(item, a, shown);
-        if (!drawn) return kept;
-        const v = worth(drawn);
-        if (!kept || v < kept.v) kept = { item: drawn, v };
+    const best = (only?: AffixType): { side: AffixType; item: ItemState; v: number } | undefined => {
+      let kept: { side: AffixType; item: ItemState; v: number } | undefined;
+      for (const shown of desecrationHand(item, a, only)) {
+        const v = worth(shown.item);
+        if (!kept || v < kept.v) kept = { ...shown, v };
       }
       return kept;
     };
     const first = best();
     if (!first) return 'nothing-rolls';
-    const line = a.echoes && reroll ? reroll.above(key) : undefined;
-    if (line === undefined || !(first.v > line)) return { item: first.item, extra: 0 };
-    const again = best();
+    const lines = a.echoes && reroll ? reroll.above(key) : undefined;
+    if (lines === undefined || !(first.v > lines[first.side])) return { item: first.item, extra: 0 };
+    const again = best(first.side); // the bone settled the side before anything was shown
     return again ? { item: again.item, extra: reroll!.cost } : 'nothing-rolls';
   };
 
@@ -631,8 +629,9 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
       case 'essence': {
         // A regular Essence forces its mod at the level bought and turns the Magic item Rare (`essenceOutcomes`).
         const mod = resolveMod(data, action.target);
-        const tier = mod.tiers[action.tierIndex];
-        return tier ? place(item, mod.type, { modId: mod.id, tierName: tier.name }, 'rare') : undefined;
+        const got = given(item, mod);
+        const tier = got.tiers[action.tierIndex];
+        return tier ? place(item, got.type, { modId: got.id, tierName: tier.name }, 'rare') : undefined;
       }
       case 'perfect-essence': {
         // A liquid emotion or Contempt adds a CRAFTED mod, and an item holds one at a time (the lattice
@@ -686,6 +685,8 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
         const tier = mod.tiers[minIndex] ?? mod.tiers.at(-1);
         const mid = item.prefixes.length + item.suffixes.length === 0 ? item : remove(item, action.side);
         if ((mod.type === 'prefix' ? mid.prefixes : mid.suffixes).length >= capOf(mid.rarity, mod.type, mid)) return undefined;
+        const got = action.via === undefined ? given(mid, mod) : mod;
+        if (got !== mod) return place(mid, got.type, { modId: got.id, tierName: got.tiers[0]!.name }, mid.rarity);
         // An emotion's mod is the crafted one (`extra` = 3 + i in the lattice).
         return tier ? place(mid, mod.type, { modId: mod.id, tierName: tier.name, ...(action.via !== undefined ? { crafted: true as const } : {}), ...(comesFractured(mod) ? { fractured: true as const } : {}) }, mid.rarity) : undefined;
       }

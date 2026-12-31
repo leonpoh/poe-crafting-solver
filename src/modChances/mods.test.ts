@@ -4,7 +4,8 @@
 import { PROFIT_CRAFTS_URL } from '../simple/community.ts';
 import { describe, it, expect } from 'vitest';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { desecrationOfferChance, transmuteProbability } from '../../packages/engine/src/probability.ts';
+import { desecrationOfferChance } from '../../packages/engine/src/bone.ts';
+import { transmuteProbability } from '../../packages/engine/src/probability.ts';
 import { whiteItem } from '../../packages/engine/src/item.ts';
 import { chanceAt, data, kindPages, kinds, LEVELS } from './data.ts';
 import { kindPage, listPage, SITE, UPDATED } from './page.ts';

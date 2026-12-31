@@ -26,7 +26,7 @@ it('a fractured suffix lends neither its roll nor its lock to the prefix with th
   const last = (): HTMLElement => { const outs = [...results().querySelectorAll<HTMLElement>('li.fl-out')]; return outs.find((o) => /Done!/.test(o.textContent ?? '')) ?? outs.at(-1)!; };
   for (let i = 0; i < 5 && !results().querySelector('.lv-done'); i++) await user.click(last().querySelector<HTMLElement>('.fl-next button') ?? last());
   await waitFor(() => expect(results().querySelector('.lv-done')).not.toBeNull());
-  const lines = [...results().querySelectorAll('.lv-done .ic-explicit')].map((l) => [/ic-(prefix|suffix)/.exec(l.className)![1], l.querySelector('.ic-line')!.textContent, l.querySelector('.ic-flag')?.textContent]);
+  const lines = [...results().querySelectorAll('.lv-done .ic-explicit')].map((l) => [/ic-(prefix|suffix)/.exec(l.className)![1], l.querySelector('.ic-line')!.textContent, l.querySelector('.ic-flag')?.textContent ?? 'plain']);
   // The plan may put the prefix on with a bone, and the line then says so: what it must not say is "fractured".
-  expect(lines).toEqual([['prefix', '(12–15)% increased Rarity of Items found', expect.toBeOneOf([undefined, 'desecrated'])], ['suffix', '17% increased Rarity of Items found', 'fractured']]);
+  expect(lines).toEqual([['prefix', '(12–15)% increased Rarity of Items found', expect.toBeOneOf(['plain', 'desecrated'])], ['suffix', '17% increased Rarity of Items found', 'fractured']]);
 }, 300_000);

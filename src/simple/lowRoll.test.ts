@@ -8,8 +8,9 @@ import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { rowWords } from './rowWords.ts';
 import { lowTwin, aimWords, asDrawn, blocksWanted, isSpare, lineWords, lowLine } from './lowRoll.ts';
 import { cardOf } from './StateStrip.tsx';
-import { copyKept, landedAgain, markedAlike } from './twinNames.ts';
-import { MiniCard, markAdded, removedLines, type MiniLine } from './MiniCard.tsx';
+import { landedAgain, markedAlike } from './twinNames.ts';
+import { changedLines } from './lineChanges.ts';
+import { MiniCard, type MiniLine } from './MiniCard.tsx';
 import { boneResultWords } from './fullBone.tsx';
 import { modWords } from './words.ts';
 
@@ -140,20 +141,20 @@ describe('two mods the solver can\'t tell apart, one of them green', () => {
 });
 
 describe('a roll that lands or takes one of a mod and its essence\'s copy', () => {
-  const ess: MiniLine = { t: 'Life (essence)', k: 'want', side: 'prefix', tier: 'essence' };
+  const ess: MiniLine = { id: 'made life', t: 'Life (essence)', k: 'want', side: 'prefix', tier: 'essence' };
   const rolled: MiniLine = { t: 'Life', k: 'want', side: 'prefix', tier: 5 };
-  const junk: MiniLine = { t: 'Junk prefix', k: 'junk', side: 'prefix' }, copy: MiniLine = { ...junk, spare: 'Life' };
+  const junk: MiniLine = { t: 'Junk prefix', k: 'junk', side: 'prefix' }, copy: MiniLine = { ...junk, id: 'made life', spare: 'Life' };
   const mana: MiniLine = { t: 'Mana', k: 'want', side: 'prefix' };
   const did = (was: MiniLine[], now: MiniLine[]) => {
-    const lines = copyKept([...markAdded(was, now), ...removedLines(was, now)], was, now);
+    const lines = changedLines(was, now);
     return { added: lines.filter((l) => l.added).map((l) => l.t), removed: lines.filter((l) => l.removed).map((l) => l.t), item: lines.filter((l) => !l.removed).length };
   };
   it('is drawn as the one mod it adds, never as the essence\'s one gone and two landed (2026-12-29)', () => {
     expect(did([ess, junk], [rolled, junk, copy])).toEqual({ added: ['Junk prefix'], removed: [], item: 3 });
   });
   it('though the essence\'s has other numbers than the tier asked for (2026-12-29)', () => {
-    const [made, speed]: MiniLine[] = [{ t: '30% increased Movement Speed (essence)', k: 'want', side: 'prefix', tier: 'essence' }, { t: '20% increased Movement Speed', k: 'want', side: 'prefix' }];
-    const second: MiniLine = { t: 'Junk: second Movement Speed', k: 'junk', side: 'prefix', spare: '30% increased Movement Speed' };
+    const [made, speed]: MiniLine[] = [{ id: 'made speed', t: '30% increased Movement Speed (essence)', k: 'want', side: 'prefix', tier: 'essence' }, { t: '20% increased Movement Speed', k: 'want', side: 'prefix' }];
+    const second: MiniLine = { id: 'made speed', t: 'Junk: second Movement Speed', k: 'junk', side: 'prefix', spare: '30% increased Movement Speed' };
     expect(did([made!], [speed!, second])).toEqual({ added: ['20% increased Movement Speed'], removed: [], item: 2 });
     expect(did([speed!, second], [made!, mana])).toEqual({ added: ['Mana'], removed: ['20% increased Movement Speed'], item: 2 });
     // A Chaos Orb that lands the second one takes a junk mod off for it, and the essence's stays where it was.
@@ -185,8 +186,7 @@ describe('a resistance past the one a Flux plan counts', () => {
 
   it('is the same mod once it counts: losing the Cold neither adds nor takes it', () => {
     const was = [line(COLD), line(TWINS, { extra: true })], now = [line(TWINS)];
-    expect(markAdded(was, now).filter((l) => l.added)).toEqual([]);
-    expect(removedLines(was, now).map((l) => l.t)).toEqual([COLD]);
+    expect(changedLines(was, now).filter((l) => l.added || l.removed).map((l) => l.t)).toEqual([COLD]);
   });
 
   it('is no loss when a bone takes it off', () => {

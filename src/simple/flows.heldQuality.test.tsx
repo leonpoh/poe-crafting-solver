@@ -42,11 +42,11 @@ describe('a pasted item beside cheap bases and dear catalysts', () => {
 });
 
 // The same quality counted in a white base's own choice: this ring read 7.7 div, 7.0 of it catalysts for bases thrown away;
-// 4.8 once the page weighed a part 2 that never starts over, and 4.2 since the solver counts them (2026-12-30).
+// 4.8 once the page weighed a part 2 that never starts over, and 4.2 since the solver counts them (2026-12-30); 4.6 on 2026-12-31, when a bone's offers changed.
 describe('a white ring beside cheap bases and dear catalysts', () => {
   it('throws away no more bases than their quality is worth', async () => {
     const cost = await costOf({ m: 'w', t: [['Rings/ColdDamage', 5], ['Rings/LightningResistance', 5]], bd: '0.02' });
     expect(results()).toHaveTextContent(/Part 2/);
-    expect(cost / engine.prices.currency['divine']!).toBeLessThan(4.6);
+    expect(cost / engine.prices.currency['divine']!).toBeLessThan(4.7);
   }, 600_000);
 });

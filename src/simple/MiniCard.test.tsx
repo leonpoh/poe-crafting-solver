@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { MiniCard, markAdded, removedLines, type MiniLine } from './MiniCard.tsx';
+import { changedLines } from './lineChanges.ts';
+import { MiniCard, type MiniLine } from './MiniCard.tsx';
 import { unwantedLine } from './unwantedWords.ts';
+
+const removedLines = (was: readonly MiniLine[], now: readonly MiniLine[]): MiniLine[] => changedLines(was, now).filter((l) => l.removed);
+const markAdded = (was: readonly MiniLine[], now: readonly MiniLine[]): MiniLine[] => changedLines(was, now).filter((l) => !l.removed);
 
 const life: MiniLine = { t: '+(80–89) to maximum Life', k: 'want', side: 'prefix', tier: 2 };
 const junkP: MiniLine = { t: 'Junk prefix', k: 'junk', side: 'prefix' };
@@ -24,7 +28,7 @@ describe('the step card item', () => {
     expect(removedLines([low], [free])).toEqual([]);
     expect(markAdded([low], [free])).toEqual([free]);
     // An Essence's junk copy of a mod already there is not the junk suffix it replaced.
-    const copy: MiniLine = { ...junkS, spare: 'Fire' };
+    const copy: MiniLine = { ...junkS, id: 'fire', spare: 'Fire' };
     expect(removedLines([junkS], [copy])).toEqual([{ ...junkS, removed: true }]);
     expect(markAdded([junkS], [copy])).toEqual([{ ...copy, added: true }]);
     // Nothing comes off a fractured mod.

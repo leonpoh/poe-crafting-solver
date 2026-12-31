@@ -1010,7 +1010,6 @@
   "cant.level": "“{mod}” no tier {tier} precisa de nível de item {needs}, e este item é de nível {level}. Escolha um tier mais baixo ou um nível de item mais alto.",
   "cant.levelGroup": "Para ter {need} dos mods do grupo nos tiers pedidos é preciso nível de item {needs}, e este item é de nível {level}. Escolha tiers mais baixos ou um nível de item mais alto.",
   "cant.pair": "Um item não pode ter “{a}” e “{b}” ao mesmo tempo. Remova um ou agrupe-os se qualquer um servir.",
-  "cant.pairPlanner": "Este planejador não consegue planejar “{a}” e “{b}” no mesmo item. Remova um ou agrupe-os se qualquer um servir.",
   "run.hereShort": "Deixe esta aba aberta. Você pode apertar Parar a qualquer momento.",
   "run.hereMore": "O que acontece com o plano",
   "open.library": "Aberto da biblioteca de crafts.",

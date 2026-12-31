@@ -51,6 +51,8 @@ export interface RustSpaceSpec {
   /** Per position: whether its Perfect Essence's tier, and its regular Essence's chosen level, roll at the item's level. */
   readonly perfectOk: readonly boolean[];
   readonly essenceOk: readonly boolean[];
+  /** Per position, the other attributes its essence can give (`essenceLands`), as a mask. */
+  readonly essenceRivals: readonly number[];
   /** The positions an essence places, as a mask. */
   readonly essenceMask: number;
   readonly craftedCap: number | undefined;
@@ -174,7 +176,7 @@ export class RustSpace {
     for (let b = 0; b < spec.lines; b++) words.push(level(spec.lineLevels[b]));
     for (let i = 0; i < spec.n; i++) words.push(level(spec.levels[i]));
     words.push(spec.alchemyMods);
-    for (let i = 0; i < spec.n; i++) words.push(spec.desecrated[i]!, spec.perfectOk[i] ? 1 : 0, spec.essenceOk[i] ? 1 : 0);
+    for (let i = 0; i < spec.n; i++) words.push(spec.desecrated[i]!, spec.perfectOk[i] ? 1 : 0, spec.essenceOk[i] ? 1 : 0, spec.essenceRivals[i]! >>> 0);
     words.push(spec.essenceMask >>> 0, spec.craftedCap ?? 0xffffffff, spec.fracture ? 1 : 0);
     words.push(...spec.bones);
     const k = kernelExports();
@@ -338,6 +340,8 @@ export interface ShadowInputs {
   readonly alchemyMods: number;
   readonly perfectOk: readonly boolean[];
   readonly essenceOk: readonly boolean[];
+  /** Per position, the other attributes its essence can give (`essenceLands`), as a mask. */
+  readonly essenceRivals: readonly number[];
   readonly essenceMask: number;
   readonly craftedCap: number | undefined;
   readonly fracture: boolean;
@@ -376,15 +380,17 @@ export function shadowFor(inputs: () => ShadowInputs): () => RustSpace {
       if (k === undefined) { k = mods.length; mods.push(m); index.set(m, k); }
       return k;
     };
+    /** A desecrated mod: dealt by its own odds, not by weight (bone.ts). */
+    const carved = (m: Mod): number => (m.source === 'desecrated' ? 1 : 0);
     const bones: number[] = [x.desecratable ? 1 : 0];
     list.forEach((t, i) => {
       const src = t.mods[0]!.mod.source;
       bones.push(src === 'normal' || src === 'desecrated' ? 1 : 0, t.mods.some((m) => m.mod.bone === 'altered') ? 1 : 0);
       bones.push(t.mods.length);
-      for (const m of t.mods) bones.push(modIdx(m.mod), m.minIndex);
+      for (const m of t.mods) bones.push(modIdx(m.mod), m.minIndex, carved(m.mod));
       const sibs = x.sameSide[i] ?? [];
       bones.push(sibs.length);
-      for (const m of sibs) bones.push(modIdx(m), m.tiers.length, m.bone === 'altered' ? 1 : 0);
+      for (const m of sibs) bones.push(modIdx(m), m.tiers.length, m.bone === 'altered' ? 1 : 0, carved(m));
     });
     const listIds = new Set(list.flatMap((t) => t.mods.map((m) => m.mod.id)));
     const wantedBy = (id: string): number => {
@@ -411,7 +417,7 @@ export function shadowFor(inputs: () => ShadowInputs): () => RustSpace {
         bones.push(ids.length);
         for (const id of ids) {
           const mod = data.mods.get(id);
-          bones.push(mod ? modIdx(mod) : NO_MOD, mod ? conflictOf(familiesOf(mod)) : 0, listIds.has(id) ? 1 : 0, wantedBy(id), normal.has(id) ? 1 : 0, mod ? familyIdx(mod) : 0);
+          bones.push(mod ? modIdx(mod) : NO_MOD, mod ? conflictOf(familiesOf(mod)) : 0, listIds.has(id) ? 1 : 0, wantedBy(id), normal.has(id) ? 1 : 0, mod ? familyIdx(mod) : 0, mod ? carved(mod) : 0);
         }
       }
     }
@@ -456,7 +462,7 @@ export function shadowFor(inputs: () => ShadowInputs): () => RustSpace {
         const des = t.mods.filter((m) => m.mod.source === 'desecrated').length;
         return des === 0 ? 0 : des < t.mods.length ? 2 : 1;
       }),
-      perfectOk: x.perfectOk, essenceOk: x.essenceOk, essenceMask: x.essenceMask, craftedCap: x.craftedCap, fracture: x.fracture,
+      perfectOk: x.perfectOk, essenceOk: x.essenceOk, essenceRivals: x.essenceRivals, essenceMask: x.essenceMask, craftedCap: x.craftedCap, fracture: x.fracture,
       bones,
     }, host);
     return made;
@@ -466,7 +472,7 @@ export function shadowFor(inputs: () => ShadowInputs): () => RustSpace {
 /** A weighted offer's candidate mods as `space_dist` writes them after its outcomes (markovMovesTap.ts's spelling). */
 export function offerText(o: OfferMods | undefined): string {
   if (!o) return '';
-  const atoms = o.atoms.map((a) => `${bitsOf(a.m)}[${a.outs.map(([k, p]) => `${k}@${bitsOf(p)}`).join(',')}]`).join(';');
-  const scen = o.scenarios.map((sc) => `${bitsOf(sc.p)}/${sc.drop.join('.')}`).join(';');
+  const atoms = o.atoms.map((a) => `${bitsOf(a.m)}/${a.side + (a.carved ? 2 : 0)}[${a.outs.map(([k, p]) => `${k}@${bitsOf(p)}`).join(',')}]`).join(';');
+  const scen = o.scenarios.map((sc) => `${bitsOf(sc.p)}/${sc.side}/${sc.drop.join('.')}`).join(';');
   return `#atoms=${atoms}\n#scen=${scen}\n`;
 }

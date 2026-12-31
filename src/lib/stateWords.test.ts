@@ -193,38 +193,23 @@ describe('a low roll beside the same mod from an Essence', () => {
 // "Attribute Requirements and Spirit land" (2026-12-30).
 describe('a finish on an item with another mod of the group than the one the goal is drawn with', () => {
   const goal = node({ key: 'goal', isGoal: true, present: [mod('Attribute Requirements', 'suffix'), mod('Spirit'), mod('Evasion')] });
-  const to = (action: string) => ({ ...edge('goal'), action });
+  const end = (landed: string[], gone: string[] = [], prob = 0.5) => ({ landed, gone, prob });
+  const to = (...ends: ReturnType<typeof end>[]) => ({ ...edge('goal'), action: 'Chaos', ends });
   const held = node({ present: [mod('Life Regeneration', 'suffix'), mod('Evasion')] });
-  it('names only the mod the orb landed', () => {
-    expect(outcomeWords(held, goal, to('Regal (Greater)'))).toBe('Spirit lands — finished');
-    expect(outcomeWords(held, goal, to('Chaos'))).toBe('Spirit lands — finished');
-    expect(outcomeWords(held, goal, to('Desecrate (Sinistral)'))).toBe('Spirit lands — finished');
-    expect(outcomeWords(node({ present: [mod('Life Regeneration', 'suffix')] }), goal, to('Exalt + Omen of Greater Exaltation'))).toBe('Spirit and Evasion land — finished');
+  it('names the mods that landed and came off, as the solver has them', () => {
+    expect(outcomeWords(held, goal, to(end(['Spirit'])))).toBe('Spirit lands — finished');
+    expect(outcomeWords(held, goal, to(end(['Spirit', 'Evasion'])))).toBe('Spirit and Evasion land — finished');
+    expect(outcomeWords(held, goal, to(end(['Spirit'], ['Life'])))).toBe('Spirit lands · Life is removed — finished');
+    expect(outcomeWords(held, goal, to(end([])))).toBe('This part’s goal is reached');
   });
-  it('names none where the mod that landed can\'t be told from the one that stands in', () => {
-    const two = node({ ...goal, present: [mod('Attribute Requirements', 'suffix'), mod('Cast Speed', 'suffix')] });
-    expect(outcomeWords(node({ present: [mod('Life Regeneration', 'suffix')] }), two, to('Regal'))).toBe('This part’s goal is reached');
+  it('says either where one of several mods finishes it, and only what every finish shares otherwise', () => {
+    expect(outcomeWords(held, goal, to(end(['Spirit']), end(['Mana'], ['Life'])))).toBe('Spirit or Mana lands — finished');
+    expect(outcomeWords(held, goal, to(end(['Spirit', 'Mana']), end(['Spirit'])))).toBe('Spirit lands — finished');
+    expect(outcomeWords(held, goal, to(end(['Spirit'], ['Life']), end(['Spirit'])))).toBe('Spirit lands — finished');
+    expect(outcomeWords(held, goal, to(end(['Spirit', 'Mana']), end(['Cast Speed'])))).toBe('This part’s goal is reached');
   });
-  it('names no mod as taken off where the item held more of the group than one orb takes', () => {
-    const drawn = node({ ...goal, present: [mod('Attribute Requirements', 'suffix'), mod('Spirit')] });
-    const three = node({ present: [mod('Attribute Requirements', 'suffix'), mod('Life Regeneration', 'suffix'), mod('Fire Resistance', 'suffix')] });
-    expect(outcomeWords(three, drawn, to('Chaos'))).toBe('Spirit lands — finished');
-  });
-  it('still names a mod a Chaos Orb took off as the last one landed', () => {
-    expect(outcomeWords(node({ present: [mod('Attribute Requirements', 'suffix'), mod('Evasion'), mod('Life')] }), goal, to('Chaos'))).toBe('Spirit lands · Life is removed — finished');
-  });
-});
-
-// "Any 2 of" with an Essence's Lightning Damage on the item: the rolled one lands, and the Essence's is then the second copy, in the way.
-// It never moved, and an Exalted Orb takes nothing off (2026-12-31).
-describe('a mod that turns from wanted to in the way without moving', () => {
-  const made = mod('Adds # to # Lightning Damage'), rolled = mod('Adds 1 to # Lightning Damage'), cold = mod('Cold Damage');
-  const one = node({ key: 'one', present: [made, cold] }), two = node({ key: 'two', present: [rolled, cold], obstacles: [made] });
-  it('is neither removed nor landed', () => {
-    expect(outcomeWords(one, two, { ...edge('two'), action: 'Exalt' })).toBe('Adds 1 to # Lightning Damage lands');
-    expect(outcomeWords(two, one, { ...edge('one'), action: 'Annul' })).toBe('Adds 1 to # Lightning Damage is removed');
-  });
-  it('and one that did land or come off is still said', () => {
-    expect(outcomeWords(node({ present: [cold] }), node({ key: 'n', present: [cold], obstacles: [made] }), { ...edge('n'), action: 'Exalt' })).toBe('A prefix you did not ask for lands (Adds # to # Lightning Damage)');
+  it('names none on a plan saved before its finishes were kept, where the goal drawn is another item', () => {
+    expect(outcomeWords(held, goal, edge('goal'))).toBe('This part’s goal is reached');
+    expect(outcomeWords(node({ present: [mod('Evasion')] }), goal, edge('goal'))).toBe('Attribute Requirements and Spirit land — finished');
   });
 });

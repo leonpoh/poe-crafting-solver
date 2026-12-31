@@ -16,10 +16,11 @@
 //
 // Usage: node tools/refresh/prices.mjs [--league "Runes of Aldur"] [--patch 0.5.0] [--dry-run]
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { exaltsOf } from './feedValue.mjs';
+import { holdJumps, keepPreviousIfThin, LAST_SHEET, startFrom } from './priceGuard.mjs';
 import { omenPageUrl, priceProvenance } from './priceProvenance.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -152,7 +153,7 @@ const omenId = (key) =>
  * and its quote is kept instead of taken. Measured 2026-09-02, that is 2 of 14 — the Blackblooded (23
  * a day) and the Sovereign (7) — while Whittling trades 839.
  */
-function priceOmens(feedLines, quotes, exalt, rates) {
+function priceOmens(feedLines, quotes, exalt, rates, before = {}) {
   const lines = new Map(feedLines.map((l) => [l.id, l]));
   const omens = {};
   const fallback = [];
@@ -165,6 +166,8 @@ function priceOmens(feedLines, quotes, exalt, rates) {
       continue;
     }
     if (line) thin.push(`${key} (${Math.round(units)}/day)`);
+    // What the last sheet took from a real market is nearer than a quote copied by hand.
+    if (before[key] > 0) { omens[key] = before[key]; continue; }
     const q = quotes?.[key];
     if (!q) continue; // no live line and no quote: leave the key absent rather than mint a free omen
     const rate = rates[q.unit];
@@ -433,6 +436,13 @@ async function getJson(url) {
   return res.json();
 }
 
+/** The sheet the live site runs on, or undefined: a missing or broken copy never stops a refresh. */
+function liveSheet() {
+  const file = join(ROOT, LAST_SHEET);
+  if (!existsSync(file)) return undefined;
+  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return undefined; }
+}
+
 async function main() {
   const leagues = await getJson(`${API}/leagues`);
   // The first entry is the current temporary challenge league, which is the economy people actually
@@ -451,7 +461,8 @@ async function main() {
   if (!exalt) throw new Error('no Exalted Orb in the feed — cannot compute exalt-equivalents');
 
   const file = join(ROOT, `data/patches/${PATCH}/prices.json`);
-  const prev = JSON.parse(readFileSync(file, 'utf8'));
+  const { sheet: prev, last: fromLive } = startFrom(JSON.parse(readFileSync(file, 'utf8')), liveSheet(), league);
+  console.log(`falls back to: ${fromLive ? 'the live site\'s last sheet' : Object.keys(prev.prices).length > 0 ? 'the sheet in the repo' : 'nothing, a new league'} (${prev.updated})`);
   const prices = { ...prev.prices };
 
   // When this sheet first saw the league, which is how `leagueHoldDays` knows the league's age. It
@@ -624,7 +635,7 @@ async function main() {
   if (unpricedMarks.length) console.warn(`  WARNING no price for ${unpricedMarks.join(', ')} (their moves stay unavailable)`);
 
   const ritualFeed = await getJson(`${API}/exchange/current/overview?league=${encodeURIComponent(league)}&type=Ritual`);
-  const { omens, fallback, thin } = priceOmens(ritualFeed.lines, prev.omenQuotes, exalt, rates);
+  const { omens, fallback, thin } = priceOmens(ritualFeed.lines, prev.omenQuotes, exalt, rates, fromLive ? prev.omens : {});
   console.log(`\nomens (1 chaos = ${rates.chaos.toFixed(2)}ex, 1 divine = ${rates.divine.toFixed(2)}ex):`);
   console.log(`  ${Object.keys(omens).length - fallback.length} of ${Object.keys(omens).length} priced live from type=Ritual (${ritualFeed.lines.length} lines).`);
   if (thin.length) console.log(`  too thin to trust, kept the stored quote: ${thin.join(', ')}`);
@@ -715,11 +726,23 @@ async function main() {
       : `  ${fallback.length} omen(s) fell back to the ${ageDays}-day-old quotes: ${fallback.join(', ')}.`;
   console.log(staleness);
 
+  // A thin line that moved keeps its last price, and a price ten times another waits for the next refresh to say so too.
+  const thinOrbs = keepPreviousIfThin(prices, prev.prices, new Set(hard.filter((x) => x.label === 'currency').map((x) => x.name)));
+  const thinBones = keepPreviousIfThin(bones, prev.bones, new Set(hard.filter((x) => x.label === 'bone').map((x) => x.name)));
+  if (thinBones.kept.includes('rib')) thinOrbs.prices.desecrate = thinBones.prices.rib;
+  if (thinBones.kept.includes('rib_ancient')) thinOrbs.prices.desecrate_ancient = thinBones.prices.rib_ancient;
+  const kept = [...thinOrbs.kept, ...thinBones.kept];
+  if (kept.length) console.log(`kept their last price, too thin to trust today: ${kept.join(', ')}`);
+  const now = { prices: thinOrbs.prices, bones: thinBones.prices, omens };
+  const jumps = fromLive ? holdJumps(now, prev, prev.pendingJumps) : { sections: now, pending: {}, confirmed: [] };
+  const waiting = Object.entries(jumps.pending);
+  if (waiting.length) console.log(`moved over ten times, held until the next refresh agrees: ${waiting.map(([k, v]) => `${k} -> ${v}`).join(', ')}`);
+  if (jumps.confirmed.length) console.log(`moved over ten times twice in a row, taken: ${jumps.confirmed.join(', ')}`);
+
   const out = {
     ...prev,
-    prices,
-    bones,
-    omens,
+    ...jumps.sections,
+    pendingJumps: waiting.length ? jumps.pending : undefined,
     // Provenance drives the UI's honesty label (see PriceBasisNote): `estimated` stays TRUE because
     // the desecration and essence entries are still hand-authored guesses, even though currency and
     // omens are now observed. `caveat` says which is which, so the label can't overclaim in EITHER

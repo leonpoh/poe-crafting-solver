@@ -5,7 +5,8 @@ import { actionLabel } from '../lib/engineMap.ts';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { boneNote, boneResultWords, keptOf, canCome, neverKept, withLast, ownWords, foldUseless, junkHere, rerollWhy, roomSide, sameLast, type BoneEnd } from './fullBone.tsx';
 import { keepNote } from './resultNotes.tsx';
-import { markAdded, removedLines, type MiniLine } from './MiniCard.tsx';
+import { changedLines } from './lineChanges.ts';
+import type { MiniLine } from './MiniCard.tsx';
 import { actionWords, effectOf, itemsOf } from './words.ts';
 
 const L = (t: string, k: MiniLine['k'], side: 'prefix' | 'suffix', o: Partial<MiniLine> = {}): MiniLine => ({ t, k, side, ...o });
@@ -174,8 +175,8 @@ describe('a bone on a full item, in words', () => {
 
   it('names a second copy of a mod on offer, and never says two mods came off (2026-12-29)', () => {
     // Boots with an essence's Movement Speed: with junk gone a rolled one is rerolled, with the essence's gone it is taken.
-    const made = L('30% increased Movement Speed (essence)', 'want', 'prefix', { tier: 'essence' }), rolled = L('20% increased Movement Speed', 'want', 'prefix', { desecrated: true });
-    const es = L('Energy Shield', 'want', 'prefix', { desecrated: true }), other = L('Junk prefix', 'junk', 'prefix'), second = L('Junk: second Movement Speed', 'junk', 'prefix', { spare: '30% increased Movement Speed' });
+    const made = L('30% increased Movement Speed (essence)', 'want', 'prefix', { id: 'made speed', tier: 'essence' }), rolled = L('20% increased Movement Speed', 'want', 'prefix', { desecrated: true });
+    const es = L('Energy Shield', 'want', 'prefix', { desecrated: true }), other = L('Junk prefix', 'junk', 'prefix'), second = L('Junk: second Movement Speed', 'junk', 'prefix', { id: 'made speed', spare: '30% increased Movement Speed' });
     const on = (lines: MiniLine[], left: number, thrown: boolean, done = false): BoneEnd => ({ lines, left, thrown, done });
     const boneOther: MiniLine = { ...other, desecrated: true };
     const lists = text('prefix', [made, other, other], [on([made, es, other], -1, false, true), on([rolled, second, other], 1096, true), on([made, other, boneOther], 1223, true),
@@ -315,11 +316,9 @@ describe('a bone on a full item, in words', () => {
 
   it('marks a mod taken off and put back, and a junk mod swapped for the bone’s', () => {
     const back = [life, { ...fire, desecrated: true }, junk, junk];
-    expect(removedLines(before, back, true)).toEqual([{ ...fire, removed: true }]);
-    expect(markAdded(before, back, true).filter((l) => l.added)).toEqual([{ ...fire, desecrated: true, added: true }]);
-    // Any other move only marks a wanted mod as the desecrated one: nothing went and nothing came.
-    expect(removedLines(before, back)).toEqual([]);
-    expect(removedLines(before, missed.lines)).toEqual([{ ...junk, removed: true }]);
+    const marked = (now: readonly MiniLine[]) => changedLines(before, now).filter((l) => l.added || l.removed);
+    expect(marked(back)).toEqual([{ ...fire, desecrated: true, added: true }, { ...fire, removed: true }]);
+    expect(marked(missed.lines)).toEqual([{ ...boneJunk, added: true }, { ...junk, removed: true }]);
   });
 });
 

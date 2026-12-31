@@ -364,8 +364,8 @@ describe('replayPolicy — the solved policy played on real items', () => {
 /**
  * The moves only a solve with bones or essences plays, played concretely — on hand-computed crafts where
  * nothing is abstracted away, so the crafts played must average the solver's own figure: a boss
- * Desecration's offer (three different mods, keep the best) at 5/3, with an Omen of Abyssal Echoes
- * rerolling a bad offer once at 1.16, an Omen of Light at 1.3, a Perfect Essence at 15.
+ * Desecration's offer (three different mods, keep the best) at 5/3 of one side and 3 where it can be of either, with
+ * an Omen of Abyssal Echoes rerolling a bad offer once at 1.16, an Omen of Light at 1.3, a Perfect Essence at 15.
  */
 describe('replayPolicy — Desecrations, the Omen of Light and a Perfect Essence', () => {
   const mk = (id: string, type: 'prefix' | 'suffix', family: string, source: Mod['source']): Mod => ({
@@ -380,15 +380,18 @@ describe('replayPolicy — Desecrations, the Omen of Light and a Perfect Essence
       essence: { prefixes: ['PE1'], suffixes: [] },
     },
   };
+  // Its desecrated mods all on one side.
+  const oneSide: ItemBase = { ...base, id: 'O', pools: { ...base.pools, desecrated: { prefixes: ['DP1', 'DP2', 'DP3', 'DP4'], suffixes: [] } } };
   const data: PatchData = {
     patch: 't',
     mods: new Map([
+      ...['DP2', 'DP3', 'DP4'].map((id) => [id, mk(id, 'prefix', `F${id}`, 'desecrated')] as const),
       ['NP1', mk('NP1', 'prefix', 'Fp1', 'normal')], ['NS1', mk('NS1', 'suffix', 'Fs1', 'normal')],
       ['DP1', mk('DP1', 'prefix', 'FdP', 'desecrated')], ['DS1', mk('DS1', 'suffix', 'FdS', 'desecrated')],
       ['DS2', mk('DS2', 'suffix', 'FdS2', 'desecrated')], ['DS3', mk('DS3', 'suffix', 'FdS3', 'desecrated')],
       ['PE1', mk('PE1', 'prefix', 'Fpe', 'perfect_essence')],
     ]),
-    bases: new Map([['S', base]]),
+    bases: new Map([['S', base], ['O', oneSide]]),
   };
   const placed = (modId: string, fractured = false) => (fractured ? { modId, tierName: 't1', fractured: true } : { modId, tierName: 't1' });
   const rare = (pre: ItemState['prefixes'], suf: ItemState['suffixes']): ItemState => ({ base, level: 100, rarity: 'rare', prefixes: pre, suffixes: suf });
@@ -400,13 +403,17 @@ describe('replayPolicy — Desecrations, the Omen of Light and a Perfect Essence
   });
 
   it.each([
-    // Blackblooded's pool is DP1 and DS1–DS3, and an offer shows three DIFFERENT mods, so it lacks DP1 one
-    // time in four (C(3,3)/C(4,3)) and the forced carved junk costs an Annulment: E = 1 + ¼(1 + E) = 5/3.
+    // Of DP1 to DP4 an offer shows three DIFFERENT mods, so it lacks DP1 one time in four (C(3,3)/C(4,3)) and the
+    // forced carved junk costs an Annulment: E = 1 + ¼(1 + E) = 5/3.
     // With the omen at 0.1 a bad offer is thrown back once: E = 1 + ¼·0.1 + (1/16)(1 + E) = 1.16.
-    ['a plain offer', {}, 5 / 3],
-    ['an Omen of Abyssal Echoes at 0.1, rerolling a bad offer once', { OmenofAbyssalEchoes: 0.1 }, 1.16],
-  ] as const)('keeps the best of three draws and averages V: %s', (_, omens, v) => {
-    const r = markovFromItem(data, bones(omens), rare([placed('NP1', true)], []), [{ modId: 'NP1' }, { modId: 'DP1' }],
+    ['a plain offer', {}, 5 / 3, oneSide],
+    ['an Omen of Abyssal Echoes at 0.1, rerolling a bad offer once', { OmenofAbyssalEchoes: 0.1 }, 1.16, oneSide],
+    // DP1 against DS1–DS3: the bone is of either side, and a suffix one stays one however often it is rerolled.
+    // E = 1 + ½(1 + E) = 3, the omen no help.
+    ['a bone of either side', {}, 3, base],
+    ['a bone of either side, a reroll staying on its side', { OmenofAbyssalEchoes: 0.1 }, 3, base],
+  ] as const)('keeps the best of three draws and averages V: %s', (_, omens, v, on) => {
+    const r = markovFromItem(data, bones(omens), { ...rare([placed('NP1', true)], []), base: on }, [{ modId: 'NP1' }, { modId: 'DP1' }],
       { tolerance: 1e-12, replay: { runs: 100_000, seed: 3 } });
     expect(r.expectedCost).toBeCloseTo(v, 9);
     const rp = played(r.replay);
@@ -415,7 +422,7 @@ describe('replayPolicy — Desecrations, the Omen of Light and a Perfect Essence
   });
 
   it('spends the Echoes omen only when it rerolls: one offer in four here', () => {
-    const r = markovFromItem(data, bones({ OmenofAbyssalEchoes: 0.1 }), rare([placed('NP1', true)], []),
+    const r = markovFromItem(data, bones({ OmenofAbyssalEchoes: 0.1 }), { ...rare([placed('NP1', true)], []), base: oneSide },
       [{ modId: 'NP1' }, { modId: 'DP1' }], { tolerance: 1e-12, replay: { runs: 100_000, seed: 3 } });
     const bone = played(r.replay).spendByMove.find((m) => m.action.currency === 'desecrate')!;
     expect(bone.spent / bone.count).toBeCloseTo(1 + 0.1 / 4, 3);

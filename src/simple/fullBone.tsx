@@ -5,8 +5,9 @@ import type { ReactNode } from 'react';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { ON_FULL } from '../lib/stateWords.ts';
 import { asDrawn, BLOCKS, noted } from './lowRoll.ts';
-import { copyKept, offeredAs } from './twinNames.ts';
-import { markAdded, removedLines, type MiniLine } from './MiniCard.tsx';
+import { offeredAs } from './twinNames.ts';
+import { changedLines } from './lineChanges.ts';
+import type { MiniLine } from './MiniCard.tsx';
 
 /** The side a full item's bone takes its mod off, by its omen; `any` with no omen; undefined for every other move. */
 export function roomSide(label: string): 'prefix' | 'suffix' | 'any' | undefined {
@@ -34,7 +35,7 @@ const bare = (t: string): string => t.replace(/ \((?:essence|crafted)\)$/, '');
  * plan's words, `drawn`: the same lines as drawn.
  */
 export const ownWords = (before: readonly MiniLine[], drawn: readonly MiniLine[]) => (t: string): string => drawn[before.findIndex((l) => l.t === t)]?.t ?? t;
-const changed = (before: readonly MiniLine[], e: BoneEnd): MiniLine[] => copyKept([...markAdded(before, e.lines, true), ...removedLines(before, e.lines, true)], before, e.lines);
+const changed = (before: readonly MiniLine[], e: BoneEnd): MiniLine[] => changedLines(before, e.lines);
 export const gainedOf = (before: readonly MiniLine[], e: BoneEnd): MiniLine[] => changed(before, e).filter((l) => l.added);
 const lostOf = (before: readonly MiniLine[], e: BoneEnd): MiniLine[] => changed(before, e).filter((l) => l.removed);
 

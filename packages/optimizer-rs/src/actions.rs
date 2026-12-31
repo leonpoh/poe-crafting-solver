@@ -19,7 +19,6 @@ pub const PATH_PEND: u32 = 4;
 pub const G_NONE: u32 = 0;
 pub const G_OPEN2: u32 = 1;
 pub const G_WHITTLE: u32 = 2;
-pub const G_ABYSS: u32 = 3;
 pub const G_NO_EXTRA: u32 = 4;
 pub const G_MARK_ON: u32 = 5;
 /// rustProgram.ts `G_MARK_FIRST`: a Forgemark, only before any wanted mod is on the item.
@@ -193,10 +192,11 @@ pub fn atoms_hash(x: &Offer) -> String {
         h2 = (h2 ^ b).wrapping_mul(3266489917);
     };
     let mut key = String::new();
-    for (m, outs) in &x.atoms {
-        mix(*m);
-        mix(outs.len() as f64);
-        for (k, f) in outs {
+    for a in &x.atoms {
+        mix(a.m);
+        mix(f64::from(a.side + if a.carved { 2 } else { 0 }));
+        mix(a.outs.len() as f64);
+        for (k, f) in &a.outs {
             key.clear();
             k.write_key(&mut key);
             for ch in key.bytes() {
@@ -205,9 +205,10 @@ pub fn atoms_hash(x: &Offer) -> String {
             mix(*f);
         }
     }
-    for (p, drop) in &x.scenarios {
-        mix(*p);
-        for d in drop {
+    for sc in &x.scenarios {
+        mix(sc.p);
+        mix(f64::from(sc.side));
+        for d in &sc.drop {
             mix(*d as f64);
         }
     }
@@ -296,8 +297,8 @@ impl Pusher {
 pub fn outcomes(sp: &mut Space, h: &mut dyn Host, cur: Cur, s: &State, op: u32, a: u32, b: u32, c: u32) -> (Dist, Option<Offer>, u32) {
     match op {
         13 => {
-            let (d, pool) = sp.desecrate_outcomes(h, cur, s, a, b);
-            (d, None, pool)
+            let (d, pool, offer) = sp.desecrate_outcomes(h, cur, s, a, b);
+            (d, offer, pool)
         }
         14 => {
             let (d, offer) = sp.desecrate_any_outcomes(h, cur, s, a, b, c != 0);
@@ -370,7 +371,6 @@ impl Space {
                 let w = *whittle_worth.get_or_insert_with(|| h.worth(self.id, W_WHITTLE, &s.key()));
                 w.is_nan() || cost < w
             }
-            G_ABYSS => s.flagged == FLAG_NONE && s.extra == 0 && (s.present & self.spec.essence_mask) == 0,
             G_NO_EXTRA => s.extra == 0,
             G_FULL => {
                 let (p, q) = self.open_by_side(s);
@@ -488,10 +488,12 @@ impl Space {
             if dist.is_empty() {
                 continue;
             }
-            let atoms = if e.pool == POOL_WEIGHTED && dist.len() > 1 { offer } else { None };
+            // A boss's bone that can be of either side is dealt mod by mod, as a plain one is.
+            let dealt = e.pool == POOL_WEIGHTED || offer.is_some();
+            let atoms = if dealt && dist.len() > 1 { offer } else { None };
             let pool = match e.pool {
                 POOL_NONE => None,
-                POOL_WEIGHTED => atoms.as_ref().map(|_| WEIGHTED_POOL),
+                _ if dealt => atoms.as_ref().map(|_| WEIGHTED_POOL),
                 _ => Some(boss_pool as i32),
             };
             let def = Def {
@@ -632,33 +634,7 @@ pub fn describe(defs: &[Def], out: &mut String) {
         }
         if let Some(o) = &d.atoms {
             out.push_str(" atoms=");
-            for (j, (m, outs)) in o.atoms.iter().enumerate() {
-                if j > 0 {
-                    out.push(';');
-                }
-                let _ = write!(out, "{:016x}[", m.to_bits());
-                for (t, (k, p)) in outs.iter().enumerate() {
-                    if t > 0 {
-                        out.push(',');
-                    }
-                    k.write_key(out);
-                    let _ = write!(out, "@{:016x}", p.to_bits());
-                }
-                out.push(']');
-            }
-            out.push_str(" scen=");
-            for (j, (p, drop)) in o.scenarios.iter().enumerate() {
-                if j > 0 {
-                    out.push(';');
-                }
-                let _ = write!(out, "{:016x}/", p.to_bits());
-                for (t, x) in drop.iter().enumerate() {
-                    if t > 0 {
-                        out.push('.');
-                    }
-                    let _ = write!(out, "{}", x);
-                }
-            }
+            crate::desecrate::write_offer(out, o, " scen=");
         }
         out.push('\n');
     }

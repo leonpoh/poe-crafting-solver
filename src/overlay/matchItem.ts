@@ -11,7 +11,7 @@
 import type { PatchData } from '../../packages/engine/src/types.ts';
 import { ALLOWED_PREFIX_MOD, ALLOWED_SUFFIX_MOD, comesFractured } from '../../packages/engine/src/comesFractured.ts';
 import { familiesOf } from '../../packages/engine/src/pool.ts';
-import { isEssenceMod } from '../../packages/engine/src/probability.ts';
+import { essenceRivals, isEssenceMod } from '../../packages/engine/src/probability.ts';
 import type { EngineMarkovResult, EnginePolicyNode, PolicyMod, TargetInput } from '../lib/engineTypes.ts';
 import type { SolveRequest } from '../lib/solve.ts';
 import { voidTier } from '../../packages/optimizer/src/flux.ts';
@@ -385,8 +385,10 @@ function readFor(data: PatchData, stage: MatchStage, rows: readonly PasteRow[], 
   // stage's start item held it: the plan then tracks that one by name, among the obstacles (`resolveSiblings`).
   const jewel = data.bases.get(baseOf(req));
   const heldAtStart = new Set([...(start?.prefixes ?? []), ...(start?.suffixes ?? [])].map((m) => m.modId));
-  // The unwanted mods an essence made that the stage starts with: its plan draws each by name while it is on the item.
-  const madeByEssence = new Set([...(start?.prefixes ?? []), ...(start?.suffixes ?? [])].map((m) => m.modId)
+  // The unwanted mods an essence made that the stage starts with, or that a wanted one's essence gives instead (the Essence of
+  // the Infinite's other attributes): its plan draws each by name while it is on the item.
+  const instead = targets.flatMap((t) => { const mod = data.mods.get(t.modId); return mod && jewel ? essenceRivals(data, jewel.pools.essence, mod).map((m) => m.id) : []; });
+  const madeByEssence = new Set([...heldAtStart, ...instead]
     .filter((id) => stage.plans.some((m) => m.nodes.some((n) => n.obstacles?.some((x) => x.essence && x.text === textOf(id) && x.type === data.mods.get(id)?.type)))
       && isEssenceMod(data.mods.get(id)!) && !targets.some((t) => t.modId === id)));
   const isOther = (id: string): boolean => jewel?.pairedEmotions?.includes(jewel.emotions?.[id] ?? '') === true && !heldAtStart.has(id);

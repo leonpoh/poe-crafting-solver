@@ -104,8 +104,9 @@ const WIDER: Record<string, { req: Lab; prices?: Record<string, number>; omens?:
     plays: [/^essence$/, /^chaos.* whittle/, /^desecrate.* full$/, /^desecrate.* echoes$/] },
   'a wand with the Fracturing Orb': { req: craft('Wands', 82, 20, ['WandMoreSpellDamage', 6], ['IncreasedCastSpeed', 5]), prices: { fracturing: 20 }, on: { fracture: true }, plays: [/^fracture$/] },
   'a low wand with a Forgemark': { req: craft('Wands', 60, 20, ['WandMoreSpellDamage', 6], ['IncreasedCastSpeed', 5]), prices: { 'forgemark:iron': 0.01, 'forgemark:iron_greater': 0.01 }, on: { fracture: true }, plays: [/^forgemark/, /^desecrate.* gnawed/, /^annul/] },
+  'a wand made Rare by an Orb of Alchemy': { req: craft('Wands', 82, 20, ['WandMoreSpellDamage', 6], ['IncreasedCastSpeed', 5]), prices: { alchemy: 0.01, regal: 500, regal_greater: 500, regal_perfect: 500 }, plays: [/^alchemy$/] },
   'a body armour with a Bloodvial': { req: loose({ ...body, targets: [{ modId: 'Body_Armours/Blood_BodyArmourManaRecoupFromEle1', tierDisplay: 1 }, ...body.targets] }, 2, 1),
-    prices: { 'bloodmark:komaki': 30, 'bloodmark:eldra': 30, 'bloodmark:rithva': 30, 'bloodmark:sevira': 30 }, plays: [/^bloodmark$/, /^alchemy$/, /^perfect-essence/] },
+    prices: { 'bloodmark:komaki': 30, 'bloodmark:eldra': 30, 'bloodmark:rithva': 30, 'bloodmark:sevira': 30 }, plays: [/^bloodmark$/, /^perfect-essence/] },
   // A jewel's own moves: an emotion lands one of two mods, and Contempt's moves a slot from one side to the other.
   'a jewel with a third suffix from Potent Liquid Contempt': { req: loose(jewel('Jewels_ruby', ['JewelWarcrySpeed', 1], ['JewelLifeCost', 1], ['JewelIncreasedDuration', 1]), 1, 0),
     prices: { 'emotion:Potent Liquid Contempt': 50 }, plays: [/Contempt$/, /^exalt suffix/] },

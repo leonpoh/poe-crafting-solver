@@ -124,8 +124,8 @@ npm run lint && npm run type-check && npm run type-check:engine && npm run type-
   gear on Mondays (`refresh-streamers.yml`) — so `main` is often ahead of `beta`: merge `main` into `beta`,
   then push. A direct push to `main` prints `remote: Bypassed rule
   violations` — expected.
-- **The source players can read is a copy** (`leonpoh/poe-crafting-solver`, the footer's "Source code" link): after every merge to `main` run
-  `sh scripts/publish-source.sh`. The AGPL asks for the source of the version that is live, so the copy must never fall behind a deploy.
+- **The source players can read is a copy** (`leonpoh/poe-crafting-solver`, the footer's "Source code" link). A scheduled task brings it up to date
+  twice a day, just after the site's own updates (`scripts/publish-source.sh`; the maintainer, 2026-12-31): don't run it after a merge.
 - Check CI through the public API: `https://api.github.com/repos/Dboire9/POE2_HTC/commits/<sha>/check-runs`
   (and `…/status` for Vercel). Unauthenticated calls are limited to 60 an hour — poll 45 s or more apart.
 - `git add -A` sweeps in everything on disk: read `git diff --cached` before committing.
@@ -255,6 +255,10 @@ npm run lint && npm run type-check && npm run type-check:engine && npm run type-
 - React: `waitFor` after a click; never assert on a mock in the same tick.
 - **A step card's result is facts (`did`, `after`: `src/simple/cardFacts.ts`) and its sentence is made from them**: never read a sentence back to
   learn what a result did or where it leads. `src/test/cardRules.ts` checks every card of a plan without a page; a new rule goes there.
+- **Which mods a move landed and took off is said in one place, by which mod each one is** (`PolicyMod.id`, `src/lib/itemMoves.ts`; the lines of a card
+  by `MiniLine.id`, `lineChanges.ts`), never by comparing words; a finish by the plan's own list of its real items (`EnginePolicyEdge.ends`).
+- **Every place that shows a plan asks `planView` (`src/simple/planView.ts`) for a card** (the cards, the recipe, the map, the overlay's strip, the
+  tests): never work out again there which card an item is, what a result does, or what the heading says (`cardHead.ts`).
 - **What a step card says is worked out in `src/simple/cardResults.ts` and only drawn in `LevelLadder.tsx`**; `cardResults.test.ts` follows every
   link of real plans with no page (`src/test/readCards.ts`). New workings go there, never back into the component.
 - **Every link on a step card is followed by `SimpleApp.everyLink.test.tsx`** on real solves, and the card it opens must

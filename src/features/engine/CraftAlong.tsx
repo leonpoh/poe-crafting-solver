@@ -6,6 +6,7 @@ import type { EnginePolicyEdge, EnginePolicyNode } from '../../lib/engineTypes';
 import { formatChance, formatIn, pickUnit, type Rates } from '../../lib/currency';
 import { advance, readSession, startSession, undo, writeSession, type CraftSession, type CraftTab } from '../../lib/craftAlong';
 import { START_OVER, describeItem, outcomeWords } from '../../lib/stateWords';
+import { barsFor } from '../../lib/rerollBars';
 import { FOCUS_RING } from './ui';
 
 /** One outcome as a button: what it did, and how often it happens. */
@@ -121,8 +122,10 @@ const CraftAlong: React.FC<{
   } else if (node.keepsOne) {
     // Best first: the plan keeps whichever of the three is cheapest to finish from.
     const ranked = [...step.edges].sort((a, b) => (nextOf(a)?.expectedCost ?? node.expectedCost) - (nextOf(b)?.expectedCost ?? node.expectedCost));
-    const line = node.rerollAbove;
-    const firstBelow = line === undefined ? -1 : ranked.findIndex((e) => (nextOf(e)?.expectedCost ?? node.expectedCost) > line);
+    const thrown = ranked.map((e) => { const to = nextOf(e) ?? node; const at = barsFor(node, to); return at.length > 0 && at.every((x) => to.expectedCost > x); });
+    // The place from which every offer is thrown back: a bone's two sides have a line each (rerollBars.ts).
+    const kept = thrown.lastIndexOf(false);
+    const firstBelow = kept < thrown.length - 1 ? kept + 1 : -1;
     body = (
       <>
         <p>

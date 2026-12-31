@@ -143,3 +143,6 @@ deploy/.env
 # The overlay app's installer, built by `npm run dist` in overlay-app/ and published to the server, never committed.
 /overlay-app/release/
 /extension-dist/
+
+# The live site's price sheet, copied out by deploy/update.sh for the next refresh to start from
+deploy/last-prices.json

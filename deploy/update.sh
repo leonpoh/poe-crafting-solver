@@ -25,6 +25,9 @@ else
 fi
 
 cd deploy
+# The prices the site runs on now, for the refresh in the build to fall back to and to measure a jump against
+# (tools/refresh/priceGuard.mjs). No container yet, or no file in it: the build does without.
+docker compose cp app:/app/data/patches/0.5.0/prices.json last-prices.json >/dev/null 2>&1 || echo "note: no live price sheet to start from"
 docker compose build --pull
 docker compose up -d --remove-orphans
 docker image prune -f >/dev/null

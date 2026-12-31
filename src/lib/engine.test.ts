@@ -4,7 +4,8 @@ import {
   currencyActions, alternatives, alternativesForItem, type CurrencyAction,
   type EngineMod, type ExistingItem, type ItemModInput,
 } from './engine.ts';
-import { ANCIENT_BONE_FLOOR, desecrationProbability } from '../../packages/engine/src/probability.ts';
+import { ANCIENT_BONE_FLOOR } from '../../packages/engine/src/probability.ts';
+import { desecrationOfferChance } from '../../packages/engine/src/bone.ts';
 import { addBlockedReason, buildItemState } from './engineMap.ts';
 import { familiesOf } from '../../packages/engine/src/pool.ts';
 import { loadPatch, loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
@@ -263,12 +264,11 @@ describe('engine facade — the Quick check’s Desecration rows', () => {
   it('quotes the THREE-mod offer, not the single draw', () => {
     const item = rare([MANA]);
     const [bone] = des(currencyActions(eng, item, { addModId: 'Wands/INTELLIGENCE' }));
-    const draw = desecrationProbability(eng.data, buildItemState(eng.data, item), 'Wands/INTELLIGENCE');
-    expect(draw).toBeGreaterThan(0);
-    // A bone OFFERS three modifiers and you keep one. Quoting `draw` would understate the row by ~3x
-    // and — worse — disagree with every route that spends the same bone.
-    expect(bone!.prob).toBeCloseTo(1 - (1 - draw) ** 3, 12);
-    expect(bone!.prob).toBeGreaterThan(draw);
+    // A bone OFFERS three modifiers and you keep one. Any other number would disagree with every route
+    // that spends the same bone.
+    const offered = desecrationOfferChance(eng.data, buildItemState(eng.data, item), 'Wands/INTELLIGENCE');
+    expect(offered).toBeGreaterThan(0);
+    expect(bone!.prob).toBeCloseTo(offered, 12);
   });
 
   it('a carved mod is addable by a bone and by nothing else on this panel', () => {
@@ -348,24 +348,25 @@ describe('engine facade — the Quick check prices what the routes charge', () =
   it('offers an Ancient bone, drawn at modifier level 40 and charged the Ancient jawbone', () => {
     const acts = currencyActions(shipped, wand, { addModId: 'Wands/Intelligence' });
     const ancient = acts.find((a) => a.label === 'Desecration (Ancient bone)')!;
-    const draw = desecrationProbability(shipped.data, buildItemState(shipped.data, wand), 'Wands/Intelligence',
+    const offered = desecrationOfferChance(shipped.data, buildItemState(shipped.data, wand), 'Wands/Intelligence',
       { floor: ANCIENT_BONE_FLOOR });
-    expect(ancient.prob).toBeCloseTo(1 - (1 - draw) ** 3, 12);
+    expect(ancient.prob).toBeCloseTo(offered, 12);
     expect(ancient.cost).toBeCloseTo(shipped.prices.bones!['jawbone_ancient']!, 9);
     // The bone leaves out weak tiers, never a modifier (`floorFor`), so its offers are not all of level 40 or more.
     expect(ancient.detail).toContain('leaves out tiers under modifier level 40');
   });
 
-  it('offers each bone again with an Omen of Abyssal Echoes: six draws, the omen spent only on a miss', () => {
+  it('offers each bone again with an Omen of Abyssal Echoes: a second three of the same side, the omen spent only on a miss', () => {
     const acts = currencyActions(shipped, wand, { addModId: 'Wands/Intelligence' });
     const plain = acts.find((a) => a.label === 'Desecration')!;
     const echoed = acts.find((a) => a.label === 'Desecration + Omen of Abyssal Echoes')!;
-    const draw = desecrationProbability(shipped.data, buildItemState(shipped.data, wand), 'Wands/Intelligence');
-    // Wanting one mod you reroll exactly when none of the three is it, so it is kept if it shows in
-    // either set of three.
-    expect(echoed.prob).toBeCloseTo(1 - (1 - draw) ** 6, 12);
+    const once = desecrationOfferChance(shipped.data, buildItemState(shipped.data, wand), 'Wands/Intelligence');
+    // Wanting one mod you reroll exactly when none of the three is it, so it is kept if it shows in either set of
+    // three. The bone settled the side first, and both sides of this wand are open: the reroll helps only the half
+    // of the bones that came up on the wanted side.
+    expect(echoed.prob).toBeCloseTo((1 - (1 - 2 * once) ** 2) / 2, 12);
     // The omen is spent only when the first three miss, so the row carries its average spend.
-    expect(echoed.cost).toBeCloseTo(plain.cost! + shipped.prices.omens['OmenofAbyssalEchoes']! * (1 - draw) ** 3, 9);
+    expect(echoed.cost).toBeCloseTo(plain.cost! + shipped.prices.omens['OmenofAbyssalEchoes']! * (1 - once), 9);
   });
 });
 
@@ -855,7 +856,7 @@ describe('engine facade — optimizeItemMarkov (0.5.0)', () => {
     // Each position carries the three facts the graph lays out: the modifier, the side it sits on, and
     // the tier the target was asked at — the last only because `optimizeItemMarkov` is handed the
     // targets, which is the only place `tierDisplay` survives.
-    expect(startNode.present).toContainEqual({ text: '+# to maximum Mana', type: 'prefix', tier: 99 });
+    expect(startNode.present).toContainEqual({ id: MANA, text: '+# to maximum Mana', type: 'prefix', tier: 99 });
     expect(startNode.action).toBeTruthy(); // a human action label
     expect(r.nodes.some((nd) => nd.isGoal && nd.expectedCost === 0)).toBe(true);
     expect(r.edges.some((e) => e.regress)).toBe(true); // a back-arrow exists

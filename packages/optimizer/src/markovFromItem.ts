@@ -28,14 +28,14 @@
 import type { ItemBase, ItemState, PatchData } from '../../engine/src/types.ts';
 import { ALLOWED_PREFIX_MOD, ALLOWED_SUFFIX_MOD, comesFractured, markFractured } from '../../engine/src/comesFractured.ts';
 import { excluded, familiesOf, modTierWeight, resolveMod } from '../../engine/src/pool.ts';
-import { bossOmenAllowed, isEssenceMod } from '../../engine/src/probability.ts';
+import { bossOmenAllowed, essenceRivals, isEssenceMod } from '../../engine/src/probability.ts';
 import { limitsOf } from '../../engine/src/item.ts';
 import type { CurrencyPolicy, Prices } from './cost.ts';
 import { ECHOES_OMEN, pricesForBase } from './cost.ts';
 import type { TierTarget } from './optimize.ts';
 import type { Spare } from './slots.ts';
 import { NO_SPARE, copiesIn, needOf, slotIndexGroups } from './slots.ts';
-import { atomBlock, exactKeep, offerTail, WEIGHTED_POOL } from './markovOffer.ts';
+import { atomBlock, exactKeep, offerTail, settleOffer, type Settled, WEIGHTED_POOL } from './markovOffer.ts';
 import { KeepShared } from './markovKeepShared.ts';
 
 /** Weighted offers whose keep weights are remembered between sweeps (`keepWeights`): ~150 bytes each. */
@@ -122,7 +122,7 @@ import {
 import { abyssMarkOf, heldMarkOf, wantedMarkOf } from './markovAbyss.ts';
 import { Landings } from './markovLandings.ts';
 import type { PolicyEdge, PolicyNode, RouteTable } from './markovRoute.ts';
-import { flagFieldsOf, routeWalk } from './markovRoute.ts';
+import { flagFieldsOf, rerollLines, routeWalk } from './markovRoute.ts';
 import { pruneRoutes } from './markovRoutePrune.ts';
 import type { Holding } from './markovStarts.ts';
 import { startCandidates } from './markovStarts.ts';
@@ -1167,10 +1167,13 @@ function solveOnce(
   // A jewel's crafted mod is marked (`PlacedMod.crafted`), any other base's is told by its pool. One an orb locked is
   // part of the base (`locked`, above), and no emotion can follow it (`emotionless`).
   const heldCraftedMods = heldMods.filter((p) => (p.crafted === true || isEssenceMod(resolveMod(data, p.modId))) && p.fractured !== true && !reshapes(p));
-  const tracked = siblingsWith(heldCraftedMods.map((p) => p.modId));
+  // The other attributes a wanted essence can give (`essenceRivals`) are tracked too: a wrong one takes the item's one
+  // crafted place until it comes off.
+  const rivals = [...new Set(cands.flatMap((c) => essenceRivals(data, pools.essence, c.mod).map((m) => m.id)))];
+  const tracked = siblingsWith([...new Set([...heldCraftedMods.map((p) => p.modId), ...rivals])]);
   // A craft with no room to track an essence's mod by itself counts it as junk, as every craft did before 2026-12-26.
   const siblings = tracked.list.length <= MAX_POSITIONS ? tracked
-    : siblingsWith(heldCraftedMods.filter((p) => p.crafted === true || p.modId === heldMark).map((p) => p.modId));
+    : siblingsWith([...new Set([...heldCraftedMods.filter((p) => p.crafted === true || p.modId === heldMark).map((p) => p.modId), ...rivals])]);
   const list = siblings.list;
   const n = list.length;
   const heldMarkAt = heldMark === undefined ? -1 : list.findIndex((t) => t.mods.some((m) => m.mod.id === heldMark));
@@ -1244,7 +1247,9 @@ function solveOnce(
     if (!list[i]!.obstacle) continue;
     for (const fam of familiesOfTarget(list[i]!)) famBits.set(fam, (famBits.get(fam) ?? 0) | bit(i));
   }
-  const conflicts = [...famBits.values()].filter((m) => popcount(m) > 1);
+  // An item can START with two of one family: a Flux turns one resistance into another beside a rolled one of that kind.
+  const heldBits = list.reduce((m, t, i) => (heldMods.some((p) => t.mods.some((x) => x.mod.id === p.modId) || siblings.blocks.get(p.modId) === i) ? m | bit(i) : m), 0);
+  const conflicts = [...famBits.values()].filter((m) => popcount(m) > 1 && popcount(m & heldBits) < 2);
   /*
    * The one-carved-mod rule is deliberately NOT added to `conflicts`.
    *
@@ -1328,7 +1333,8 @@ function solveOnce(
       .filter((m) => m !== undefined && isEssenceMod(m) && !idxOf.has(m.id));
     // Held crafted modifiers count toward the same cap as the targets. Under the cap there is nothing
     // to refuse: every route the model can build still ends within `limits.crafted`.
-    const stray = craftedTargets + strays.length > limits.crafted ? strays[0] : undefined;
+    const asked = list.filter((t) => !t.obstacle && isEssenceMod(representative(t))).length;
+    const stray = asked + strays.length > limits.crafted ? strays[0] : undefined;
     if (stray) {
       return fail(`${stray.id} is already on the item, and an item holds ${limits.crafted} crafted `
         + 'modifier(s) — Essence, Perfect Essence or Alloy — so remove it, or make it the target');
@@ -1823,7 +1829,7 @@ function solveOnce(
       let j = 0;
       for (const [toKey] of def.dist) index.set(toKey, j++);
       if (j !== end - from) return `internal: ${def.action.currency} from ${key}: its candidate mods do not line up with its outcomes`;
-      const block = atomBlock(def.atoms.atoms.map((x) => ({ m: x.m, outs: x.outs.map(([k, f]) => [index.get(k) ?? -1, f] as const) })), def.atoms.scenarios);
+      const block = atomBlock(def.atoms.atoms.map((x) => ({ ...x, outs: x.outs.map(([k, f]) => [index.get(k) ?? -1, f] as const) })), def.atoms.scenarios);
       if (block.some((v) => v === -1)) return `internal: ${def.action.currency} from ${key}: a candidate mod lands outside its outcomes`;
       while (n + block.length > scratchTo.length) {
         const t = new Int32Array(scratchTo.length * 2); t.set(scratchTo); scratchTo = t;
@@ -2112,10 +2118,10 @@ function solveOnce(
   for (let i = 0; i < N; i++) if (canReachPushForward[i] !== 1) V[i] = Infinity;
   // Reused by every offer evaluation; sized once so the hot loop allocates nothing.
   const keptScratch = new Float64Array(widestOffer);
-  /** P(the offer was thrown back) in the latest `keepWeights` call — read straight after it, never later. */
-  let lastThrow = 0;
-  /** …and the line it threw back below: an offer whose best is dearer to finish from than this. */
-  let lastBar = Infinity;
+  /** …with room for a hand of each side (`exactKeep`). */
+  const handScratch = new Float64Array(2 * widestOffer);
+  /** P(the offer was thrown back) in the latest `keepWeights` call, and the lines it was thrown back over — read straight after it, never later. */
+  const settled: Settled = { thrown: 0, bar: Infinity, suffix: Infinity };
   /**
    * What the player keeps when an action shows several draws and they must take one.
    *
@@ -2131,17 +2137,10 @@ function solveOnce(
    * Desecration pays it. `T^m` is `offerTail` (markovOffer.ts): a boss draw's offers are distinct mods
    * of a small pool, so there it is the hypergeometric share instead of the independent power.
    *
-   * With a REROLL — an Omen of Abyssal Echoes, spent only when used (confirmed 2026-09-10) — the player
-   * sees the first offer and may pay the omen to throw all of it back for a fresh one, which they must
-   * then keep; the fresh three may repeat mods from the first. They throw it back exactly when its best
-   * is worse than the omen plus a fresh offer: c + τ, with τ = Σ P(keep k)·V_k the plain value above.
-   * So outcome k is kept from the first offer when V_k ≤ c + τ, and from the second whenever the first
-   * went back:
-   *
-   *     P'(keep k) = [V_k ≤ c + τ]·P(keep k) + P(throw)·P(keep k),   P(throw) = Σ over V_j > c + τ of P(keep j)
-   *
-   * The weights still sum to one; the value adds the omen's expected spend, P(throw)·c, and leaves
-   * P(throw) in `lastThrow` for the callers that need the spend on its own.
+   * A bone with no boss omen, or with one that can land on either side, is dealt by the rule of bone.ts, mod by mod
+   * (`exactKeep`). A REROLL — an Omen of Abyssal Echoes, spent only when used (confirmed 2026-09-10) — is `settleOffer`'s
+   * (markovOffer.ts): thrown back exactly when its best is worse than the omen plus a fresh offer, of the same side.
+   * The value adds the omen's expected spend and leaves P(throw) in `settled.thrown` for the callers that need it alone.
    *
    * Fills `w` with the probability of ending on each outcome, indexed like `a.to`, and returns Σ w·V —
    * the action's value less its cost. `offerValue`, the closed-form evaluation and the published edges
@@ -2189,61 +2188,43 @@ function solveOnce(
     const offer = I[ib + I_OFFER]!, pool = I[ib + I_POOL]!;
     const o0 = t0 + K; // the offer's order follows its destinations
     sortOffer(m, fromStart);
-    let fresh = 0; // τ: what one fresh offer is worth
+    const rerollCost = F[fb + F_REROLL]!;
     if (pool === WEIGHTED_POOL) {
       // Worked out mod by mod from the candidate mods stored after its odds (`exactKeep`, markovOffer.ts).
       // The weights depend on the order alone, which settles early in a solve: kept per move with the
       // order and the odds they were read from, and reused only while all three match (`KEEP_CACHE` moves).
       const pc = I[ib + I_PROB_CHUNK]!;
+      const sides = P[p0 + K + 1]!, all = sides * K;
       const hit = keepCache.get(m);
       let same = hit !== undefined && hit.pc === pc && hit.p0 === p0 && hit.order.length === K;
       if (same) for (let j = 0; j < K; j++) if (hit!.order[j] !== T[o0 + j]) { same = false; break; }
-      if (same) for (let j = 0; j < K; j++) w[j] = hit!.w[j]!;
-      else {
-        const shared = keepShared.get(pc, p0, K, offer, T, o0);
-        if (shared !== undefined) for (let j = 0; j < K; j++) w[j] = shared[j]!;
-        else {
-          exactKeep(P, p0 + K, K, offer, (r) => T[o0 + r]!, w);
-          keepShared.set(pc, p0, K, offer, T, o0, w);
-        }
-        if (hit !== undefined || keepCache.size < KEEP_CACHE) {
-          const e = hit && hit.order.length === K ? hit : { pc, p0, order: new Int32Array(K), w: new Float64Array(K) };
-          e.pc = pc; e.p0 = p0;
-          for (let j = 0; j < K; j++) { e.order[j] = T[o0 + j]!; e.w[j] = w[j]!; }
-          keepCache.set(m, e);
-        }
+      if (same) return settleOffer(V, T, t0, K, sides, hit!.w, rerollCost, w, settled);
+      let kept = keepShared.get(pc, p0, K, offer, T, o0);
+      if (kept === undefined) {
+        kept = handScratch;
+        exactKeep(P, p0 + K, K, offer, (r) => T[o0 + r]!, handScratch);
+        keepShared.set(pc, p0, K, offer, T, o0, handScratch, all);
       }
-      for (let j = 0; j < K; j++) fresh += V[T[t0 + j]!]! * w[j]!;
-    } else {
-      let tail = 0;
-      for (let j = 0; j < K; j++) tail += P[p0 + j]!;
-      let tailPow = offerTail(tail, offer, pool);
-      for (let j = 0; j < K; j++) {
-        const idx = T[o0 + j]!;
-        tail -= P[p0 + idx]!;
-        const nextPow = offerTail(tail, offer, pool);
-        w[idx] = tailPow - nextPow;
-        fresh += V[T[t0 + idx]!]! * w[idx];
-        tailPow = nextPow;
+      if (hit !== undefined || keepCache.size < KEEP_CACHE) {
+        const e = hit && hit.order.length === K && hit.w.length === all ? hit : { pc, p0, order: new Int32Array(K), w: new Float64Array(all) };
+        e.pc = pc; e.p0 = p0;
+        for (let j = 0; j < K; j++) e.order[j] = T[o0 + j]!;
+        for (let j = 0; j < all; j++) e.w[j] = kept[j]!;
+        keepCache.set(m, e);
       }
+      return settleOffer(V, T, t0, K, sides, kept, rerollCost, w, settled);
     }
-    lastThrow = 0;
-    lastBar = Infinity;
-    const rerollCost = F[fb + F_REROLL]!;
-    if (rerollCost === Infinity) return fresh;
-    const bar = fresh + rerollCost; // anything no worse than paying for a fresh offer is kept
-    lastBar = bar;
-    let thrown = 0;
-    for (let j = 0; j < K; j++) if (V[T[t0 + j]!]! > bar) thrown += w[j]!;
-    if (thrown === 0) return fresh;
-    let kept = 0;
+    let tail = 0;
+    for (let j = 0; j < K; j++) tail += P[p0 + j]!;
+    let tailPow = offerTail(tail, offer, pool);
     for (let j = 0; j < K; j++) {
-      const v = V[T[t0 + j]!]!;
-      w[j] = (v > bar ? 0 : w[j]!) + thrown * w[j]!;
-      kept += w[j]! * v;
+      const idx = T[o0 + j]!;
+      tail -= P[p0 + idx]!;
+      const nextPow = offerTail(tail, offer, pool);
+      handScratch[idx] = tailPow - nextPow;
+      tailPow = nextPow;
     }
-    lastThrow = thrown;
-    return kept + thrown * rerollCost;
+    return settleOffer(V, T, t0, K, 1, handScratch, rerollCost, w, settled);
   };
   const offerValue = (m: number): number => moves.cost(m) + keepWeights(m, keptScratch);
   /** Move `m`'s value against `V` as it stands. */
@@ -2300,7 +2281,7 @@ function solveOnce(
       } else {
         const w = new Float64Array(K);
         keepWeights(y, w, true);
-        if (lastThrow > 0) spend = decline * lastThrow * moves.rerollCost(y);
+        if (settled.thrown > 0) spend = decline * settled.thrown * moves.rerollCost(y);
         for (let j = 0; j < K; j++) {
           const t = moves.to(y, j);
           if (t === i) self += decline * w[j]!;
@@ -2685,7 +2666,7 @@ function solveOnce(
         // `keepWeights`, frozen at V as it stands. Nothing is hoisted for an offer, so a self-outcome
         // shows up in the weights and is split out below.
         keepWeights(m, keptScratch, true);
-        if (lastThrow > 0) spendOf[i] = lastThrow * moves.rerollCost(m);
+        if (settled.thrown > 0) spendOf[i] = settled.thrown * moves.rerollCost(m);
         let self = 0;
         for (let j = 0; j < K; j++) {
           const t = moves.to(m, j);
@@ -3112,7 +3093,7 @@ function solveOnce(
     // In Rust where it holds the moves (push.rs), the same rounds to the last bit.
     seedConverged = rs ? rs.pushForward(V, run) : solvePushForwardExactly({
       ...run, n: N, moves, isGoal: isGoalIdx, finishCost, canFinish: canReachPushForward, V, valueOf,
-      freeze: (m, w) => { keepWeights(m, w, true); return lastThrow > 0 ? lastThrow * moves.rerollCost(m) : 0; },
+      freeze: (m, w) => { keepWeights(m, w, true); return settled.thrown > 0 ? settled.thrown * moves.rerollCost(m) : 0; },
       ...(hasLock ? { lockRow } : {}),
     });
     if (!seedConverged) { // not this method's craft: sweep as before, from the same start
@@ -3296,7 +3277,7 @@ function solveOnce(
     }
     if (moves.offer(m) <= 1 || moves.rerollCost(m) === Infinity || d.currency !== 'desecrate') return { action: d, cost };
     keepWeights(m, keptScratch, true);
-    if (lastThrow > 0) return { action: d, cost: cost + lastThrow * moves.rerollCost(m) };
+    if (settled.thrown > 0) return { action: d, cost: cost + settled.thrown * moves.rerollCost(m) };
     const plain: McAction = {
       currency: 'desecrate',
       ...(d.boss ? { boss: d.boss } : {}), ...(d.side ? { side: d.side } : {}), ...(d.ancient ? { ancient: true } : {}),
@@ -3320,6 +3301,12 @@ function solveOnce(
   const outTo = int32List();
   const outProb = float64List();
   const rerollAbove = new Float64Array(N).fill(NaN);
+  let rerollSuffix: Float64Array | undefined;
+  /** The lines state `i` throws an offer back over, as `keepWeights` just left them. */
+  const rerollsAt = (i: number): void => {
+    rerollAbove[i] = settled.bar;
+    if (settled.suffix !== Infinity) (rerollSuffix ??= new Float64Array(N).fill(NaN))[i] = settled.suffix;
+  };
   /** Per state the plan plays a Lock in: use the orb when its preview is worth at most this to finish from. */
   const lockBar = new Float64Array(N).fill(NaN);
   const lockUsed: number[] = [];
@@ -3348,11 +3335,11 @@ function solveOnce(
     if (shown.action.currency === 'lock') {
       lockBar[i] = lastLockBar;
       // A fallback Desecration with the Omen of Abyssal Echoes rerolls at its own line, read just now.
-      if (shown.action.else?.currency === 'desecrate' && shown.action.else.echoes) rerollAbove[i] = lastBar;
+      if (shown.action.else?.currency === 'desecrate' && shown.action.else.echoes) rerollsAt(i);
     }
     // `published` keeps the omen only where the plan rerolls, having just run the keep rule — so the
-    // line it rerolls below is fresh in `lastBar`, and a player following the plan needs it.
-    if (shown.action.currency === 'desecrate' && shown.action.echoes) rerollAbove[i] = lastBar;
+    // line it rerolls below is fresh in `settled`, and a player following the plan needs it.
+    if (shown.action.currency === 'desecrate' && shown.action.echoes) rerollsAt(i);
     policy.set(key, shown.action);
     act[i] = actionAt(shown.action);
     actCost[i] = shown.cost;
@@ -3379,7 +3366,7 @@ function solveOnce(
     keys: allStates, value: V, act, actions, actCost,
     outStart, outTo: outTo.done(), outProb: outProb.done(),
     goal: isGoalIdx, goalIdx: idxOfState.get(goalKey)!,
-    restartIdx: startIdx, canRestart, rerollAbove, nextAct, nextValue, ...(hasLock ? { lockBar, lockUsed: Uint8Array.from(lockUsed) } : {}),
+    restartIdx: startIdx, canRestart, rerollAbove, ...(rerollSuffix ? { rerollSuffix } : {}), nextAct, nextValue, ...(hasLock ? { lockBar, lockUsed: Uint8Array.from(lockUsed) } : {}),
     positions: list.map(idsOf), slotMasks, obstacles: siblings.obstacles, ...(copies.length ? { copies } : {}),
     suffixes: list.reduce((m, t, i) => (t.type === 'suffix' ? m | bit(i) : m), 0), rolls: sideRolls(data, pools, start.level, siblings),
     ...(whittle && Number.isFinite(whittle.below) ? { whittleLines: whittle.lines } : {}),
@@ -3424,8 +3411,7 @@ function solveOnce(
         cost: prices.omens[ECHOES_OMEN],
         above: (key: StateKey) => {
           const i = idxOfState.get(key);
-          const v = i === undefined ? NaN : rerollAbove[i]!;
-          return Number.isFinite(v) ? v : undefined;
+          return i === undefined ? undefined : rerollLines({ rerollAbove, ...(rerollSuffix ? { rerollSuffix } : {}) }, i);
         },
       } } : {}),
       ...(hasLock ? { lock: {

@@ -13,7 +13,7 @@ import { redoCost, restartable } from './restartStep.ts';
 const eng = { data: loadShippedPatch('data/patches/0.5.0'), prices: loadFrozenPrices() };
 const B = 'Quarterstaves', BASE = 5, RUNES = ['serles-triumph'];
 const mod = (id: string, tierDisplay: number) => ({ modId: `${B}/${id}`, tierDisplay });
-const pre = mod('LocalFireDamage', 5), suf = mod('LocalIncreasedAttackSpeed', 7), late = mod('LocalCriticalStrikeMultiplier', 2);
+const pre = mod('LocalFireDamage', 5), suf = mod('LocalIncreasedAttackSpeed', 7), late = mod('LocalCriticalStrikeMultiplier', 3);
 const rare = (suffixes: object[], runes: string[] = []) => ({ baseId: B, level: 82, rarity: 'rare', prefixes: [pre], suffixes, ...(runes.length ? { runes } : {}) });
 
 describe('a rune socketed last: three steps, each from where the one before leaves the item', () => {

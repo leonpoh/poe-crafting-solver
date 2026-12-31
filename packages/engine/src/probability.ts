@@ -528,11 +528,43 @@ export function perfectEssenceProbability(
   }
 }
 
+const RIVALS = new WeakMap<ItemBase['pools']['essence'], Map<string, readonly Mod[]>>();
+
 /**
- * A non-perfect essence (Lesser/Normal/Greater) forces its guaranteed mod, deterministically — so
- * the probability of obtaining it is 1 (no weights; user: "the essence is deterministic"). Per the
+ * The OTHER modifiers the essence that gives `mod` can give on a base with this essence pool: empty for every essence
+ * that names one. The Essence of the Infinite reads "Strength, Dexterity or Intelligence" and gives one the base can
+ * roll: an Amulet's is one of three, a two-attribute armour's one of two, an Energy Shield armour's always Intelligence.
+ * The data holds one modifier per attribute, so the ones that share the essence's name are the choice (POE2_HTC, 2026-12-22).
+ */
+export function essenceRivals(data: PatchData, pool: ItemBase['pools']['essence'], mod: Mod): readonly Mod[] {
+  if (!isEssenceMod(mod)) return [];
+  let byMod = RIVALS.get(pool);
+  if (!byMod) RIVALS.set(pool, byMod = new Map<string, readonly Mod[]>());
+  let out = byMod.get(mod.id);
+  if (!out) {
+    const name = mod.tiers[0]?.name;
+    out = (mod.type === 'prefix' ? pool.prefixes : pool.suffixes).filter((id) => id !== mod.id)
+      .flatMap((id) => { const m = data.mods.get(id); return m && m.source === mod.source && name !== undefined && m.tiers[0]?.name === name ? [m] : []; });
+    byMod.set(mod.id, out);
+  }
+  return out;
+}
+
+/** What an essence can give on `item` as it finds it: `mod`, and each other attribute not already on it (`essenceRivals`). */
+export const essenceGives = (data: PatchData, item: ItemState, mod: Mod): readonly Mod[] =>
+  [mod, ...essenceRivals(data, item.base.pools.essence, mod).filter((m) => familyAvailable(data, item, m))];
+
+/**
+ * The chance the essence that gives `mod` picks it on `item`. The game publishes no odds for the pick, so each
+ * attribute is counted as equally likely: an estimate.
+ */
+export const essencePickChance = (data: PatchData, item: ItemState, mod: Mod): number => 1 / essenceGives(data, item, mod).length;
+
+/**
+ * A non-perfect essence (Lesser/Normal/Greater) forces its mod: certain when it names one, `essencePickChance` when it
+ * picks an attribute (no weights; user: "the essence is deterministic"). Per the
  * PoE2 rule these apply ONLY to a **Magic** item (adding the mod and converting it to Rare), never a
- * white or an already-Rare item. Returns 1 only if the forced add is legal: item is Magic, the mod
+ * white or an already-Rare item. Above 0 only if the forced add is legal: item is Magic, the mod
  * exists, its side has an open slot, its family isn't already present, and the chosen essence level's
  * tier is within the item's level; otherwise 0. `essenceTier` selects which level (Lesser/Normal/
  * Greater) — an essence mod's tiers ARE its levels; it defaults to the lowest (Lesser).
@@ -548,7 +580,7 @@ export function essenceForcedProbability(
   if (!familyAvailable(data, item, mod)) return 0;
   const tier = mod.tiers[essenceTier ?? 0];
   if (tier === undefined || tier.ilvl > item.level) return 0;
-  return 1;
+  return essencePickChance(data, item, mod);
 }
 
 /** Desecration boss omen: Blackblooded=Kurgal, Liege=Amanamu, Sovereign=Ulaman. */
@@ -663,7 +695,7 @@ export function bossOmenAllowed(category: string): boolean {
  * caller counts with THIS, and phrases its own rejection message.
  */
 export function isEssenceMod(mod: Mod): boolean {
-  // Through `CRAFTED_SOURCES` (pool.ts), which `familiesOf` reads too: the cap that counts these mods
+  // Through `CRAFTED_SOURCES` (pool.ts): the cap that counts these mods
   // and the exclusion group that separates them have to agree on which sources are crafted.
   return CRAFTED_SOURCES.has(mod.source);
 }
@@ -693,17 +725,14 @@ export function desecrationOmenForMod(mod: Mod): DesecrationBossOmen | undefined
  * A bone does not apply a random mod — it OFFERS this many and you take one (you cannot decline; if
  * every offer is bad you still take one). Confirmed by the user, 2026-08-24.
  *
- * This lives OUTSIDE the three probability primitives on purpose. Those answer "what does one draw
- * produce" — `desecrationBossProbability` and `desecrationBossAnySideProbability` are faithful ports
- * of Java's `DesProbability` and are pinned by a differential fixture, which is the oracle for the
- * per-draw number and must stay untouched. The offer is a property of SPENDING a bone, so it is
- * applied by the callers that spend one (`plan.ts`'s desecrate step, and the MDP's desecrate actions).
+ * What the three can be is bone.ts's. `desecrationBossProbability` answers "what does one draw produce", a faithful
+ * port of Java's `DesProbability` pinned by a differential fixture; no planner reads it.
  */
 export const DESECRATION_OFFER_COUNT = 3;
 
 /**
  * An ANCIENT bone's minimum modifier level. The item text reads "Minimum Modifier Level: 40"; a
- * Preserved bone has no such line and draws at 0. It prunes NORMAL tiers below ilvl 40 from all three
+ * Preserved bone has no such line and draws at 0. It prunes NORMAL tiers below ilvl 40 from the
  * offers — every desecrated mod in the data is ilvl 65, so the carved pool is untouched. Confirmed as a
  * bone the player actually uses, 2026-09-10.
  */
@@ -735,34 +764,6 @@ export const abyssMarkFloor = (itemLevel: number): number => Math.ceil((itemLeve
 export const GNAWED_BONE_MAX_ITEM_LEVEL = 64;
 
 /**
- * P(the mod you want is somewhere in the offer), from the probability that ONE draw produces it.
- *
- * The game shows three DIFFERENT mods. For a weighted draw (no boss omen) this treats them as
- * independent: they come from a pool of hundreds whose weights total ~130,000, and no single mod carries
- * a meaningful share of that, so with or without replacement moves this by far less than the assumed
- * desecrated spawn weight already does (see D4). A boss omen's count-uniform draw passes `distinct`,
- * since its pool is a handful of mods and there the difference is large. Worth ~3x on a real base: a specific desecrated mod on a Body Armour goes 0.74% -> 2.21%.
- *
- * `rerolls` is the Omen of Abyssal Echoes: see the three, and if none is the mod, reroll all three once
- * (confirmed 2026-09-10). Wanting one mod, you reroll exactly when it is missing, so it is kept if it
- * shows in either set of three — six draws.
- */
-export function desecrationOffered(pSingleDraw: number, rerolls = 0, distinct = false): number {
-  if (pSingleDraw <= 0) return 0;
-  if (pSingleDraw >= 1) return 1;
-  if (distinct) {
-    // A boss omen's draw: count-uniform over 1/p candidates, and the offer never shows one twice
-    // (confirmed by a player, 2026-11-17), so one offer holds the mod with chance min(1, 3/pool). Boss
-    // pools hold one to eight mods a side, where the independent formula below was far off — 87.5%
-    // instead of certain on a two-mod pool. Each reroll is a fresh, independent offer.
-    const pool = Math.round(1 / pSingleDraw);
-    const once = Math.min(1, DESECRATION_OFFER_COUNT / pool);
-    return 1 - (1 - once) ** (1 + rerolls);
-  }
-  return 1 - (1 - pSingleDraw) ** (DESECRATION_OFFER_COUNT * (1 + rerolls));
-}
-
-/**
  * Boss-omen desecration probability, restricted to the added mod's own slot — a faithful port of
  * `DesProbability.ComputePercentageDesecrated_currency`. A boss omen forces the desecration to add a
  * uniformly-random mod from that boss's desecrated pool for that slot:
@@ -774,7 +775,7 @@ export function desecrationOffered(pSingleDraw: number, rerolls = 0, distinct = 
  *
  * PER D8 (see docs/validation.md) this per-slot number is the **side-constrained** case: it is what a
  * Desecration yields once a Sinistral/Dextral Necromancy omen has locked the draw to one side. The
- * UNCONSTRAINED draw spans both sides — see `desecrationBossAnySideProbability`. Java models only this
+ * whole offer, three of that boss's modifiers of one side, is `desecrationOfferChance` (bone.ts). Java models only this
  * narrow path, so this function (and its differential fixture) stays exactly as ported.
  */
 export function desecrationBossProbability(
@@ -791,159 +792,4 @@ export function desecrationBossProbability(
     if (pm && pm.tags.includes(tag) && rollsAtItemLevel(pm, item.level)) count++;
   }
   return count > 0 ? 1 / count : 0;
-}
-
-/**
- * Boss-omen desecration with NO side omen: the draw spans BOTH sides of that boss's desecrated pool
- * (D8), so the denominator is every candidate the desecration could actually land —
- *   P = 1 / (count of that boss's desecrated mods, both sides, that are LEGAL on this item)
- * where legal means the mod's family isn't already present and its side isn't full. Filtering rather
- * than counting the whole pool is what keeps this a real distribution: an illegal candidate can't be
- * the result, so including it would understate every legal one. This mirrors the MDP's own
- * `desecrateOutcomes` exactly, so the two planners agree.
- *
- * Returns 0 if the desired mod doesn't carry the boss tag or isn't itself legal here. Count-uniform
- * for the same reason as `desecrationBossProbability` — Java ignores weights on this path.
- * Not differential-tested: Java has no unconstrained desecration to compare against.
- */
-export function desecrationBossAnySideProbability(
-  data: PatchData, item: ItemState, desiredModId: string, opts: { omen: DesecrationBossOmen },
-): number {
-  const mod = data.mods.get(desiredModId);
-  if (!mod) return 0;
-  const tag = DES_BOSS_TAG[opts.omen];
-  if (!mod.tags.includes(tag)) return 0;
-  const sideOpen = { prefix: !prefixesFull(item), suffix: !suffixesFull(item) };
-  const legal = (m: Mod): boolean => m.tags.includes(tag) && sideOpen[m.type] && familyAvailable(data, item, m)
-    && rollsAtItemLevel(m, item.level);
-  if (!legal(mod)) return 0;
-  const des = item.base.pools.desecrated;
-  let count = 0;
-  for (const id of [...des.prefixes, ...des.suffixes]) {
-    const pm = data.mods.get(id);
-    if (pm && legal(pm)) count++;
-  }
-  return count > 0 ? 1 / count : 0;
-}
-
-export interface DesecrationOptions {
-  /** Bone-strength floor ilvl (raises the tier floor). Default 0. */
-  floor?: number;
-  /** Desired tier or better. Default 0 (any tier). */
-  minTierIndex?: number;
-  /** Necromancy omen: 'prefix' (Sinistral) or 'suffix' (Dextral) restricts the roll to one side. */
-  constrainTo?: AffixType;
-  /**
-   * An ALTERED COLLARBONE: the same draw with the base's otherworldly mods (`pools.altered`) added to it, at
-   * their assumed weight (`apply_altered.mjs`). Without it those mods are in no bone's draw.
-   */
-  altered?: boolean;
-}
-
-/**
- * Default (no boss omen) desecration probability. The Java engine does NOT model this (its omen enum
- * has no None); per the user's rule the desecrated mods are "meddled with the classic ones", so a
- * plain desecration draws from the COMBINED normal ∪ desecrated pool for the mod's slot, by weight:
- *
- *   P(desiredMod) = weight(desiredMod eligible tiers) / Σ weights of (normal ∪ desecrated) of the slot
- *
- * On a uniform pool this reduces to 1/(normal+desecrated count) — the user's "1 / normal+desecrated"
- * shorthand — but it honours real weights where they differ. Reuses the shared slot-branch math, so
- * both-open / prefix-only / suffix-only and the Sinistral/Dextral (`constrainTo`) constraint all
- * behave as for a normal add. Returns 0 for an illegal add (no bone desecrates the base, wrong source, family
- * present, side full, or the mod isn't in the base's combined pool). Not differential-tested — no Java counterpart.
- */
-export function desecrationProbability(
-  data: PatchData, item: ItemState, desiredModId: string, opts: DesecrationOptions = {},
-): number {
-  // No bone desecrates this base (`NO_BONE`): its draw reads the normal pool too, so it would score every ordinary mod.
-  if (desecrationBoneFor(item.base.category) === undefined) return 0;
-  const mod = data.mods.get(desiredModId);
-  if (!mod) return 0;
-  if (mod.source !== 'normal' && mod.source !== 'desecrated') return 0;
-  if (!familyAvailable(data, item, mod)) return 0;
-  if (mod.type === 'prefix' && prefixesFull(item)) return 0;
-  if (mod.type === 'suffix' && suffixesFull(item)) return 0;
-
-  const alt = opts.altered ? item.base.pools.altered : undefined;
-  const prefixPool = [...item.base.pools.normal.prefixes, ...item.base.pools.desecrated.prefixes, ...(alt?.prefixes ?? [])];
-  const suffixPool = [...item.base.pools.normal.suffixes, ...item.base.pools.desecrated.suffixes, ...(alt?.suffixes ?? [])];
-  if (!prefixPool.includes(desiredModId) && !suffixPool.includes(desiredModId)) return 0;
-
-  const addOpts: AddAffixOptions = { floor: opts.floor ?? 0, occupiedFamilies: itemFamilies(data, item) };
-  if (opts.minTierIndex !== undefined) addOpts.minTierIndex = opts.minTierIndex;
-  if (opts.constrainTo !== undefined) addOpts.constrainTo = opts.constrainTo;
-  return addAffixProbabilityFromPools(data, item, desiredModId, prefixPool, suffixPool, addOpts);
-}
-
-/**
- * The chance that one Desecration with no boss omen OFFERS `desiredModId` at `minTierIndex` or better: that it
- * is among the offer's `DESECRATION_OFFER_COUNT` mods and rolls a tier asked for.
- *
- * The offer shows three DIFFERENT mods (a player's report, 2026-11-17: "you cannot get the same mod twice"),
- * each picked by weight from what is left of the draw `desecrationProbability` reads — the same pools, sides,
- * families and floor. So a mod of mass m_t (its share of the draw) is shown with chance
- *
- *     m_t + Σ_i m_i · m_t/(1 − m_i) + Σ_i Σ_{j≠i} m_i · m_j/(1 − m_i) · m_t/(1 − m_i − m_j)      (i, j ≠ t)
- *
- * and a draw of three mods or fewer is shown whole. This is the MDP's reading of a weighted offer
- * (`exactKeep`, markovOffer.ts) for one mod on a known item; `desecrationOffered`, which reads the three as
- * independent draws, stays for the step planners. 0 where `desecrationProbability` is 0.
- */
-export function desecrationOfferChance(
-  data: PatchData, item: ItemState, desiredModId: string, opts: DesecrationOptions = {},
-): number {
-  const p = desecrationProbability(data, item, desiredModId, opts);
-  if (!(p > 0)) return 0;
-  const mod = resolveMod(data, desiredModId);
-  const floor = opts.floor ?? 0;
-  const cap = item.level;
-  const all = modTierWeight(mod, floor, cap, 0);
-  const good = modTierWeight(mod, floor, cap, opts.minTierIndex ?? 0);
-  // The sides the draw reads, as `addAffixProbabilityFromPools` branches: both when both are open and hold
-  // weight, else the mod's own (its being drawable at all is what `p > 0` said).
-  const occupied = itemFamilies(data, item);
-  const alt = opts.altered ? item.base.pools.altered : undefined;
-  const limits = limitsOf(item.base);
-  const pools = {
-    prefix: [...item.base.pools.normal.prefixes, ...item.base.pools.desecrated.prefixes, ...(alt?.prefixes ?? [])],
-    suffix: [...item.base.pools.normal.suffixes, ...item.base.pools.desecrated.suffixes, ...(alt?.suffixes ?? [])],
-  };
-  const open = {
-    prefix: opts.constrainTo !== 'suffix' && prefixCount(item) < limits.prefixes,
-    suffix: opts.constrainTo !== 'prefix' && suffixCount(item) < limits.suffixes,
-  };
-  const weightsOf = (side: AffixType): Map<string, number> => {
-    const out = new Map<string, number>();
-    if (!open[side]) return out;
-    for (const id of pools[side]) {
-      const m = resolveMod(data, id);
-      if (familiesOf(m).some((f) => occupied.has(f))) continue;
-      const w = modTierWeight(m, floor, cap);
-      if (w > 0) out.set(id, w);
-    }
-    return out;
-  };
-  const prefixW = weightsOf('prefix');
-  const suffixW = weightsOf('suffix');
-  const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0);
-  const both = sum(prefixW) > 0 && sum(suffixW) > 0;
-  const drawn = both ? new Map([...prefixW, ...suffixW]) : mod.type === 'prefix' ? prefixW : suffixW;
-  const total = sum(drawn);
-  if (!(total > 0) || !drawn.has(desiredModId)) return 0;
-  const tierShare = good / all;
-  if (drawn.size <= DESECRATION_OFFER_COUNT) return tierShare;
-  const mt = all / total;
-  const others = [...drawn].filter(([id]) => id !== desiredModId).map(([, w]) => w / total);
-  let shown = mt;
-  for (let i = 0; i < others.length; i++) {
-    const mi = others[i]!;
-    shown += mi * mt / (1 - mi);
-    for (let j = 0; j < others.length; j++) {
-      if (j === i) continue;
-      const mj = others[j]!;
-      shown += mi * (mj / (1 - mi)) * (mt / (1 - mi - mj));
-    }
-  }
-  return Math.min(1, shown) * tierShare;
 }

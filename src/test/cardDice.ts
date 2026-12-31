@@ -3,6 +3,7 @@
 // items at those chances. The plan knows how many junk mods an item holds, not which: the item is made with each junk it could hold,
 // as likely as an orb rolls it, so a card with junk is right to within a few percent and one without is right to the last digit.
 import { fluxRoute } from '../../packages/optimizer/src/flux.ts';
+import { boneAllIn } from '../../packages/engine/src/bone.ts';
 import { addDraws, desecrationCandidates, moveOutcomes, type BoneCandidate, type EmuMove } from '../../packages/engine/src/emulate.ts';
 import { forgemarkFloor } from '../../packages/engine/src/forgemarks.ts';
 import { limitsOf, sideCap } from '../../packages/engine/src/item.ts';
@@ -12,6 +13,7 @@ import { CATALYST_BY_ID, omenMultiplier } from '../../packages/engine/src/qualit
 import { ALLOWED_PREFIX_MOD, ALLOWED_SUFFIX_MOD, comesFractured, markFractured } from '../../packages/engine/src/comesFractured.ts';
 import { withRunes } from '../../packages/engine/src/runes.ts';
 import type { ItemState, Mod, PatchData, PlacedMod } from '../../packages/engine/src/types.ts';
+import { rerollLines } from '../../packages/optimizer/src/markovRoute.ts';
 import { CONTEMPT_TARGET, type McAction } from '../../packages/optimizer/src/markovActions.ts';
 import { FRAC_MULTI_DEAD, craftedTargetOf, extraOn, flagLowOf, blockedLowOf, decodeState, flaggedTarget, fracJunkSide, FRAC_FLAGGED_JUNK, has, isPend, lockedTargets, lowAt, secondCopies, tracksBlocked, type McState, type StateKey } from '../../packages/optimizer/src/markovState.ts';
 import { toTierTargets } from '../lib/engineMap.ts';
@@ -234,31 +236,29 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     return d;
   };
   const omen = (s?: Side) => (s ? { omen: s === 'prefix' ? 'sinistral' as const : 'dextral' as const } : {});
-  /** The chance each offer is the one kept: the best of three different mods, each at a tier of its own. */
-  const kept = (cands: readonly BoneCandidate[], it: ItemState, left: string, bar: number | undefined): Dist | string => {
-    const W = cands.reduce((a, c) => a + c.w, 0);
+  /**
+   * The chance each offer is the one kept: the best of the three a bone deals (bone.ts), each at a tier of its own. The bone
+   * settles the side first, and a reroll stays on it. `bar`: the plan's reroll line for a side.
+   */
+  const kept = (cands: readonly BoneCandidate[], it: ItemState, left: string, bar: ((side: Side) => number) | undefined): Dist | string => {
     const atoms = cands.map((c) => {
       const outs = new Map<string, number>(), T = c.tiers.reduce((a, x) => a + x.w, 0);
       for (const x of c.tiers) { const id = end(put(it, c.mod, x.name, { desecrated: true }), false, left); outs.set(id, (outs.get(id) ?? 0) + x.w / T); }
-      return { m: c.w / W, outs };
+      return outs;
     });
-    const ids = [...new Set(atoms.flatMap((a) => [...a.outs.keys()]))];
+    const ids = [...new Set(atoms.flatMap((a) => [...a.keys()]))];
     const cost = (id: string): number | undefined => (id.startsWith('DONE') ? 0 : near.get(id) ?? costOf.get(id));
     const lost = ids.find((id) => cost(id) === undefined);
     if (lost !== undefined) return `the plan has no item "${lost}"`;
     ids.sort((a, b) => cost(a)! - cost(b)!);
-    const within = (from: number): number => {
-      const F = atoms.map((a) => ids.slice(from).reduce((s, id) => s + (a.outs.get(id) ?? 0), 0));
-      if (atoms.length <= 3) return F.reduce((a, b) => a * b, 1);
-      const g = atoms.map((a, i) => a.m * F[i]!), G = g.reduce((a, b) => a + b, 0);
-      let sum = 0;
-      for (let i = 0; i < atoms.length; i++) for (let j = 0; j < atoms.length; j++) if (i !== j) sum += g[i]! * g[j]! / (1 - atoms[i]!.m) * (G - g[i]! - g[j]!) / (1 - atoms[i]!.m - atoms[j]!.m);
-      return sum;
-    };
-    const tail = ids.map((_, k) => within(k)), once = ids.map((_, k) => tail[k]! - (tail[k + 1] ?? 0));
-    const again = bar === undefined ? 0 : ids.reduce((s, id, k) => s + (cost(id)! > bar ? once[k]! : 0), 0);
-    const out: Dist = new Map();
-    ids.forEach((id, k) => add(out, id, (bar !== undefined && cost(id)! > bar ? 0 : once[k]!) + again * once[k]!));
+    const out: Dist = new Map(), sides = SIDES.filter((s) => cands.some((c) => c.side === s));
+    for (const side of sides) {
+      const own = cands.flatMap((c, i) => (c.side === side ? [i] : [])), cards = own.map((i) => cands[i]!);
+      const tail = ids.map((_, k) => boneAllIn(cards, own.map((i) => ids.slice(k).reduce((s, id) => s + (atoms[i]!.get(id) ?? 0), 0))));
+      const once = ids.map((_, k) => tail[k]! - (tail[k + 1] ?? 0)), line = bar?.(side) ?? Infinity;
+      const again = ids.reduce((s, id, k) => s + (cost(id)! > line ? once[k]! : 0), 0);
+      ids.forEach((id, k) => add(out, id, ((cost(id)! > line ? 0 : once[k]!) + again * once[k]!) / sides.length));
+    }
     return out;
   };
   /** Everything a bone can offer where the emulator has no grade for it: on the Mark, and the Altered Collarbone's. */
@@ -272,7 +272,7 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
         if (excluded(mod, on)) return [];
         const from = floorFor(mod, floor, at.level), tiers = mod.tiers.filter((x) => x.ilvl >= from && x.ilvl <= at.level && x.weight > 0).map((x) => ({ name: x.name, w: x.weight }));
         const w = tiers.reduce((s, x) => s + x.w, 0);
-        return w > 0 ? [{ mod, side, w, tiers }] : [];
+        return w > 0 ? [{ mod, side, w, tiers, carved: mod.source === 'desecrated' }] : [];
       });
     });
   };
@@ -368,11 +368,11 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
         return out;
       }
       case 'desecrate': {
-        const barAt = (s: number): number | undefined => { const b = t!.rerollAbove[s]!; return Number.isNaN(b) ? undefined : b; };
+        const barAt = (s: number) => { const b = rerollLines(t!, s); return b && ((side: Side): number => b[side]); };
         if (a.over === undefined) return kept(offers(it, a), it, '', a.echoes ? barAt(i) : undefined);
         for (const x of moveOutcomes(data, it, { kind: 'annul', ...omen(a.side) })) {
           const mid = full(ofItem(x.item));
-          let bar: number | undefined;
+          let bar: ReturnType<typeof barAt>;
           for (let e = t!.outStart[i]!; e < t!.outStart[i + 1]!; e++) { const j = t!.outTo[e]!, q = decodeState(t!.keys[j]!); if (isPend(t!.keys[j]!) && full({ ...seenOf(q), mark: false }) === mid) bar = barAt(j); }
           const d = kept(offers(x.item, a), x.item, '', bar);
           if (typeof d === 'string') return d;

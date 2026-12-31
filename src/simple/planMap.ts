@@ -2,13 +2,9 @@
 // draws them one at a time), set out in one column per level, with an arrow for every result of every move.
 // Pure: PlanMap.tsx lays it out and draws it.
 import type { EnginePolicyNode, EngineMarkovResult, EnginePolicyEdge } from '../lib/engineTypes.ts';
-import type { ItemLook } from './StateStrip.tsx';
-import { wantedCount } from './cardWords.tsx';
-import type { Level, WalkStep } from './words.ts';
-import { aimsIn, didWords, visitsOf } from './words.ts';
-import type { After } from './cardFacts.ts';
-import { twinFinder } from './cardRows.ts';
-import { levelCards } from './ladderIndex.ts';
+import type { Dest } from './cardResults.ts';
+import { spotIn, type PlanView } from './planView.ts';
+import { visitsOf, type WalkStep } from './words.ts';
 
 /** Where one result of a move leaves you. */
 export type Where =
@@ -74,70 +70,45 @@ export interface PlanMapData {
   readonly total: number;
 }
 
-/** Where a result sends you (cardFacts.ts `After`), as the map draws it. */
-function whereOf({ end, move, far }: After, stepTo: (n: number) => string | undefined): Pick<MapResult, 'to' | 'via' | 'far'> {
-  const id = end.k === 'step' ? stepTo(end.n) : undefined;
-  const to: Where = end.k === 'done' || end.k === 'restart' ? { kind: end.k } : id ? { kind: 'card', id } : { kind: 'again' };
-  // Its omens go with the orb, and it says when it is not the only move in between, as the step card does (2026-12-30).
-  return move === undefined ? { to } : { to, via: move, ...(far ? { far } : {}) };
+/** Where a result's link leads on the step card (cardResults.ts `Dest`), as the map draws it. */
+function whereOf(d: Dest | undefined, no: number): Where {
+  switch (d?.k) {
+    case 'finished': case 'nextPart': case 'lockIn': return { kind: 'done' };
+    case 'newWhite': case 'startOver': return { kind: 'restart' };
+    case 'card': return { kind: 'card', id: `${no}-${d.row + 1}` };
+    case 'spot': return { kind: 'card', id: d.spot };
+    case 'level': return { kind: 'card', id: `${d.n}-1` };
+    default: return { kind: 'again' };
+  }
 }
 
 /**
- * The plan as a map: a column per level, a card per step card, and every result of every move. `m` is the solve the
- * walkthrough `steps` came from (for how often each card is reached); `levels` is `levelsOf(m)`; `slotOf`: the group a
- * wanted mod is in.
+ * The plan as a map: a column per level, a card per step card, and every result of every move, as the step card says them
+ * (planView.ts). `m` is the solve the cards came from, for how often each is reached.
  */
-export function planMap(m: EngineMarkovResult, levels: readonly Level[], steps: readonly WalkStep[], slotOf?: ItemLook['slotOf']): PlanMapData {
+export function planMap(m: EngineMarkovResult, view: PlanView): PlanMapData {
   const start = m.nodes.find((n) => n.isStart);
-  const byKey = new Map(m.nodes.map((n) => [n.key, n]));
   const out = new Map<string, EnginePolicyEdge[]>();
   for (const e of m.edges) (out.get(e.from) ?? out.set(e.from, []).get(e.from)!).push(e);
-  const visits = start ? visitsOf(m, start, byKey, out) : new Map<string, number>();
-  const goal = m.nodes.find((n) => n.isGoal);
-  const total = (goal && wantedCount(goal.present, { slotOf })) ?? (levels.at(-1)?.have ?? 0) + 1;
-
-  // First pass: the cards of each level and the card each numbered step belongs to.
-  const idOfStep = new Map<number, string>();
-  const shells = levels.map((L, li) => {
-    const { no, held, entry, rows } = levelCards(L, li, steps, { slotOf });
-    rows.forEach((r, ri) => { for (const s of r.states) idOfStep.set(s.n, `${no}-${ri + 1}`); });
-    const aims = aimsIn(L.until, entry?.present, slotOf);
-    return { li, no, held, aims, rows };
-  });
-
-  // Past the cap an item may have no card of its own while a card draws one just like it: that is where the step card sends you.
-  const twinOf = twinFinder(shells.flatMap((s) => s.rows));
-
+  const visits = start ? visitsOf(m, start, new Map(m.nodes.map((n) => [n.key, n])), out) : new Map<string, number>();
   const byId = new Map<string, MapCard>();
   const edges: MapEdge[] = [];
-  const colOfId = new Map<string, number>();
-  shells.forEach((s) => s.rows.forEach((_, ri) => colOfId.set(`${s.no}-${ri + 1}`, s.li)));
-
-  const columns: MapColumn[] = shells.map((s) => {
-    const cards = s.rows.map((row, ri): MapCard => {
-      const lead = row.states[0]!;
-      const id = `${s.no}-${ri + 1}`;
-      const v = row.states.reduce((a, st) => a + (visits.get(st.node.key) ?? 0), 0);
-      // One line per result that reads the same and goes to the same place, as the card lists them.
+  const columns: MapColumn[] = view.levels.map((_, li) => {
+    const L = view.level(li), no = L.N(li);
+    const cards = L.rows.map((row, ri): MapCard => {
+      const card = L.card(ri), id = spotIn(L, li, ri);
+      // One line per result that reads the same and goes to the same place.
       const merged = new Map<string, MapResult>();
-      for (const o of [{ chance: lead.chance, what: lead.hope, did: lead.did, after: lead.after, node: lead.nextNode }, ...lead.otherwise]) {
-        if (!(o.chance > 0)) continue;
-        const said = whereOf(o.after, (n) => idOfStep.get(n));
-        const twin = said.via && o.node?.action ? idOfStep.get(twinOf(o.node)?.n ?? NaN) : undefined;
-        const w: ReturnType<typeof whereOf> = twin ? { to: { kind: 'card', id: twin } } : said;
-        // A result that leads back to this very card changes nothing a player can see: "do it again".
-        const to: Where = w.to.kind === 'card' && w.to.id === id && !w.via ? { kind: 'again' } : w.to;
-        // The arrow to the finish says it is finished.
-        const what = o.did.changes.length > 0 ? didWords({ changes: o.did.changes }) : o.what;
-        const k = `${what}|${JSON.stringify(to)}|${w.via ?? ''}|${w.far ?? ''}`;
-        const g = merged.get(k);
-        merged.set(k, g ? { ...g, p: g.p + o.chance } : { p: o.chance, what, to, ...(w.via ? { via: w.via } : {}), ...(w.far ? { far: w.far } : {}) });
+      for (const r of card.results) {
+        const to = whereOf(card.dest(r), no), via = r.then?.use, far = r.then?.far === true;
+        const k = `${r.what}|${JSON.stringify(to)}|${via ?? ''}|${far}`, g = merged.get(k);
+        merged.set(k, g ? { ...g, p: g.p + r.p } : { p: r.p, what: r.what, to, ...(via ? { via } : {}), ...(far ? { far: true as const } : {}) });
       }
-      const results = [...merged.values()].sort((a, b) => b.p - a.p);
-      return { id, no: id.replace('-', '.'), col: s.li, lead, count: row.states.length, onRoute: row.states.some((x) => x.onRoute), visits: v, results };
+      return { id, no: id.replace('-', '.'), col: li, lead: row.states[0]!, count: row.states.length, onRoute: row.states.some((x) => x.onRoute),
+        visits: row.states.reduce((a, st) => a + (visits.get(st.node.key) ?? 0), 0), results: [...merged.values()].sort((a, b) => b.p - a.p) };
     });
     for (const c of cards) byId.set(c.id, c);
-    return { no: s.no, held: s.held, aims: s.aims, cards };
+    return { no, held: L.held, aims: L.head().wantNow, cards };
   });
 
   for (const c of byId.values()) {
@@ -149,12 +120,12 @@ export function planMap(m: EngineMarkovResult, levels: readonly Level[], steps: 
       to.set(k, (to.get(k) ?? 0) + r.p);
     }
     for (const [k, p] of to) {
-      const col = k === 'done' ? Infinity : colOfId.get(k) ?? c.col;
+      const col = k === 'done' ? Infinity : byId.get(k)?.col ?? c.col;
       const kind: MapEdge['kind'] = k === 'done' ? 'done' : col > c.col ? 'up' : col < c.col ? 'back' : 'side';
       edges.push({ from: c.id, to: k, p, flow: c.visits * p, kind });
     }
   }
-  return { columns, edges, byId, total };
+  return { columns, edges, byId, total: view.total };
 }
 
 /** The share of a card's results that start the craft over on a new base, or change nothing. */

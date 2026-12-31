@@ -1032,7 +1032,6 @@
   "cant.level": "“{mod}” at tier {tier} needs item level {needs}, and this item is level {level}. Pick a lower tier or a higher item level.",
   "cant.levelGroup": "Getting {need} of the mods in your group at the tiers you asked needs item level {needs}, and this item is level {level}. Pick lower tiers or a higher item level.",
   "cant.pair": "An item can’t have both “{a}” and “{b}”. Remove one, or group them if either will do.",
-  "cant.pairPlanner": "This planner can’t plan “{a}” and “{b}” on one item. Remove one, or group them if either will do.",
   "run.hereShort": "Keep this tab open. You can press Stop at any time.",
   "run.hereMore": "What happens to the plan",
   "open.library": "Opened from the craft library.",

@@ -82,7 +82,7 @@ describe('mapMarkov — naming a Desecration', () => {
 });
 
 /**
- * Each position of a policy state carries the three facts the graph lays out: the modifier, the SIDE it
+ * Each position of a policy state carries what the graph lays out: the modifier (its id and words), the SIDE it
  * sits on, and the TIER the target asked for. The last is the ask, not a roll — a present position
  * means "at that tier or better" and the state does not record which — so it is only ever as specific
  * as the ask was.
@@ -110,8 +110,8 @@ describe('mapMarkov — a position names its side and the tier it was asked at',
     const out = mapMarkov(data, withPositions([['p'], ['s']]), false,
       [{ modId: 'p', tierDisplay: 2 }, { modId: 's', tierDisplay: 1 }]);
     expect(out.nodes[0]!.present).toEqual([
-      { text: 'Spell Damage', type: 'prefix', tier: 2 },
-      { text: 'Cast Speed', type: 'suffix', tier: 1 },
+      { id: 'p', text: 'Spell Damage', type: 'prefix', tier: 2 },
+      { id: 's', text: 'Cast Speed', type: 'suffix', tier: 1 },
     ]);
   });
 
@@ -123,17 +123,17 @@ describe('mapMarkov — a position names its side and the tier it was asked at',
   it('shows no tier for a merged position whose members were asked at different tiers', () => {
     const agree = mapMarkov(data, withPositions([['c', 'l']]), false,
       [{ modId: 'c', tierDisplay: 3 }, { modId: 'l', tierDisplay: 3 }]);
-    expect(agree.nodes[0]!.present[0]).toEqual({ text: 'Cold or Lightning', type: 'prefix', tier: 3 });
+    expect(agree.nodes[0]!.present[0]).toEqual({ id: 'c', text: 'Cold or Lightning', type: 'prefix', tier: 3 });
 
     const differ = mapMarkov(data, withPositions([['c', 'l']]), false,
       [{ modId: 'c', tierDisplay: 3 }, { modId: 'l', tierDisplay: 1 }]);
-    expect(differ.nodes[0]!.present[0]).toEqual({ text: 'Cold or Lightning', type: 'prefix' });
+    expect(differ.nodes[0]!.present[0]).toEqual({ id: 'c', text: 'Cold or Lightning', type: 'prefix' });
   });
 
   /** No targets, no tiers — the side still comes through, and nothing is invented. */
   it('leaves the tier off when the caller gave no targets', () => {
     const out = mapMarkov(data, withPositions([['p']]), false);
-    expect(out.nodes[0]!.present[0]).toEqual({ text: 'Spell Damage', type: 'prefix' });
+    expect(out.nodes[0]!.present[0]).toEqual({ id: 'p', text: 'Spell Damage', type: 'prefix' });
   });
 });
 
@@ -193,7 +193,7 @@ describe('mapMarkov — a mod in the way of a target', () => {
       ],
     } as unknown as Parameters<typeof mapMarkov>[1];
     const out = mapMarkov(data, res);
-    expect(out.nodes[0]!.obstacles).toEqual([{ text: 'Map contains an additional Essence', type: 'prefix' }]);
+    expect(out.nodes[0]!.obstacles).toEqual([{ id: 'Tablets/MapAdditionalEssence', text: 'Map contains an additional Essence', type: 'prefix' }]);
     expect(out.nodes[1]!.obstacles).toBeUndefined();
   });
 });

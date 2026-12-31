@@ -756,8 +756,8 @@ export function enumerateStates(
  *
  * A `blocked` position is a NAMED target rolled below the tier you asked for (or a mod of its family on its side).
  * Usually its slot is then unmet, and the slot test below refuses the item however relaxed `spare` is. But another
- * member of the slot can fill it with the low roll still there: an essence's copy excludes no rolled mod of its family
- * (`familiesOf`), and a resistance a Flux will turn is another family. The low roll is then a mod nobody asked for, so
+ * member of the slot can fill it with the low roll still there: a resistance a Flux will turn is
+ * another family. The low roll is then a mod nobody asked for, so
  * it counts against the free slots of its side, as junk does. The state keeps it as `blocked`, not junk: its family
  * stays out of the pool and a removal still frees it. Until 2026-12-29 any blocked position refused the item, and a
  * plan went on crafting one that held everything asked for.

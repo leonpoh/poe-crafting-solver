@@ -131,13 +131,15 @@ pub struct Solve {
 #[derive(Default)]
 pub struct Ctx {
     kept: Vec<f64>,
+    /// `handScratch`: twice as wide, a hand of each side (`exactKeep`).
+    hand: Vec<f64>,
     pub last_throw: f64,
     keeps: Seen,
 }
 
 impl Ctx {
     pub fn new(widest: usize) -> Ctx {
-        Ctx { kept: vec![0.0; widest.max(1)], ..Default::default() }
+        Ctx { kept: vec![0.0; widest.max(1)], hand: vec![0.0; 2 * widest.max(1)], ..Default::default() }
     }
     /// The keep weights' buffer, out while its owner reads it beside this `Ctx`: `give_kept` puts it back.
     pub fn take_kept(&mut self) -> Vec<f64> {
@@ -300,18 +302,15 @@ impl Solve {
                 t[o0 + (q + 1) as usize] = cur;
             }
         }
-        let mut fresh = 0.0;
+        let mut hand = std::mem::take(&mut c.hand);
+        let mut sides = 1;
+        let p = &self.odds[pc as usize];
+        let p0 = p0 as usize;
         if pool == WEIGHTED_POOL {
             let order = &self.out_mut(tc)[o0..o0 + k];
-            let p = &self.odds[pc as usize];
-            STORE.with(|s| s.borrow_mut().weights(&mut c.keeps, m, p, pc, p0 as usize + k, offer, order, w));
-            let t = &*self.out_mut(tc);
-            for j in 0..k {
-                fresh += self.v[t[t0 + j] as usize] * w[j];
-            }
+            sides = p[p0 + k + 1] as usize;
+            STORE.with(|s| s.borrow_mut().weights(&mut c.keeps, m, p, pc, p0 + k, offer, order, &mut hand));
         } else {
-            let p = &self.odds[pc as usize];
-            let p0 = p0 as usize;
             let t = &*self.out_mut(tc);
             let mut tail = 0.0;
             for j in 0..k {
@@ -322,34 +321,61 @@ impl Solve {
                 let idx = t[o0 + j] as usize;
                 tail -= p[p0 + idx];
                 let next_pow = offer_tail(tail, offer, pool);
-                w[idx] = tail_pow - next_pow;
-                fresh += self.v[t[t0 + idx] as usize] * w[idx];
+                hand[idx] = tail_pow - next_pow;
                 tail_pow = next_pow;
             }
         }
-        c.last_throw = 0.0;
-        if reroll == f64::INFINITY {
-            return fresh;
-        }
-        let bar = fresh + reroll;
-        let t = &*self.out_mut(tc);
-        let mut thrown = 0.0;
-        for j in 0..k {
-            if self.v[t[t0 + j] as usize] > bar {
-                thrown += w[j];
-            }
-        }
-        if thrown == 0.0 {
-            return fresh;
-        }
-        let mut kept = 0.0;
-        for j in 0..k {
-            let v = self.v[t[t0 + j] as usize];
-            w[j] = (if v > bar { 0.0 } else { w[j] }) + thrown * w[j];
-            kept += w[j] * v;
-        }
+        let t = &self.out_mut(tc)[t0..t0 + k];
+        let (value, thrown) = self.settle_offer(t, sides, &hand, reroll, w);
+        c.hand = hand;
         c.last_throw = thrown;
-        kept + thrown * reroll
+        value
+    }
+
+    /// markovOffer.ts `settleOffer`: the value, and P(the offer was thrown back).
+    fn settle_offer(&self, t: &[i32], sides: usize, kept: &[f64], reroll: f64, w: &mut [f64]) -> (f64, f64) {
+        let k = t.len();
+        let v = |j: usize| self.v[t[j] as usize];
+        let chance = 1.0 / sides as f64;
+        let (mut value, mut all_thrown) = (0.0, 0.0);
+        w[..k].fill(0.0);
+        for s in 0..sides {
+            let kept = &kept[s * k..(s + 1) * k];
+            let mut fresh = 0.0;
+            for j in 0..k {
+                if kept[j] > 0.0 {
+                    fresh += v(j) * kept[j];
+                }
+            }
+            let mut bar = f64::INFINITY;
+            let mut thrown = 0.0;
+            if reroll != f64::INFINITY {
+                bar = fresh / chance + reroll;
+                for j in 0..k {
+                    if v(j) > bar {
+                        thrown += kept[j];
+                    }
+                }
+            }
+            if thrown == 0.0 {
+                value += fresh;
+                for j in 0..k {
+                    w[j] += kept[j];
+                }
+                continue;
+            }
+            all_thrown += thrown;
+            for j in 0..k {
+                let x = v(j);
+                let q = (if x > bar { 0.0 } else { kept[j] }) + thrown / chance * kept[j];
+                w[j] += q;
+                if q > 0.0 {
+                    value += q * x;
+                }
+            }
+            value += thrown * reroll;
+        }
+        (value, all_thrown)
     }
 
     /// `offerValue`.

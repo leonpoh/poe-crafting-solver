@@ -1474,7 +1474,7 @@ function Planner({ eng }: { eng: Engine }) {
     // step 1 spent it to save itself a little (white Quarterstaff, 2026-11-20: step 2 cost 12,141 div after
     // that, 5,918 without), so step 1 desecrates only for a mod no other way gives, and only saves the bone
     // when a Desecration can land one of step 2's mods: one rolls from the base's normal and desecrated pools
-    // (`desecrationProbability`, probability.ts). Both the maintainer's call. It can cost more: that Quarterstaff
+    // (`desecrationOfferChance`, bone.ts). Both the maintainer's call. It can cost more: that Quarterstaff
     // went 14,155 to 16,485 div, as Suffixes first then lands a desecrated-on-this-item attack speed without a
     // bone. Solving step 1 both ways and keeping the cheaper was built and turned down (2026-11-20): when step 1
     // spent the bone, step 2 drawn from the clean Rare could show a Desecration the item no longer has.
@@ -3805,7 +3805,7 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
             {...(m.nodes.find((n) => n.isGoal) ? { goal: m.nodes.find((n) => n.isGoal)! } : {})}
             icons={(label) => <Icons names={itemsOf(label).map((n) => look.essence?.(n) ?? n)} size={22} />} money={(x) => money(x, rates)} together={(xs) => moneyTogether(xs, rates, inDivine)} />
           {map && (
-            <PlanMap part={part} more={more} lockIn={!!zero} m={m} levels={levels} steps={ladder} caps={caps} look={look} estimate={estimate}
+            <PlanMap part={part} more={more} lockIn={!!zero} m={m} levels={levels} steps={ladder} finishOf={finishOf} caps={caps} look={look} estimate={estimate}
               cost={{ avg: zero ? zero.cost : m.expectedCost, ...(rp && spread.length > 90 ? { half: spread[50], ninety: spread[90], runs: rp.runs } : {}) }}
               icons={(label) => <Icons names={itemsOf(label).map((n) => look.essence?.(n) ?? n)} size={22} />} money={(x) => money(x, rates)} together={(xs) => moneyTogether(xs, rates, inDivine)}
               onClose={() => setMap(false)}

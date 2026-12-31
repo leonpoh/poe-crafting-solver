@@ -23,11 +23,11 @@
 // state of the craft and then searches them.
 
 import type { ActionDef, McAction } from './markovActions.ts';
-import type { RouteTable } from './markovRoute.ts';
+import { rerollLines, type RouteTable } from './markovRoute.ts';
 import type { SideRolls } from './markovRolls.ts';
 import type { McState, StateKey } from './markovState.ts';
 import { lockRealized } from './markovCheckLock.ts';
-import { atomBlock, exactKeep, offerTail, WEIGHTED_POOL } from './markovOffer.ts';
+import { atomBlock, exactKeep, offerTail, settleOffer, type Settled, WEIGHTED_POOL } from './markovOffer.ts';
 
 /** What the check needs of the craft: its rules, read the way the solve that made the plan read them. */
 export interface RouteRules {
@@ -122,18 +122,18 @@ export function lockUsedAt(t: RouteTable, i: number): Set<StateKey> {
  * The outcomes a move REALLY has, as the solver publishes them (markovFromItem.ts `realizedDist`): one draw's
  * odds for an ordinary move; for an offer, the chance of KEEPING each outcome when the player keeps the
  * cheapest to finish from, an Echoes reroll taken above its bar. `value` reads the plan's cost at a state
- * (Infinity for one the table does not hold). Also what the move costs on average and the reroll bar.
+ * (Infinity for one the table does not hold). Also what the move costs on average and whether an offer is ever thrown back.
  */
 export function realized(
   def: ActionDef, value: (k: StateKey) => number,
   /**
-   * Throw an offer back above THIS bar, not the one the move's own reroll price sets (a re-cost keeps the plan's
-   * rule); Infinity: never throw one back.
+   * Throw an offer back above THESE lines, not the ones the move's own reroll price sets (a re-cost keeps the plan's
+   * rule); 'never': never throw one back.
    */
-  barAt?: number,
-): { dist: Map<StateKey, number>; cost: number; bar: number } {
+  barAt?: { readonly prefix: number; readonly suffix: number } | 'never',
+): { dist: Map<StateKey, number>; cost: number; rerolls: boolean } {
   const offer = def.offer ?? 1;
-  if (offer <= 1) return { dist: new Map(def.dist), cost: def.cost, bar: NaN };
+  if (offer <= 1) return { dist: new Map(def.dist), cost: def.cost, rerolls: false };
   const keys = [...def.dist.keys()];
   const p = keys.map((k) => def.dist.get(k)!);
   const v = keys.map(value);
@@ -141,35 +141,31 @@ export function realized(
   const order = keys.map((_, j) => j).sort((x, y) => v[x]! - v[y]! || x - y);
   const pool = def.pool ?? 0;
   // A weighted offer is worked out mod by mod from its candidate mods, as `keepWeights` (markovFromItem.ts) does.
-  const w = new Array<number>(keys.length).fill(0);
-  let fresh = 0;
+  const K = keys.length;
+  const kept = new Array<number>(2 * K).fill(0);
+  let sides = 1;
   if (pool === WEIGHTED_POOL && def.atoms !== undefined && offer <= 3) {
     const index = new Map(keys.map((k, j) => [k, j] as const));
-    const block = atomBlock(def.atoms.atoms.map((x) => ({ m: x.m, outs: x.outs.map(([k, f]) => [index.get(k) ?? 0, f] as const) })), def.atoms.scenarios);
-    exactKeep(block, 0, keys.length, offer, (r) => order[r]!, w);
-    for (let j = 0; j < keys.length; j++) if (w[j]! > 0) fresh += v[j]! * w[j]!;
+    const block = atomBlock(def.atoms.atoms.map((x) => ({ ...x, outs: x.outs.map(([k, f]) => [index.get(k) ?? 0, f] as const) })), def.atoms.scenarios);
+    exactKeep(block, 0, K, offer, (r) => order[r]!, kept);
+    sides = block[1]!;
   } else {
     let tail = p.reduce((a, x) => a + x, 0);
     let tailPow = offerTail(tail, offer, pool);
     for (const j of order) {
       tail -= p[j]!;
       const nextPow = offerTail(tail, offer, pool);
-      w[j] = tailPow - nextPow;
-      if (w[j] > 0) fresh += v[j]! * w[j];
+      kept[j] = tailPow - nextPow;
       tailPow = nextPow;
     }
   }
-  const rerollCost = def.reroll?.cost ?? Infinity;
-  let thrown = 0;
-  let bar = NaN;
-  if (rerollCost !== Infinity && barAt !== Infinity) {
-    bar = barAt !== undefined && Number.isFinite(barAt) ? barAt : fresh + rerollCost;
-    for (let j = 0; j < keys.length; j++) if (v[j]! > bar) thrown += w[j]!;
-    if (thrown > 0) for (let j = 0; j < keys.length; j++) w[j] = (v[j]! > bar ? 0 : w[j]!) + thrown * w[j]!;
-  }
+  const w = new Array<number>(K).fill(0);
+  const settled: Settled = { thrown: 0, bar: Infinity, suffix: Infinity };
+  const rerollCost = barAt === 'never' ? Infinity : def.reroll?.cost ?? Infinity;
+  settleOffer(v, keys.map((_, j) => j), 0, K, sides, kept, rerollCost, w, settled, barAt === 'never' ? undefined : barAt);
   const dist = new Map<StateKey, number>();
   for (const j of order) dist.set(keys[j]!, (dist.get(keys[j]!) ?? 0) + w[j]!);
-  return { dist, cost: def.cost + thrown * (thrown > 0 ? rerollCost : 0), bar: thrown > 0 ? bar : NaN };
+  return { dist, cost: def.cost + (settled.thrown > 0 ? settled.thrown * rerollCost : 0), rerolls: settled.thrown > 0 };
 }
 
 /** Is this table's every number one the check can read: lengths, indices and odds in range? */
@@ -179,7 +175,7 @@ export function wellFormed(t: RouteTable): string | undefined {
   const perState = [t.value, t.act, t.actCost, t.goal, t.rerollAbove] as const;
   // The table arrived from the server, so its typed fields may be missing: these checks are not dead code.
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  if (perState.some((a) => !a || a.length !== n)) return 'the plan\'s tables do not match its states';
+  if (perState.some((a) => !a || a.length !== n) || (t.rerollSuffix && t.rerollSuffix.length !== n)) return 'the plan\'s tables do not match its states';
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- untrusted table (see above)
   if (!t.outStart || t.outStart.length !== n + 1 || t.outStart[0] !== 0) return 'the plan\'s outcomes are malformed';
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- untrusted table (see above)
@@ -243,10 +239,7 @@ function checkAll(t: RouteTable, rules: RouteRules): RouteCheck {
     // makes: the odds and costs must add up under it. Not re-derived from the costs, because a re-costed plan
     // (markovRecostRoute.ts) keeps its day's rule at today's prices, and the check passes a dearer plan as it is.
     // A Lock's fallback Desecration keeps its bar in the same place.
-    const echoesBar = (a: McAction | undefined): number | undefined => {
-      const b = a?.currency === 'desecrate' && a.echoes ? t.rerollAbove[i] : undefined;
-      return b !== undefined && Number.isFinite(b) ? b : undefined;
-    };
+    const echoesBar = (a: McAction | undefined) => (a?.currency === 'desecrate' && a.echoes ? rerollLines(t, i) : undefined);
     let r: { readonly dist: ReadonlyMap<StateKey, number>; readonly cost: number };
     if (want.currency === 'lock') {
       // A move behind Hinekora's Lock (markovCheckLock.ts): the preview's rule is the plan's, the rest the game's.
@@ -266,7 +259,7 @@ function checkAll(t: RouteTable, rules: RouteRules): RouteCheck {
       const { def, exact } = found;
       const real = realized(def, value, echoesBar(want));
       // Published plain, the move must never throw an offer back; published with the omen, it must.
-      if (!exact && !Number.isNaN(real.bar)) {
+      if (!exact && real.rerolls) {
         return fail('the plan leaves out an Omen of Abyssal Echoes its odds rely on', i);
       }
       if (def.action.currency !== 'restart' && def.cost > 0 && def.cost < cheapest) cheapest = def.cost;

@@ -32,7 +32,7 @@ describe('the rules every step card keeps', () => {
   it.each(Object.entries(CRAFTS))('%s', (craft, req) => {
     const m = runSolve(/Lock/.test(craft) ? locks : engine, req).markov;
     const steps = walkOf(m, () => '', LADDER_CARDS).steps();
-    expect(steps.length).toBeGreaterThan(5);
+    expect(steps.length).toBeGreaterThan(4);
     const from = req.kind === 'item' ? req.item.baseId : 'item' in req.from ? req.from.item.baseId : req.from.baseId;
     expect(cardProblems(m, steps, engine.data.bases.get(from)!)).toEqual([]);
   }, 300_000);

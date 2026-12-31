@@ -30,15 +30,17 @@ export {
 export {
   addAffixProbability, addNormalAffixProbability,
   transmuteProbability, augmentationProbability, regalProbability, exaltProbability, throwawayProbability,
-  annulProbability, perfectEssenceProbability, essenceForcedProbability,
-  desecrationBossProbability, desecrationBossAnySideProbability, desecrationProbability, desecrationOfferChance, desecrationOffered, desecrationOmenForMod, chaosProbability, chaosRemovalProbability, lowestLevelMods, alchemyProbability,
+  annulProbability, perfectEssenceProbability, essenceForcedProbability, essenceGives, essencePickChance, essenceRivals,
+  desecrationBossProbability, desecrationOmenForMod, chaosProbability, chaosRemovalProbability, lowestLevelMods, alchemyProbability,
   ALCHEMY_MOD_COUNT, greaterExaltProbability, GREATER_EXALT_MOD_COUNT,
   bossOmenAllowed, desecrationBoneFor, isAlteredMod, isEssenceMod, ANCIENT_BONE_FLOOR, ABYSS_MARK_PERCENT, abyssMarkFloor, GNAWED_BONE_MAX_ITEM_LEVEL,
 } from './probability.ts';
 export type {
   AddAffixOptions, CurrencyOptions, TransmuteOptions, NormalAddCurrency,
-  AnnulOmen, ChaosOmen, EssenceOmen, DesecrationBossOmen, DesecrationOptions, DrawTarget,
+  AnnulOmen, ChaosOmen, EssenceOmen, DesecrationBossOmen, DrawTarget,
 } from './probability.ts';
+export { BONE_CARVED_CHANCE, boneAllIn, boneOffers, carvedCounts, dealBone, desecrationOfferChance } from './bone.ts';
+export type { BoneCard, BoneOptions } from './bone.ts';
 
 export { indexPatch } from './indexPatch.ts';
 export type { ModsFile, BasesFile } from './indexPatch.ts';

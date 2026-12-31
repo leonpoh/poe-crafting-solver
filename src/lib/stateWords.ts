@@ -152,9 +152,10 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 function lockOn(n: EnginePolicyNode): Change {
   const at = n.fracturedTarget;
   if (at === undefined) return { on: 'locked', as: 'junk', side: n.fracturedJunk! };
-  if (n.present.some((m) => m.text === at)) return { on: 'locked', as: 'want', mods: [at] };
-  if (n.blocked.some((m) => m.text === at)) return { on: 'locked', as: 'low', mods: [at] };
-  const inWay = n.obstacles?.find((m) => m.text === at);
+  const is = (m: PolicyMod): boolean => (m.id !== undefined && n.lockedIds ? n.lockedIds.includes(m.id) : m.text === at);
+  if (n.present.some(is)) return { on: 'locked', as: 'want', mods: [at] };
+  if (n.blocked.some(is)) return { on: 'locked', as: 'low', mods: [at] };
+  const inWay = n.obstacles?.find(is);
   return inWay ? { on: 'locked', as: 'inWay', side: inWay.type, mods: [at] } : { on: 'locked', as: 'want', mods: [at] };
 }
 
@@ -168,6 +169,8 @@ export interface Change {
   readonly as: 'want' | 'low' | 'junk' | 'inWay' | 'crafted';
   /** The mods, by their own text, where the plan names them. */
   readonly mods?: readonly string[];
+  /** One of `mods`, whichever lands. */
+  readonly either?: true;
   readonly side?: 'prefix' | 'suffix';
   /** How many unwanted mods, where it is a count. */
   readonly n?: number;
@@ -179,36 +182,10 @@ export interface Change {
   readonly said?: string;
 }
 
-/** How many mods a move lands at most; undefined where it remakes the item, or may be one of two moves. */
-const landsAtMost = (action: string): number | undefined =>
-  (/^Alchemy|Hinekora/.test(action) ? undefined : /Greater Exaltation/.test(action) ? 2 : Number(/ ×(\d+) \(/.exec(action)?.[1] ?? 1));
-
-/**
- * The wanted mods a finish landed and took off. The goal is drawn as one item: where one of several mods will do, an item finished with
- * another of them "lost" its own mod and gained the drawn one, by a Regal Orb that lands one mod and takes nothing off: "Attribute
- * Requirements and Spirit land" (2026-12-30). A mod that only stands in is left out, and where nothing tells which one does, no mod is named.
- */
-function landedAtGoal(node: EnginePolicyNode, next: EnginePolicyNode, action: string, c: { readonly gained: readonly string[]; readonly lost: readonly string[] }): { gained: readonly string[]; lost: readonly string[] } {
-  const { gained, lost } = c, most = landsAtMost(action), adds = /^(Transmute|Augment|Regal|Exalt)\b/.test(action);
-  if (most === undefined || lost.length === 0) return { gained, lost };
-  const standIns = adds ? lost.length : gained.length - most;
-  // An item with two of the group "lost" both to a Chaos Orb that takes one mod off (2026-12-31): which one it took, if either, isn't known.
-  if (standIns <= 0) return { gained, lost: lost.length > most ? [] : lost };
-  const sideIn = (on: readonly PolicyMod[], t: string) => on.find((x) => x.text === t)?.type;
-  const from = new Set(lost.map((t) => sideIn(node.present, t))), like = gained.filter((t) => from.has(sideIn(next.present, t)));
-  return { gained: like.length === standIns ? gained.filter((t) => !like.includes(t)) : [], lost: [] };
-}
-
 /** What one outcome of a move did to the item, change by change, in the order they are said. Empty: nothing the plan counts. */
 export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | undefined, edge: EnginePolicyEdge): Change[] {
   if (!next || next.key === node.key) return [];
-  const b = changesBetween(node, next, edge), same = (m: PolicyMod, from: EnginePolicyNode): boolean => from.present.some((x) => x.text === m.text && x.type === m.type);
-  // A mod the plan counts as wanted here and as in the way there never moved: an Essence's Lightning Damage is the second copy once the
-  // rolled one lands ("any 2 of"), and an Exalted Orb read "Lightning Damage lands, Lightning Damage removed" (2026-12-31).
-  const kept = next.isGoal ? [] : [...b.inWay.landed.filter((m) => b.lost.includes(m.text) && same(m, node)), ...b.inWay.removed.filter((m) => b.gained.includes(m.text) && same(m, next))];
-  const moved = (t: string): boolean => !kept.some((m) => m.text === t);
-  const c = { ...b, gained: b.gained.filter(moved), lost: b.lost.filter(moved), inWay: { landed: b.inWay.landed.filter((m) => !kept.includes(m)), removed: b.inWay.removed.filter((m) => !kept.includes(m)) } };
-  const { gained, lost } = next.isGoal ? landedAtGoal(node, next, edge.action, c) : c;
+  const c = changesBetween(node, next, edge), { gained, lost } = c;
   const all: Change[] = [];
   // A Fracturing Orb changes no mod: it locks one. Without this its results read as "nothing that helps" (the
   // lock on a wanted mod) and "an unwanted suffix is swapped" (the lock on junk), neither of which happened.
@@ -218,7 +195,7 @@ export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | 
     const reforged = next.fracturedAlso?.length ? 'every mod the reforge makes is fractured' : isReforge(edge.action) ? 'the mod the reforge makes is fractured' : undefined;
     all.push(reforged ? { on: 'locked', as: next.fracturedJunk ? 'junk' : 'want', said: reforged } : lockOn(next));
   }
-  if (gained.length > 0) all.push({ on: 'lands', as: 'want', mods: gained });
+  if (gained.length > 0) all.push({ on: 'lands', as: 'want', mods: gained, ...(c.either ? { either: true } : {}) });
   if (c.blocked.length > 0) all.push({ on: 'lands', as: 'low', mods: c.blocked });
   if (lost.length > 0) all.push({ on: 'removed', as: 'want', mods: lost });
   // Taking off what was in the way is why the plan played the move: unnamed, it read "Nothing that helps", and two
@@ -262,7 +239,7 @@ export function changeWords(c: Change): string {
   if (c.as === 'crafted') return `${c.said} ${c.on === 'lands' ? 'lands' : 'is removed'}`;
   if (c.on === 'swapped') return `${c.bone ? 'the desecrated' : 'an unwanted'} ${side} is swapped for ${c.level ? `one${where}` : `another unwanted ${side}`}`;
   if (c.on === 'lands') {
-    if (c.as === 'want') return `${mods.join(' and ')} ${verb(one, 'lands', 'land')}`;
+    if (c.as === 'want') return `${mods.join(c.either ? ' or ' : ' and ')} ${verb(c.either ? 1 : one, 'lands', 'land')}`;
     if (c.as === 'low') return `${mods.join(' and ')} ${verb(one, 'lands', 'land')} below the tier you asked`;
     if (c.as === 'inWay') return `a ${side} you did not ask for lands (${mods.join(' and ')})`;
     return `${some(n, side)} you did not ask for ${verb(n, 'lands', 'land')}${where}`;

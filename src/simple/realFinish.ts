@@ -3,8 +3,8 @@
 // one and got it wrong (a scan of every card, 2026-12-29): with "any 1 of Fire, Cold" a ring that held Cold was drawn
 // losing it for a Fire it never had, on 4 prefixes of 3; an Annulment that finishes on a Cold Resistance a Flux then
 // turns was drawn adding Fire; an Essence's own mod was "Any mod". The solved table still holds the real finish.
-import { foldedOutcomes, fullBoneAt } from '../../packages/optimizer/src/markovRoute.ts';
-import { bit, decodeState, flaggedTarget, fracturedTarget, has, isPend, popcount, secondCopies, type StateKey } from '../../packages/optimizer/src/markovState.ts';
+import { foldedOutcomes, fullBoneAt, rerollLines } from '../../packages/optimizer/src/markovRoute.ts';
+import { bit, decodeState, FLAG_JUNK_PREFIX, FLAG_JUNK_SUFFIX, flaggedTarget, fracturedTarget, has, isPend, popcount, secondCopies, type StateKey } from '../../packages/optimizer/src/markovState.ts';
 import { familiesOf } from '../../packages/engine/src/pool.ts';
 import { routeFor, type Engine } from '../lib/engine.ts';
 import type { EngineMarkovResult, EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
@@ -240,6 +240,14 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
     for (let e = t.outStart[from]!; e < t.outStart[from + 1]!; e++) if (uses[e] === 1) used.add(t.outTo[e]!);
     return { shown: finishesAt(from, (to) => used.has(to)), other: finishesAt(from, (to) => !used.has(to)) };
   };
+  /** The side the bone's mod sits on, on the item it leaves. */
+  const boneSideOf = (key: string): 'prefix' | 'suffix' | undefined => {
+    const { flagged } = decodeState(key as StateKey);
+    if (flagged === FLAG_JUNK_PREFIX) return 'prefix';
+    if (flagged === FLAG_JUNK_SUFFIX) return 'suffix';
+    const id = t.positions[flaggedTarget(flagged)]?.[0];
+    return id === undefined ? undefined : eng.data.mods.get(id)?.type;
+  };
   const bars = (key: string): ReadonlyMap<string, readonly number[]> => {
     const out = new Map<string, number[]>();
     const from = indexOf(key);
@@ -248,10 +256,11 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
       // The half-done item the bone leaves once the mod is off, whose own move is the three offers.
       const half = t.outTo[e]!;
       if (!isPend(t.keys[half]!)) continue;
-      const line = Number.isFinite(t.rerollAbove[half]!) ? t.rerollAbove[half]! : Infinity;
+      const at = rerollLines(t, half) ?? { prefix: Infinity, suffix: Infinity };
       for (let j = t.outStart[half]!; j < t.outStart[half + 1]!; j++) {
         const end = t.keys[t.outTo[j]!]! as string;
-        (out.get(end) ?? out.set(end, []).get(end)!).push(line);
+        const side = boneSideOf(end);
+        (out.get(end) ?? out.set(end, []).get(end)!).push(...(at.prefix === at.suffix ? [at.prefix] : side === undefined ? [at.prefix, at.suffix] : [at[side]]));
       }
     }
     return out;

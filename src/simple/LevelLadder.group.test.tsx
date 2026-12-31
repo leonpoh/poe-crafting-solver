@@ -7,6 +7,7 @@ import type { ItemLook } from './StateStrip.tsx';
 import { wantedCount } from './cardWords.tsx';
 import { levelsOf, walkthrough, LADDER_CARDS } from './words.ts';
 import { planMap } from './planMap.ts';
+import { planView } from './planView.ts';
 import { LevelLadder } from './LevelLadder.tsx';
 import { PART_ENTER, type PartEnter } from './partEnter.ts';
 
@@ -43,7 +44,7 @@ describe('a card is numbered by the wanted mods it says the item holds', () => {
   });
 
   it('and on the map', () => {
-    expect(JSON.stringify(planMap(m, levels, steps, look.slotOf))).toMatch(/"2\.1"/);
+    expect(JSON.stringify(planMap(m, planView({ levels, steps, goal: nodes[1], finishOf: undefined, look, caps: { prefixes: 3, suffixes: 3 } })))).toMatch(/"2\.1"/);
   });
 });
 

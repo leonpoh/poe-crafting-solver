@@ -65,7 +65,11 @@ describe('a browser checks an answer it did not solve (checkAnswer.ts)', () => {
   }
 
   it('calls a plan wrong that finishes on one resistance twice, where two different ones are asked for', { timeout: 300_000 }, () => {
-    const [, req] = CRAFTS.find(([n]) => n.includes('any 2 of three'))!;
+    // Held already: only a Flux makes such a pair, an essence can't add one beside the other.
+    const [, white] = CRAFTS.find(([n]) => n.includes('any 2 of three'))!;
+    const both = [{ modId: 'Boots_dex/FireResistance', tierDisplay: 4 }, { modId: 'Boots_dex/Essence_FireResistance', tierDisplay: 1 }];
+    const req = { kind: 'item', effort, spare: { prefixes: 3, suffixes: 1 }, targets: white.targets,
+      item: { baseId: 'Boots_dex', level: 82, rarity: 'rare', prefixes: [], suffixes: both } } as SolveRequest;
     const old = { ...req, targets: req.targets.map(({ copyOf: _c, ...t }) => t) } as SolveRequest;
     expect(checkAnswer(eng, req, forChecking(runSolve(eng, old)))).toMatchObject({ ok: false });
   });

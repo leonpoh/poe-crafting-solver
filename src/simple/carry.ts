@@ -51,8 +51,8 @@ export interface Ending {
    */
   readonly alts?: Readonly<Record<string, readonly string[]>>;
   /**
-   * The side of each mod `alts` names: an ending can hold BOTH copies of one slot (a crafted mod excludes only
-   * crafted mods of its family, engine pool.ts `familiesOf`, so an Essence lands beside the rolled mod), and step 2,
+   * The side of each mod `alts` names: an ending could hold BOTH copies of one slot (until 2026-12-31 an Essence
+   * was taken to land beside the rolled mod of its family, and a note kept from before may say so), and step 2,
    * holding the rolled one, reads the other as junk on this side (`fit`). Absent on a table or note from before
    * 2026-12-10, where such an ending is not found, as before.
    */

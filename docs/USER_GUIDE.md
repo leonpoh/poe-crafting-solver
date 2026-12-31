@@ -436,8 +436,8 @@ is offered. A regular Essence is a Magic-item move: it forces its mod and turns 
 
 **About the Desecration rows.** A bone **offers three modifiers and you keep one**, so the number
 shown is the chance one of the three is what you asked for — roughly three times the chance of a
-single draw, and the same number the planner uses. A plain bone draws from the normal **and**
-desecrated pools together, so it can land an ordinary mod too. The row is priced by the bone your item
+single draw, and the same number the planner uses. A plain bone offers one desecrated
+mod for certain and mostly ordinary ones beside it, so it can land an ordinary mod too. The row is priced by the bone your item
 actually consumes (jawbone for a weapon or quiver, rib for armour, collarbone for jewellery and belts).
 
 An **Ancient bone** reads *"Minimum Modifier Level: 40"*: its three offers skip every ordinary tier
@@ -726,9 +726,9 @@ changes which route it recommends, not just the total on it. Use costs to compar
 the last exalt off them.
 
 **One probability is not exact, and the app flags it.** A Desecration used **without** a boss omen draws
-by weight from the combined normal and desecrated pool, and no data source publishes weights for
-desecrated mods. The shipped value is measured in game (40 bone offerings on one base) rather than
-guessed, but one base can't rule out per-category variation. Plans that use an unomened Desecration carry
+one desecrated mod for certain and each of the other two offers from the desecrated pool 8% of the time;
+no data source publishes that. It is what players counted over 200 bones on one base rather than a
+guess, but one base can't rule out variation. Plans that use an unomened Desecration carry
 a warning; a boss-omened one is count-uniform, ignores weights entirely, and stays exact.
 
 ---

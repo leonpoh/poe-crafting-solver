@@ -53,10 +53,11 @@ export interface GameRules {
    * it until 2026-12-30.
    */
   readonly floorKeepsBestTier: boolean;
-  /** A weighted (no boss omen) Desecration's three offers are three DIFFERENT mods, as the game shows them. */
-  readonly distinctWeightedOffers: boolean;
-  /** A Desecration picks one side for all three offers when the bone is used (wiki, catalogue gap #3). */
-  readonly desecrationOneSide: boolean;
+  /**
+   * How often each of a bone's other two offers is a desecrated mod, beside the one that is for certain (200 bones counted
+   * by Krakenbul, Prohibited Library Discord, 2026-12-26: 170 with one, 30 with two). An estimate on other kinds of bone.
+   */
+  readonly moreCarved: number;
   /**
    * A Fracturing Orb cannot lock a desecrated mod, and needs four mods it CAN lock (patch notes 1.0.0:
    * "at least 4 Fracturable Modifiers"; "Desecrated Modifiers now state that they cannot be Fractured").
@@ -78,8 +79,7 @@ export const PROJECT_RULES: GameRules = {
   offerCount: 3,
   alchemyMods: 4,
   floorKeepsBestTier: true,
-  distinctWeightedOffers: true,
-  desecrationOneSide: false,
+  moreCarved: 0.08,
   fractureSkipsDesecrated: true,
 };
 
@@ -97,10 +97,9 @@ const NO_BONE = new Set(['Tablets']);
 
 const CRAFTED = new Set<Mod['source']>(['essence', 'perfect_essence']);
 
-/** A mod's exclusion groups. A crafted (essence) mod excludes only other crafted mods of its group. */
+/** A mod's exclusion groups. A crafted (essence) mod "otherwise behaves identically to other Modifiers" (the game's glossary). */
 function groupsOf(mod: Mod): string[] {
-  const own = mod.families && mod.families.length > 0 ? [...mod.families] : mod.family ? [mod.family] : [];
-  return CRAFTED.has(mod.source) ? own.map((f) => `crafted:${f}`) : own;
+  return mod.families && mod.families.length > 0 ? [...mod.families] : mod.family ? [mod.family] : [];
 }
 
 const sideOf = (item: ItemState, side: AffixType): readonly PlacedMod[] => (side === 'prefix' ? item.prefixes : item.suffixes);
@@ -400,7 +399,8 @@ export class GameEmulator {
         if (sideOf(item, mod.type).length >= this.cap(item.base, 'rare', mod.type)) return { illegal: `no room for a ${mod.type}` };
         if (this.crafted(item) >= this.craftedCap(item.base)) return { illegal: 'the item already holds its crafted modifier' };
         if (groupsOf(mod).some((g) => this.occupied(item).has(g))) return { illegal: 'its group is on the item' };
-        return { item: this.place(item, mod.type, { modId: mod.id, tierName: tier.name }, 'rare') };
+        const got = this.attribute(rng, item, mod);
+        return { item: this.place(item, got.type, { modId: got.id, tierName: got.tiers[action.tierIndex]!.name }, 'rare') };
       }
       case 'perfect-essence': {
         // A liquid emotion on a jewel is played as this move: a random modifier goes, its own comes on, Crafted (poe2db).
@@ -416,10 +416,10 @@ export class GameEmulator {
         if (!tier) return { illegal: 'the essence has no tier' };
         if (tier.ilvl > item.level) return { illegal: `the essence's level ${tier.ilvl} is above the item level ${item.level}` };
         const isMark = env.abyssMark !== undefined && mod.id === env.abyssMark;
-        if (isMark && [...item.prefixes, ...item.suffixes].some((p) => this.isBoneMod(p))) return { illegal: 'the Mark needs a bone to follow, and the item holds a desecrated mod' };
         // Removes a random modifier (one side under a Crystallisation omen), then adds its own.
         const mid = total === 0 ? item : this.removeRandom(rng, item, action.side);
         if (!mid) return { illegal: 'nothing removable' };
+        if (isMark && [...mid.prefixes, ...mid.suffixes].some((p) => this.isBoneMod(p))) return { illegal: 'the Mark needs a bone to follow, and the item still holds a desecrated mod' };
         if (this.crafted(mid) >= this.craftedCap(item.base)) return { illegal: 'the item already holds its crafted modifier' };
         // The Mark takes the removed mod's slot; any other essence goes on its own side.
         const side: AffixType = isMark
@@ -429,7 +429,8 @@ export class GameEmulator {
         if (!isMark && groupsOf(mod).some((g) => this.occupied(mid).has(g))) return { illegal: 'its group is on the item' };
         // The Essence of the Breach's mod comes fractured ("a new guaranteed Fractured Crafted modifier", 1.0).
         const locks = tier.name === 'Perfect Essence of the Breach';
-        return { item: this.place(mid, side, { modId: mod.id, tierName: tier.name, ...(locks ? { fractured: true } : {}), ...(via !== undefined ? { crafted: true } : {}) }, 'rare') };
+        const got = isMark || via !== undefined ? mod : this.attribute(rng, mid, mod);
+        return { item: this.place(mid, side, { modId: got.id, tierName: got.tiers[0]!.name, ...(locks ? { fractured: true } : {}), ...(via !== undefined ? { crafted: true } : {}) }, 'rare') };
       }
       case 'desecrate':
         if (action.over !== undefined) {
@@ -452,6 +453,15 @@ export class GameEmulator {
       default:
         return { illegal: `move not emulated: ${(action as McAction).currency}` };
     }
+  }
+
+  /** "…of the Infinite" gives Strength, Dexterity or Intelligence: one the base's essences list and the item lacks, at random. */
+  private attribute(rng: () => number, item: ItemState, mod: Mod): Mod {
+    if (!mod.tiers[0]!.name.endsWith('Essence of the Infinite')) return mod;
+    const taken = this.occupied(item);
+    const all = [...item.base.pools.essence.prefixes, ...item.base.pools.essence.suffixes].map((id) => this.mod(id))
+      .filter((m) => m.source === mod.source && m.tiers[0]!.name === mod.tiers[0]!.name && !groupsOf(m).some((g) => taken.has(g)));
+    return all[Math.floor(rng() * all.length)]!;
   }
 
   private offersEssence(base: ItemBase, id: string): boolean {
@@ -523,20 +533,19 @@ export class GameEmulator {
       }
     }
     if (cands.length === 0) return { illegal: 'nothing can be desecrated onto this item' };
+    // The side is settled when the bone is used; what is shown is of that side, a reroll included.
+    const sides = [...new Set(cands.map((c) => c.side))];
+    const settled = sides[Math.floor(env.rng() * sides.length)]!;
     const draw = (): ItemState[] => {
-      let pool = cands;
-      if (R.desecrationOneSide && !a.side) {
-        const sides = [...new Set(cands.map((c) => c.side))];
-        const sd = sides[Math.floor(env.rng() * sides.length)]!;
-        pool = cands.filter((c) => c.side === sd);
-      }
+      let left = cands.filter((c) => c.side === settled);
       const shown: ItemState[] = [];
-      const used = new Set<string>();
-      for (let k = 0; k < R.offerCount; k++) {
-        const left = (a.boss || R.distinctWeightedOffers) ? pool.filter((c) => !used.has(c.mod.id)) : pool;
-        const c = this.pick(env.rng, left);
-        if (!c) break;
-        used.add(c.mod.id);
+      for (let k = 0; k < R.offerCount && left.length > 0; k++) {
+        const carved = left.filter((c) => c.mod.source === 'desecrated');
+        const plain = left.filter((c) => c.mod.source !== 'desecrated');
+        // The first is a desecrated one where the side has any, each other one is by `R.moreCarved`.
+        const fromCarved = carved.length > 0 && (plain.length === 0 || k === 0 || env.rng() < R.moreCarved);
+        const c = fromCarved ? carved[Math.floor(env.rng() * carved.length)]! : this.pick(env.rng, plain.length > 0 ? plain : carved)!;
+        left = left.filter((x) => x !== c);
         const tier = a.boss ? c.mod.tiers.filter((t) => t.ilvl <= item.level).at(-1)! : this.pick(env.rng, this.tiersAt(c.mod, floor, item.level))!;
         shown.push(this.place(item, c.side, { modId: c.mod.id, tierName: tier.name, desecrated: true }, 'rare'));
       }
@@ -548,7 +557,7 @@ export class GameEmulator {
       return kept;
     };
     const first = best(draw());
-    if (a.echoes && env.rerollAbove !== undefined && first.v > env.rerollAbove) {
+    if (a.echoes && env.rerollAbove !== undefined && first.v > env.rerollAbove[settled]) {
       return { item: best(draw()).item, extra: env.rerollCost ?? 0 };
     }
     return { item: first.item };

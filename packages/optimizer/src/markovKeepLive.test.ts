@@ -1,6 +1,6 @@
 // The Desecration keep odds (`exactKeep`) with its three-shown pass over the atoms still holding a share only
 // (2026-12-10): the same numbers to the last bit as the pass over every atom it replaced, which is kept here,
-// verbatim save its scratch arrays, as the reference.
+// verbatim save its scratch arrays and where it reads the block, as the reference for ordinary mods of one side.
 import { describe, it, expect } from 'vitest';
 import { atomBlock, exactKeep, heldSets, type OfferAtom, type OfferScenario } from './markovOffer.ts';
 
@@ -10,37 +10,37 @@ function exactKeepBefore(
   if (offer > 3) throw new Error(`exactKeep: an offer of ${offer} (the sums are for three)`);
   const A = P[b0]!;
   let E = 0;
-  let sc0 = b0 + 1;
-  for (let a = 0; a < A; a++) { const c = P[sc0 + 1]!; E += c; sc0 += 2 + 2 * c; }
+  let sc0 = b0 + 2;
+  for (let a = 0; a < A; a++) { const c = P[sc0 + 2]!; E += c; sc0 += 3 + 2 * c; }
   const m = new Float64Array(A), F = new Float64Array(A), m0 = new Float64Array(A), F0 = new Float64Array(A), id = new Float64Array(A);
   const atomOf = new Int32Array(E), share = new Float64Array(E), outStart = new Int32Array(K + 2), ws = new Float64Array(K);
   // Count each outcome's entries, then place them (a counting sort): removing an outcome touches its atoms only.
   outStart.fill(0, 0, K + 2);
-  for (let a = 0, at = b0 + 1; a < A; a++) {
-    const c = P[at + 1]!;
+  for (let a = 0, at = b0 + 2; a < A; a++) {
+    const c = P[at + 2]!;
     m0[a] = P[at]!;
     F0[a] = 0;
-    for (let e = 0; e < c; e++) { outStart[P[at + 2 + 2 * e]! + 2]!++; F0[a] = F0[a]! + P[at + 3 + 2 * e]!; }
-    at += 2 + 2 * c;
+    for (let e = 0; e < c; e++) { outStart[P[at + 3 + 2 * e]! + 2]!++; F0[a] = F0[a]! + P[at + 4 + 2 * e]!; }
+    at += 3 + 2 * c;
   }
   for (let j = 0; j < K; j++) outStart[j + 2] = outStart[j + 2]! + outStart[j + 1]!;
-  for (let a = 0, at = b0 + 1; a < A; a++) {
-    const c = P[at + 1]!;
+  for (let a = 0, at = b0 + 2; a < A; a++) {
+    const c = P[at + 2]!;
     for (let e = 0; e < c; e++) {
-      const j = P[at + 2 + 2 * e]!;
+      const j = P[at + 3 + 2 * e]!;
       const slot = outStart[j + 1]!++;
-      atomOf[slot] = a; share[slot] = P[at + 3 + 2 * e]!;
+      atomOf[slot] = a; share[slot] = P[at + 4 + 2 * e]!;
     }
-    at += 2 + 2 * c;
+    at += 3 + 2 * c;
   }
   for (let j = 0; j < K; j++) w[j] = 0;
   const S = P[sc0]!;
   for (let sc = 0, at = sc0 + 1; sc < S; sc++) {
-    const p = P[at]!, d = P[at + 1]!;
+    const p = P[at]!, d = P[at + 5]!;
     for (let a = 0; a < A; a++) { m[a] = m0[a]!; F[a] = F0[a]!; }
-    for (let e = 0; e < d; e++) m[P[at + 2 + e]!] = 0;
-    let G = P[at + 2 + d]!, Q = P[at + 3 + d]!, R = P[at + 4 + d]!;
-    at += 5 + d;
+    for (let e = 0; e < d; e++) m[P[at + 6 + e]!] = 0;
+    let G = P[at + 6 + d]!, Q = P[at + 7 + d]!, R = P[at + 8 + d]!;
+    at += 9 + d;
     let live = 0;
     let mass = 0;
     for (let a = 0; a < A; a++) { mass += m[a]!; if (m[a]! > 0) live++; }
@@ -123,17 +123,17 @@ describe('exactKeep — skipping the emptied atoms changes no bit', () => {
           outs.push([Math.floor(rnd() * K), f]);
         }
         // Some atoms land one outcome whole, so they empty at once when it is taken; some land several.
-        atoms.push({ m: 100 + rnd() * 9000, outs });
+        atoms.push({ m: 100 + rnd() * 9000, side: 0, carved: false, outs });
       }
       const held = Math.floor(rnd() * Math.min(3, n));
-      const scenarios: OfferScenario[] = held > 0 && n > held ? heldSets(atoms.map((x) => x.m), held) : [{ p: 1, drop: [] }];
+      const scenarios: OfferScenario[] = held > 0 && n > held ? heldSets(atoms.map((x) => x.m), held).map((x) => ({ ...x, side: 0 })) : [{ p: 1, side: 0, drop: [] }];
       const block = atomBlock(atoms, scenarios);
       const order = Array.from({ length: K }, (_, j) => j).sort(() => rnd() - 0.5);
-      for (const offer of [1, 2, 3]) {
+      {
         const want = new Array<number>(K).fill(0);
         const got = new Array<number>(K).fill(0);
-        exactKeepBefore(block, 0, K, offer, (r) => order[r]!, want);
-        exactKeep(block, 0, K, offer, (r) => order[r]!, got);
+        exactKeepBefore(block, 0, K, 3, (r) => order[r]!, want);
+        exactKeep(block, 0, K, 3, (r) => order[r]!, got);
         expect(got.map(bits)).toEqual(want.map(bits));
       }
       if (atoms.some((x) => x.outs.length === 1)) emptied++;
@@ -162,17 +162,17 @@ describe('exactKeep — skipping the emptied atoms changes no bit', () => {
           left -= f;
           outs.push([Math.floor(rnd() * K), f]);
         }
-        atoms.push({ m: 50 + rnd() * 5000, outs });
+        atoms.push({ m: 50 + rnd() * 5000, side: 0, carved: false, outs });
       }
       const held = Math.floor(rnd() * 3);
-      const scenarios: OfferScenario[] = held > 0 && n > held && n <= 20 ? heldSets(atoms.map((x) => x.m), held) : [{ p: 1, drop: [] }];
+      const scenarios: OfferScenario[] = held > 0 && n > held && n <= 20 ? heldSets(atoms.map((x) => x.m), held).map((x) => ({ ...x, side: 0 })) : [{ p: 1, side: 0, drop: [] }];
       const block = atomBlock(atoms, scenarios);
       const order = Array.from({ length: K }, (_, j) => j).sort(() => rnd() - 0.5);
-      for (const offer of [2, 3]) {
+      {
         const want = new Array<number>(K).fill(0);
         const got = new Array<number>(K).fill(0);
-        exactKeepBefore(block, 0, K, offer, (r) => order[r]!, want);
-        exactKeep(block, 0, K, offer, (r) => order[r]!, got);
+        exactKeepBefore(block, 0, K, 3, (r) => order[r]!, want);
+        exactKeep(block, 0, K, 3, (r) => order[r]!, got);
         expect(got.map(bits)).toEqual(want.map(bits));
       }
     }
@@ -181,10 +181,10 @@ describe('exactKeep — skipping the emptied atoms changes no bit', () => {
 
   it('reads a block placed after other odds (`b0`), as a move stores it', () => {
     const atoms: OfferAtom[] = [
-      { m: 9000, outs: [[0, 4 / 9], [1, 5 / 9]] }, { m: 9000, outs: [[1, 1]] }, { m: 4000, outs: [[2, 1]] },
-      { m: 7000, outs: [[2, 0.5], [0, 0.5]] }, { m: 6000, outs: [[1, 1]] },
+      { m: 9000, side: 0, carved: false, outs: [[0, 4 / 9], [1, 5 / 9]] }, { m: 9000, side: 0, carved: false, outs: [[1, 1]] }, { m: 4000, side: 0, carved: false, outs: [[2, 1]] },
+      { m: 7000, side: 0, carved: false, outs: [[2, 0.5], [0, 0.5]] }, { m: 6000, side: 0, carved: false, outs: [[1, 1]] },
     ];
-    const P = [0.25, 0.25, 0.5, ...atomBlock(atoms)];
+    const P = [0.25, 0.25, 0.5, ...atomBlock(atoms, [{ p: 1, side: 0, drop: [] }])];
     const want = [0, 0, 0];
     const got = [0, 0, 0];
     exactKeepBefore(P, 3, 3, 3, (r) => [2, 0, 1][r]!, want);

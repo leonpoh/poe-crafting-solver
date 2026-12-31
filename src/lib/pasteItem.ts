@@ -5,6 +5,7 @@
 import type { ItemBase, PatchData } from '../../packages/engine/src/types.ts';
 import { TABLET_CATEGORY } from '../../packages/engine/src/types.ts';
 import { parseItemText } from '../../packages/engine/src/parseItem.ts';
+import former from '../../data/former-base-names.json';
 import type { ModKind, ParsedMod } from '../../packages/engine/src/parseItem.ts';
 import { resolveMods } from '../../packages/engine/src/resolveMods.ts';
 import type { RaisedBy } from '../../packages/engine/src/raisedRoll.ts';
@@ -333,6 +334,9 @@ export function englishCopy(data: PatchData, text: string, choices: PasteChoices
   return best.text;
 }
 
+/** Base names an earlier patch had, by the row they were in. */
+const formerNames: Readonly<Record<string, readonly string[]>> = former.names;
+
 /** `readPastedItem` of a text already in English. */
 function readEnglish(data: PatchData, english: string, choices: PasteChoices): PasteReading | null {
   const parsed = parseItemText(english);
@@ -340,12 +344,12 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
 
   const problems: string[] = [];
   const nameLine = parsed.nameLines.at(-1) ?? '';
-  const match = ofClass(data, findBaseInName(baseNameIndex(data), nameLine), parsed.itemClass);
+  const match = ofClass(data, findBaseInName(baseNameIndex(data, former.names), nameLine), parsed.itemClass);
   const found = match.id === undefined ? undefined : data.bases.get(match.id);
   // A Magic item prints its base inside its name ("Glinting Engraved Knife of the Lynx"): the reading names the base
   // itself, as the data spells it, so the page can find its picture, stats and family member. Read off the whole line,
   // a Magic dagger's target once fell back to the family's first base (Bloodletting Dagger).
-  const baseName = (found && baseInLine(found.bases ?? [], nameLine)) ?? nameLine;
+  const baseName = (found && baseInLine([...(found.bases ?? []), ...(formerNames[found.id] ?? [])], nameLine)) ?? nameLine;
   // A tablet is craftable, just not here: the gear pickers list gear only (`listBases`), so
   // loading one would leave its base selector blank. Say where it goes instead.
   const tablet = found?.category === TABLET_CATEGORY;
@@ -366,6 +370,7 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
   if (parsed.mirrored) problems.push('This item is Mirrored, so no currency can modify it.');
   // Neutral on purpose: what an unidentified item holds is not read here, so no plan can start from it.
   if (parsed.unidentified) problems.push('This item is Unidentified, so its modifiers cannot be read. Identify it, then copy it again.');
+  if (parsed.unmodifiable) problems.push('This item is Unmodifiable, so no currency can modify it.');
   if (parsed.sanctified) problems.push('This item is Sanctified, so most crafting can no longer modify it.');
 
   const explicit = parsed.mods.filter((m) => m.kind === 'explicit');

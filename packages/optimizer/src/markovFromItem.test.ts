@@ -1256,7 +1256,9 @@ describe('markovFromItem — costs are invariant under lattice reduction', () =>
     // the quotienting off, the same 44.99675272372125 to the last bit.
     // Re-pinned 2026-12-30, when a minimum modifier level began to keep a modifier's best tier (a rule
     // change): was 44.99675272372125; with the quotienting off, 45.80189890791623.
-    expect(r.expectedCost).toBeCloseTo(45.801898907916225, 12);
+    // Re-pinned 2026-12-31, when a bone began to settle its side first and to offer one desecrated modifier for certain (a
+    // rule change, bone.ts): was 45.801898907916225; with the quotienting off, the same 55.860326283639154 to the last bit.
+    expect(r.expectedCost).toBeCloseTo(55.860326283639154, 12);
   });
 
   it('cross-family, three alternatives', () => {
@@ -1274,7 +1276,9 @@ describe('markovFromItem — costs are invariant under lattice reduction', () =>
     // the quotienting off, 33.29784341138036.
     // Re-pinned 2026-12-30, when a minimum modifier level began to keep a modifier's best tier (a rule
     // change): was 33.29784341137975; with the quotienting off, 33.84713152187365.
-    expect(r.expectedCost).toBeCloseTo(33.84713152187302, 12);
+    // Re-pinned 2026-12-31, when a bone began to settle its side first and to offer one desecrated modifier for certain (a
+    // rule change, bone.ts): was 33.84713152187302; with the quotienting off, 40.562767929860534.
+    expect(r.expectedCost).toBeCloseTo(40.56276792985963, 12);
   });
 
   it('same-family, three alternatives', () => {
@@ -1415,7 +1419,9 @@ describe('markovFromItem — costs are invariant under lattice reduction', () =>
     // the quotienting off, the same 91.64820003677532 to the last bit.
     // Re-pinned 2026-12-30, when a minimum modifier level began to keep a modifier's best tier (a rule
     // change): was 91.64820003677532; with the quotienting off, 93.41182886948862.
-    expect(r.expectedCost).toBe(93.41182886948862);
+    // Re-pinned 2026-12-31, when a bone began to settle its side first and to offer one desecrated modifier for certain (a
+    // rule change, bone.ts): was 93.41182886948862; with the quotienting off, the same 110.83307417683025 to the last bit.
+    expect(r.expectedCost).toBe(110.83307417683025);
   });
 });
 

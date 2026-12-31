@@ -7,13 +7,14 @@
 // sequences, this evaluates them. It does NOT search — it scores a given plan.
 
 import type { AffixType, CurrencyTier, ItemBase, ItemState, PatchData, PlacedMod, Rarity, Throwaway } from './types.ts';
+import { desecrationOfferChance } from './bone.ts';
 import { comesFractured } from './comesFractured.ts';
 import { familyAvailable, resolveMod } from './pool.ts';
 import { limitsOf, prefixesFull, sideCap, suffixesFull, whiteItem, withAffix } from './item.ts';
 import type { AnnulOmen, ChaosOmen, CurrencyOptions, DesecrationBossOmen, DrawTarget, EssenceOmen } from './probability.ts';
 import {
-  alchemyProbability, annulProbability, augmentationProbability, chaosProbability, desecrationBossAnySideProbability,
-  desecrationBossProbability, desecrationOffered, desecrationProbability, essenceForcedProbability, exaltProbability,
+  alchemyProbability, annulProbability, augmentationProbability, chaosProbability,
+  essenceForcedProbability, essencePickChance, exaltProbability,
   greaterExaltProbability, isEssenceMod, perfectEssenceProbability, regalProbability, throwawayProbability, transmuteProbability,
 } from './probability.ts';
 
@@ -233,28 +234,13 @@ export function stepProbability(data: PatchData, state: ItemState, step: PlanSte
       const mod = resolveMod(data, step.add);
       const sideFull = mod.type === 'prefix' ? prefixesFull(state) : suffixesFull(state);
       if (sideFull || !familyAvailable(data, state, mod)) return 0;
-      // Every branch below is a PER-DRAW probability; a bone offers DESECRATION_OFFER_COUNT of them
-      // and you take one, so the chance this step delivers `step.add` is the chance it appears at all.
-      // Applied here rather than inside the primitives so the Java-ported boss numbers stay as ported.
-      // An Altered Collarbone desecrates only "a Rare Amulet, Ring or Belt": the bases with otherworldly mods.
-      if (step.altered && state.base.pools.altered === undefined) return 0;
-      if (!step.boss) {
-        return desecrationOffered(desecrationProbability(data, state, step.add, {
-          ...(step.constrainTo ? { constrainTo: step.constrainTo } : {}), ...(step.altered ? { altered: true } : {}),
-        }));
-      }
-      // An Altered Collarbone's draw is its own (it adds the otherworldly mods); a boss omen's is
-      // count-uniform over carved mods. No route plays the two together.
-      if (step.altered) return 0;
-      // D8: a boss draw spans BOTH sides unless a Sinistral/Dextral Necromancy omen locks it to one.
-      // With the omen the draw is the per-slot 1/N (and it must be the added mod's own side, or the
-      // omen is pointing away from what we want); without it, the wider both-sides denominator.
-      if (step.constrainTo) {
-        return step.constrainTo === mod.type
-          ? desecrationOffered(desecrationBossProbability(data, state, step.add, { omen: step.boss }), 0, true)
-          : 0;
-      }
-      return desecrationOffered(desecrationBossAnySideProbability(data, state, step.add, { omen: step.boss }), 0, true);
+      // An Altered Collarbone desecrates only "a Rare Amulet, Ring or Belt": the bases with otherworldly mods. No route
+      // plays one with a boss omen.
+      if (step.altered && (step.boss || state.base.pools.altered === undefined)) return 0;
+      // The bone offers three and you take one, so this step delivers `step.add` whenever it is offered at all.
+      return desecrationOfferChance(data, state, step.add, {
+        ...(step.constrainTo ? { constrainTo: step.constrainTo } : {}), ...(step.altered ? { altered: true } : {}), ...(step.boss ? { boss: step.boss } : {}),
+      });
     }
     case 'essence': return essenceForcedProbability(data, state, step.add, step.essenceTier);
     case 'perfect-essence': {
@@ -270,7 +256,7 @@ export function stepProbability(data: PatchData, state: ItemState, step: PlanSte
       // Hysteria and the other corrupted essences (1 for most; Hysteria's boots line is 65).
       const perfTier = added.tiers[0];
       if (perfTier === undefined || perfTier.ilvl > state.level) return 0;
-      if (state.prefixes.length + state.suffixes.length === 0) return 1;
+      if (state.prefixes.length + state.suffixes.length === 0) return essencePickChance(data, state, added);
       // An item holds `limits.crafted` crafted modifiers at a time (item.ts, 0.5.0: one, Essences, Perfect
       // Essences and Alloys counted together; two with Astrid's Creativity). The essence lands only if the
       // item is under that cap once `step.remove` is gone, so with the cap full only removing a crafted
@@ -284,7 +270,9 @@ export function stepProbability(data: PatchData, state: ItemState, step: PlanSte
       const freesAddSide = addSide.some((p) => p.modId === step.remove);
       const sideLimit = added.type === 'prefix' ? limitsOf(state.base).prefixes : limitsOf(state.base).suffixes;
       if (addSide.length - (freesAddSide ? 1 : 0) >= sideLimit) return 0;
-      return perfectEssenceProbability(data, state, added.type, step.remove, step.omen ? { omen: step.omen } : {});
+      // An essence that picks an attribute picks it on the item the removal leaves.
+      return perfectEssenceProbability(data, state, added.type, step.remove, step.omen ? { omen: step.omen } : {})
+        * essencePickChance(data, removeMod(state, step.remove), added);
     }
   }
 }
@@ -352,7 +340,7 @@ function applyStep(data: PatchData, state: ItemState, step: PlanStep): ItemState
     case 'greater-exalt':
       return step.adds.reduce((s, t) => addMod(data, s, 'greater-exalt', t.modId, t.minTierIndex ?? 0), state);
     // Chaos removes the target mod then adds the new one (item stays Rare).
-    case 'chaos': return addMod(data, removeMod(state, step.remove), 'chaos', step.add);
+    case 'chaos': return addMod(data, removeMod(state, step.remove), 'chaos', step.add, step.minTierIndex ?? 0);
     case 'perfect-essence': return addMod(data, removeMod(state, step.remove), step.currency, step.add);
     case 'essence': return addMod(data, state, step.currency, step.add, step.essenceTier ?? 0);
     // `minTierIndex` — "this tier or better" — is what the step ASKED for, and until 2026-09-02 every

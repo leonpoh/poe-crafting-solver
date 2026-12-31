@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
-import type { MiniLine } from './MiniCard.tsx';
-import { isLocked } from './StateStrip.tsx';
-import { copyKept } from './twinNames.ts';
+import { isCarved, isLocked } from './StateStrip.tsx';
 
 // A Fracturing Orb that locked an Essence's Lightning Resistance: the item can still hold a rolled one, or a low roll of it, with the
 // same words. All of them were drawn locked, so one an orb took off was not drawn as taken off (2026-12-30).
@@ -22,12 +20,9 @@ describe('the locked one of two mods with the same words', () => {
     expect([isLocked(n, made), isLocked(n, rolled)]).toEqual([false, true]);
   });
 
-  const good = { t: '+(16–20)% to Lightning Resistance', k: 'want', side: 'suffix' } as const satisfies MiniLine;
-  const essence = { t: '+(16–20)% to Lightning Resistance (essence)', k: 'want', side: 'suffix', tier: 'essence', fractured: true } as const satisfies MiniLine;
-  const second = { t: 'Junk: second +(16–20)% to Lightning Resistance', k: 'junk', side: 'suffix', spare: '+(16–20)% to Lightning Resistance', fractured: true } as const satisfies MiniLine;
-  const marks = (ls: readonly MiniLine[]): string[] => ls.map((l) => `${l.t}${l.added ? ' NEW' : l.removed ? ' REMOVED' : ''}`);
-  it('is never drawn as new: only the rolled one beside it lands or comes off', () => {
-    expect(marks(copyKept([{ ...good, added: true }, { ...second, added: true }], [essence], [good, second]))).toEqual([`${good.t} NEW`, second.t]);
-    expect(marks(copyKept([{ ...essence, added: true }, { ...good, removed: true }], [good, second], [essence]))).toEqual([essence.t, `${good.t} REMOVED`]);
+  it('is told by which mod it is, where the plan says so', () => {
+    const [a, b]: PolicyMod[] = [{ ...rolled, id: 'light' }, { ...rolled, id: 'bone light' }];
+    const n = node({ present: [a!, b!], fracturedTarget: LIGHT, lockedIds: ['bone light'], desecratedTarget: LIGHT, boneId: 'light' });
+    expect([isLocked(n, a!), isLocked(n, b!), isCarved(n, a!), isCarved(n, b!)]).toEqual([false, true, true, false]);
   });
 });

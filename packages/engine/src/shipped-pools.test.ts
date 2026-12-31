@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { ItemState } from './index.ts';
-import { loadPatch, essenceForcedProbability, desecrationProbability, desecrationBossProbability } from './index.ts';
+import { loadPatch, essenceForcedProbability, desecrationOfferChance, desecrationBossProbability } from './index.ts';
 import type { DesecrationBossOmen } from './probability.ts';
 
 // The essence + desecrated pools the app SHIPS (0.5.0, built from poe2db by tools/refresh/apply_pools.mjs).
@@ -77,10 +77,10 @@ describe('0.5.0 shipped desecrated pool', () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it('plain desecration draws a desecrated mod from the combined pool with positive probability', () => {
+  it('plain desecration offers a desecrated mod with positive probability', () => {
     const wands = data.bases.get('Wands')!;
     const id = wands.pools.desecrated.prefixes[0]!;
-    expect(desecrationProbability(data, item('Wands', 'rare'), id)).toBeGreaterThan(0);
+    expect(desecrationOfferChance(data, item('Wands', 'rare'), id)).toBeGreaterThan(0);
   });
 
   it('a boss omen picks uniformly among that boss’s desecrated mods of the slot (1/count)', () => {

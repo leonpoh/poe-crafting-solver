@@ -6,6 +6,8 @@ import type {
   EngineMarkovResult, EnginePlan, EnginePolicyEdge, EnginePolicyNode, PolicyMod, EngineStep,
 } from '../lib/engineTypes.ts';
 import { namedTemplate, unwrapped } from '../lib/modTemplate.ts';
+import { finishMoves, isCopy, movedMods } from '../lib/itemMoves.ts';
+import { OKAY_TEXT } from '../lib/okayMods.ts';
 import { mainLine } from '../lib/policyPath.ts';
 import { afterWords, type After, type Did, type End } from './cardFacts.ts';
 import { junkLevelsOf } from './keyLevels.ts';
@@ -283,9 +285,9 @@ export function phasesOf(m: EngineMarkovResult): Phase[] {
     const from = byKey.get(e.from);
     const to = byKey.get(e.to);
     if (!from || !to || from.isGoal || to.present.length <= from.present.length) continue;
-    for (const g of landedMods(from, to)) {
+    for (const g of landings(from, to, e)) {
       const p = phase(from.present.length);
-      p.next.set(modWords(g.text), (p.next.get(modWords(g.text)) ?? 0) + from.visitRate * e.prob);
+      p.next.set(modWords(g.text), (p.next.get(modWords(g.text)) ?? 0) + from.visitRate * e.prob * g.share);
     }
   }
   const startHave = m.nodes.find((n) => n.isStart)?.present.length ?? 0;
@@ -315,18 +317,15 @@ export function reasonWords(reason: string): string {
 const SURE_EPS = 1e-9;
 
 /**
- * The mods `to` holds that `from` did not, by their words. Okay mods all read alike ("Any okay suffix", okayMods.ts), so
- * those are counted: a second one beside the first is a new mod.
+ * The wanted mods a result lands, by their own text, each with how much of the result it lands in: a finish is every finished item
+ * it can be (`EnginePolicyEdge.ends`), whatever the plan draws.
  */
-function landedMods(from: EnginePolicyNode, to: EnginePolicyNode): PolicyMod[] {
-  const left = new Map<string, number>();
-  for (const x of from.present) left.set(x.text, (left.get(x.text) ?? 0) + 1);
-  return to.present.filter((x) => {
-    const n = left.get(x.text) ?? 0;
-    if (x.okay) left.set(x.text, n - 1);
-    return n <= 0;
-  });
+function landings(from: EnginePolicyNode, to: EnginePolicyNode, e: EnginePolicyEdge): { readonly text: string; readonly share: number }[] {
+  if (to.isGoal && e.ends?.length) { const all = e.ends.reduce((a, x) => a + x.prob, 0); return e.ends.flatMap((x) => x.landed.map((text) => ({ text, share: x.prob / all }))); }
+  return to.isGoal ? finishMoves(from, to, e).landed.map((text) => ({ text, share: 1 }))
+    : movedMods(from, to).landed.flatMap((x) => (x.part === 'want' && !isCopy(x.mod, from, to) ? [{ text: x.mod.text, share: 1 }] : []));
 }
+const isOkay = (text: string): boolean => text === OKAY_TEXT.prefix || text === OKAY_TEXT.suffix;
 
 /**
  * The names in `until` still to land on `held`. A held okay mod doesn't settle its name: the names are read off what
@@ -890,7 +889,7 @@ export function loopsOf(m: EngineMarkovResult): Loop[] {
       if (!to) continue;
       if (restart(to)) g.thrown += v * e.prob;
       if (to.present.length > n.present.length || to.isGoal) {
-        for (const x of landedMods(n, to)) if (x.okay || !held.has(x.text)) g.exits.set(modWords(x.text), (g.exits.get(modWords(x.text)) ?? 0) + v * e.prob);
+        for (const x of landings(n, to, e)) if (isOkay(x.text) || !held.has(x.text)) g.exits.set(modWords(x.text), (g.exits.get(modWords(x.text)) ?? 0) + v * e.prob * x.share);
       }
     }
   }
@@ -1265,7 +1264,7 @@ export function levelsOf(m: EngineMarkovResult, clean?: EngineMarkovResult, coun
       if (restart(to)) a.restart += w;
       else if (to.isGoal || levelOf(to) > raw) {
         a.up += w;
-        for (const x of landedMods(n, to)) L.exits.set(modWords(x.text), (L.exits.get(modWords(x.text)) ?? 0) + w);
+        for (const x of landings(n, to, e)) L.exits.set(modWords(x.text), (L.exits.get(modWords(x.text)) ?? 0) + w * x.share);
       } else if (levelOf(to) < raw) a.down += w;
       else a.stay += w;
     }

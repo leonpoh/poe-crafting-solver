@@ -29,7 +29,7 @@ export interface LockRow {
   /** The craft's own move at this state, found as the check finds any move; `exact` false for an Echoes stand-in. */
   readonly find: (a: McAction) => { readonly def: ActionDef; readonly exact: boolean } | undefined;
   /** A found move's outcomes as the plan plays them (`realized`, its keep rule the plan's). */
-  readonly realize: (def: ActionDef) => { readonly dist: ReadonlyMap<StateKey, number>; readonly cost: number; readonly bar: number };
+  readonly realize: (def: ActionDef) => { readonly dist: ReadonlyMap<StateKey, number>; readonly cost: number; readonly rerolls: boolean };
   /** The outcomes the plan says it uses the orb on (`lockUsed`). */
   readonly used: ReadonlySet<StateKey>;
 }
@@ -62,7 +62,7 @@ export function lockRealized(x: LockRow): { dist: Map<StateKey, number>; cost: n
     if (!y) return `the plan's fallback after a Lock is a move this item cannot take (${fb.currency})`;
     const r = x.realize(y.def);
     // Published plain, a Desecration never throws an offer back (markovCheckRoute.ts).
-    if (!y.exact && !Number.isNaN(r.bar)) return 'the plan leaves out an Omen of Abyssal Echoes its odds rely on';
+    if (!y.exact && r.rerolls) return 'the plan leaves out an Omen of Abyssal Echoes its odds rely on';
     for (const [k, q] of r.dist) if (q > 0) dist.set(k, (dist.get(k) ?? 0) + declined * q);
     cost += declined * r.cost;
   }

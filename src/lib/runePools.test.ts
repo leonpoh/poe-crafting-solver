@@ -45,14 +45,13 @@ describe('rune pools — the data', () => {
   });
 
   /**
-   * The weight is the one number here nobody measured. RePoE reports 1 for all 128 — the same
-   * placeholder poe2db gives the desecrated pool — and taken literally it would make a rune's own
-   * modifiers the rarest thing on the item, which cannot be right for a pool whose purpose is to be
-   * rolled. Pinned so a refresh that silently restored the 1 fails here instead of in a plan.
+   * RePoE reports 1 for all 128, the placeholder poe2db gives the desecrated pool too, and taken literally it would make
+   * a rune's own modifiers the rarest thing on the item. The weights are a players' sheet's (rune_weights.json). Pinned so
+   * a refresh that silently restored the 1, or lost the sheet, fails here instead of in a plan.
    */
-  it('gives every tier the assumed weight, not the placeholder', () => {
+  it('gives every tier a weight from the players’ sheet, not the placeholder', () => {
     const weights = new Set(runeMods.flatMap((m) => m.tiers.map((t) => t.weight)));
-    expect(weights).toEqual(new Set([1000]));
+    expect([...weights].sort((a, b) => a - b)).toEqual([250, 500, 1000]);
   });
 
   /** An ordinary ROLLABLE modifier to the engine — which is why no planner needed changing. */

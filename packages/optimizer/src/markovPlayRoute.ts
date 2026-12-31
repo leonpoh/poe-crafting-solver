@@ -7,7 +7,7 @@
 import type { McAction } from './markovActions.ts';
 import { wellFormed, type RouteCheck } from './markovCheckRoute.ts';
 import { replayPolicy, type ReplayContext, type ReplayOptions, type ReplayReport } from './markovReplay.ts';
-import type { RouteTable } from './markovRoute.ts';
+import { rerollLines, type RouteTable } from './markovRoute.ts';
 import type { StateKey } from './markovState.ts';
 
 /** The craft as the solve reads it; the plan's own part (its moves and rules) comes from the table. */
@@ -35,7 +35,7 @@ export function playRoute(t: RouteTable, craft: PlayedCraft, opts: ReplayOptions
   };
   return replayPolicy({
     ...ctx, policy, valueOf: (key) => read(t.value, key),
-    ...(echoesCost === undefined ? {} : { reroll: { cost: echoesCost, above: (key: StateKey) => read(t.rerollAbove, key) } }),
+    ...(echoesCost === undefined ? {} : { reroll: { cost: echoesCost, above: (key: StateKey) => { const i = at.get(key); return i === undefined ? undefined : rerollLines(t, i); } } }),
     ...(t.lockBar ? { lock: { bar: (key: StateKey) => read(t.lockBar, key) } } : {}),
   }, opts);
 }

@@ -375,21 +375,23 @@ pub unsafe extern "C" fn space_new(spec: *const u32, len: usize) -> u32 {
     at += n as usize;
     let alchemy_mods = g[at];
     at += 1;
-    // Then per position: desecrated kind, Perfect Essence rolls, regular Essence rolls; the essence mask, the
+    // Then per position: desecrated kind, Perfect Essence rolls, regular Essence rolls, its rivals; the essence mask, the
     // crafted cap (u32::MAX: none) and whether the Fracturing Orb is in play.
     let mut desecrated = Vec::new();
     let mut perfect_ok = Vec::new();
     let mut essence_ok = Vec::new();
+    let mut essence_rivals = Vec::new();
     for _ in 0..n {
         desecrated.push(g[at] as u8);
         perfect_ok.push(g[at + 1] != 0);
         essence_ok.push(g[at + 2] != 0);
-        at += 3;
+        essence_rivals.push(g[at + 3]);
+        at += 4;
     }
     let (essence_mask, crafted_cap, fracture) = (g[at], g[at + 1], g[at + 2] != 0);
     at += 3;
     let bones = read_bones(g, &mut at, n);
-    let spec = space::Spec { n, side, rollable, conflict, fractured, cap_prefix: g[1], cap_suffix: g[2], magic_prefix: g[10], magic_suffix: g[11], junk_families: g[3] != 0, k: g[4], line_levels, levels, alchemy_mods, desecrated, perfect_ok, essence_ok, essence_mask, crafted_cap, fracture };
+    let spec = space::Spec { n, side, rollable, conflict, fractured, cap_prefix: g[1], cap_suffix: g[2], magic_prefix: g[10], magic_suffix: g[11], junk_families: g[3] != 0, k: g[4], line_levels, levels, alchemy_mods, desecrated, perfect_ok, essence_ok, essence_rivals, essence_mask, crafted_cap, fracture };
     let enc = encoder::Encoder { canonical: encoder::Canonical::new(classes, g[8]), flag_k: g[5], blocked_k: g[6], n, after_fracture: g[7] != 0 };
     SPACES.with(|sp| {
         let mut v = sp.borrow_mut();
@@ -423,11 +425,11 @@ fn read_bones(g: &[u32], at: &mut usize, n: u32) -> desecrate::Bones {
         let altered_member = next() != 0;
         let mut members = Vec::new();
         for _ in 0..next() {
-            members.push(desecrate::Member { m: next(), min_index: next() });
+            members.push(desecrate::Member { m: next(), min_index: next(), carved: next() != 0 });
         }
         let mut siblings = Vec::new();
         for _ in 0..next() {
-            siblings.push(desecrate::Sibling { m: next(), tiers: next(), altered: next() != 0 });
+            siblings.push(desecrate::Sibling { m: next(), tiers: next(), altered: next() != 0, carved: next() != 0 });
         }
         positions.push(desecrate::Landing { src_ok, altered_member, members, siblings });
     }
@@ -435,7 +437,7 @@ fn read_bones(g: &[u32], at: &mut usize, n: u32) -> desecrate::Bones {
     for side in junk.iter_mut() {
         for pool in side.iter_mut() {
             for _ in 0..next() {
-                pool.push(desecrate::JunkMod { m: next(), conflict: next(), in_list: next() != 0, wanted_by: next(), normal: next() != 0, family: next() });
+                pool.push(desecrate::JunkMod { m: next(), conflict: next(), in_list: next() != 0, wanted_by: next(), normal: next() != 0, family: next(), carved: next() != 0 });
             }
         }
     }
@@ -463,6 +465,15 @@ pub extern "C" fn space_free(id: u32) {
             *x = None;
         }
     });
+}
+
+/// A bone's candidate mods and scenarios as text (rustSpace.ts `offerText`).
+fn offer_text(tail: &mut String, offer: Option<desecrate::Offer>) {
+    if let Some(o) = offer {
+        tail.push_str("#atoms=");
+        desecrate::write_offer(tail, &o, "\n#scen=");
+        tail.push('\n');
+    }
 }
 
 /// One move's outcomes from one state, written as `key@bits` lines (bits: the probability's 16 hex digits), for the
@@ -505,43 +516,14 @@ pub unsafe extern "C" fn space_dist(id: u32, state: *const u64, op: u32, a: u32,
         let mut h = WasmHost;
         match op {
             13 => {
-                let (d, pool) = space.desecrate_outcomes(&mut h, cur, &s, a, b);
-                let _ = writeln!(tail, "#pool={}", pool);
+                let (d, pool, offer) = space.desecrate_outcomes(&mut h, cur, &s, a, b);
+                let _ = writeln!(tail, "#pool={}", if offer.is_some() { -1 } else { pool as i32 });
+                offer_text(&mut tail, offer);
                 d
             }
             14 => {
                 let (d, offer) = space.desecrate_any_outcomes(&mut h, cur, &s, a, b, c != 0);
-                if let Some(o) = offer {
-                    tail.push_str("#atoms=");
-                    for (j, (m, outs)) in o.atoms.iter().enumerate() {
-                        if j > 0 {
-                            tail.push(';');
-                        }
-                        let _ = write!(tail, "{:016x}[", m.to_bits());
-                        for (t, (k, p)) in outs.iter().enumerate() {
-                            if t > 0 {
-                                tail.push(',');
-                            }
-                            k.write_key(&mut tail);
-                            let _ = write!(tail, "@{:016x}", p.to_bits());
-                        }
-                        tail.push(']');
-                    }
-                    tail.push_str("\n#scen=");
-                    for (j, (p, drop)) in o.scenarios.iter().enumerate() {
-                        if j > 0 {
-                            tail.push(';');
-                        }
-                        let _ = write!(tail, "{:016x}/", p.to_bits());
-                        for (t, x) in drop.iter().enumerate() {
-                            if t > 0 {
-                                tail.push('.');
-                            }
-                            let _ = write!(tail, "{}", x);
-                        }
-                    }
-                    tail.push('\n');
-                }
+                offer_text(&mut tail, offer);
                 d
             }
             0 => space.add_outcomes(&mut h, cur, &s, a, b, c as u8),
@@ -955,14 +937,14 @@ pub extern "C" fn keeps_worked() -> u32 {
 /// outcomes in `order`, into `w`. `fresh` forgets what the last call knew, as a new solve does. For the tests.
 ///
 /// # Safety
-/// `table`, `order` and `w` must hold `len` f64, `k` i32 and `k` f64.
+/// `table`, `order` and `w` must hold `len` f64, `k` i32 and `k` f64 for each side the table can offer.
 #[no_mangle]
 pub unsafe extern "C" fn keeps_weigh(table: *const f64, len: usize, k: usize, offer: i32, order: *const i32, w: *mut f64, m: u32, fresh: u32) {
     thread_local! {
         static SEEN: std::cell::RefCell<keeps::Seen> = std::cell::RefCell::new(keeps::Seen::default());
     }
     let odds = std::slice::from_raw_parts(table, len);
-    let (order, w) = (std::slice::from_raw_parts(order, k), std::slice::from_raw_parts_mut(w, k));
+    let (order, w) = (std::slice::from_raw_parts(order, k), std::slice::from_raw_parts_mut(w, k * odds[1] as usize));
     SEEN.with(|seen| {
         let mut seen = seen.borrow_mut();
         if fresh != 0 {

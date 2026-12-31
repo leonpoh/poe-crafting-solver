@@ -36,10 +36,10 @@ export class KeepShared {
     return undefined;
   }
 
-  /** Keep `w` (its first K, copied) for these inputs, while fewer than `cap` are kept. The caller has just missed them. */
-  set(pc: number, p0: number, K: number, offer: number, T: Int32Array, o0: number, w: ArrayLike<number>): void {
+  /** Keep `w` (its first `all`, copied: K, or K a side, see `exactKeep`) for these inputs, while fewer than `cap` are kept. The caller has just missed them. */
+  set(pc: number, p0: number, K: number, offer: number, T: Int32Array, o0: number, w: ArrayLike<number>, all = K): void {
     if (this.count >= this.cap) return;
-    const e: Entry = { pc, p0, offer, order: T.slice(o0, o0 + K), w: Float64Array.from({ length: K }, (_, j) => w[j]!) };
+    const e: Entry = { pc, p0, offer, order: T.slice(o0, o0 + K), w: Float64Array.from({ length: all }, (_, j) => w[j]!) };
     const h = this.hash(pc, p0, K, offer, T, o0);
     const at = this.byHash.get(h);
     if (at === undefined) this.byHash.set(h, e);

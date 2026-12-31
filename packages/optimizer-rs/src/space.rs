@@ -185,6 +185,8 @@ pub struct Spec {
     pub perfect_ok: Vec<bool>,
     /// Per position, whether its regular Essence's chosen level (`essenceTargets`) rolls at the item's level.
     pub essence_ok: Vec<bool>,
+    /// Per position, the other attributes its essence can give (`essenceLands`), as a mask.
+    pub essence_rivals: Vec<u32>,
     /// The positions an essence places (`essencePositions`), as a mask.
     pub essence_mask: u32,
     /// `params.craftedCap`, or u32::MAX for none.
@@ -760,11 +762,26 @@ impl Space {
         out
     }
 
+    /// `essenceLands(i, mask)`: where position `i`'s essence can land on an item holding `mask`.
+    fn essence_lands(&self, i: u32, mask: u32) -> Vec<u32> {
+        let mut out = vec![i];
+        let rivals = self.spec.essence_rivals[i as usize];
+        if rivals == 0 {
+            return out;
+        }
+        for j in 0..self.spec.n {
+            if rivals & (1 << j) != 0 && mask & ((1 << j) | self.spec.conflict[j as usize]) == 0 {
+                out.push(j);
+            }
+        }
+        out
+    }
+
     /// `perfectEssenceOutcomes(s, i, constrainTo)`: a Perfect Essence's removal, then its own mod.
     pub fn perfect_essence_outcomes(&mut self, cur: Cur, s: &State, i: u32, constrain: u32) -> Dist {
         let mut out = Dist::default();
         let iu = i as usize;
-        if (s.present | s.blocked) & (1 << i) != 0 || self.crafted_full(s) || !self.spec.perfect_ok[iu] {
+        if (s.present | s.blocked) & ((1 << i) | self.spec.conflict[iu]) != 0 || !self.spec.perfect_ok[iu] {
             return out;
         }
         let side = self.spec.side[iu];
@@ -772,7 +789,11 @@ impl Space {
         let removals = self.remove_outcomes(cur, s, constrain);
         if removals.is_empty() {
             if s.present == 0 && s.blocked == 0 && s.jp == 0 && s.js == 0 && s.flagged == FLAG_NONE {
-                out.add(self.encode(cur, 1 << i, 0, 0, 0, FLAG_NONE, s.rarity, 0, 0), 1.0);
+                let gives = self.essence_lands(i, 0);
+                let len = gives.len() as f64;
+                for j in gives {
+                    out.add(self.encode(cur, 1 << j, 0, 0, 0, FLAG_NONE, s.rarity, 0, 0), 1.0 / len);
+                }
             }
             return out;
         }
@@ -782,7 +803,15 @@ impl Space {
             if !side_open && !(if side == PREFIX { self.prefix_open_in(&mid, mid.rarity) } else { self.suffix_open_in(&mid, mid.rarity) }) {
                 return Dist::default();
             }
-            out.add(self.encode(cur, mid.present | (1 << i), mid.blocked, mid.jp, mid.js, mid.flagged, s.rarity, mid.extra, mid.lo), removals.p[j]);
+            // One crafted modifier an item: every removal has to leave the place free.
+            if self.crafted_full(&mid) {
+                return Dist::default();
+            }
+            let gives = self.essence_lands(i, mid.present | mid.blocked);
+            let len = gives.len() as f64;
+            for g in gives {
+                out.add(self.encode(cur, mid.present | (1 << g), mid.blocked, mid.jp, mid.js, mid.flagged, s.rarity, mid.extra, mid.lo), removals.p[j] / len);
+            }
         }
         out
     }
@@ -799,7 +828,11 @@ impl Space {
         if !open || !self.spec.essence_ok[iu] {
             return out;
         }
-        out.add(self.encode(cur, s.present | (1 << i), s.blocked, s.jp, s.js, s.flagged, RARE, s.extra, s.lo), 1.0);
+        let gives = self.essence_lands(i, mask);
+        let len = gives.len() as f64;
+        for j in gives {
+            out.add(self.encode(cur, s.present | (1 << j), s.blocked, s.jp, s.js, s.flagged, RARE, s.extra, s.lo), 1.0 / len);
+        }
         out
     }
 
@@ -892,6 +925,10 @@ impl Space {
                 k.mark = true;
                 out.add(k, 1.0);
             }
+            return out;
+        }
+        // Left with a desecrated modifier no bone could follow; left with a crafted one there is no room for the Mark.
+        if removals.keys.iter().any(|k| k.flagged != FLAG_NONE || k.extra != 0 || (k.present & self.spec.essence_mask) != 0) {
             return out;
         }
         for j in 0..removals.len() {

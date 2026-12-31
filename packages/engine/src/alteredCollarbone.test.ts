@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadPatch, loadShippedPatch } from './loadPatch.ts';
 import { resolveMods } from './resolveMods.ts';
-import { desecrationProbability } from './probability.ts';
+import { desecrationOfferChance } from './bone.ts';
 import type { ItemState } from './types.ts';
 
 // The Altered Collarbone's otherworldly (Breach Genesis Tree) mods: read from a real item, and drawn by that bone alone.
@@ -35,8 +35,8 @@ describe('the Altered Collarbone pools', () => {
     const state: ItemState = { base: amulets, level: 82, rarity: 'rare', prefixes: [], suffixes: [] };
     for (const id of altered('Amulets')) {
       expect(amulets.pools.desecrated.prefixes.includes(id) || amulets.pools.desecrated.suffixes.includes(id)).toBe(false);
-      expect(desecrationProbability(data, state, id)).toBe(0);
-      expect(desecrationProbability(data, state, id, { altered: true })).toBeGreaterThan(0);
+      expect(desecrationOfferChance(data, state, id)).toBe(0);
+      expect(desecrationOfferChance(data, state, id, { altered: true })).toBeGreaterThan(0);
     }
   });
 });

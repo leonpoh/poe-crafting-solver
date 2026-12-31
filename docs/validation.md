@@ -146,6 +146,20 @@ The weights are still not published anywhere, so the app keeps saying so: `Engin
 is count-uniform (D3) and ignores weights, so it is untouched and keeps the exact claim.
 `shipped-pools.test.ts` asserts the constant so a refresh cannot silently restore the 1.
 
+**SUPERSEDED 2026-12-31: a bone is not one weighted pool.** POE2_HTC published a count of 200 bones on a bow of item level 65
+with one prefix open (Krakenbul, Prohibited Library Discord, 2026-12-26): none offered no carved modifier, 170 one, 30 two. One
+pool at 2,500 expects 13, 58, 86 and 43 with none, one, two and three, which that sample rules out. The rule that fits: the side
+is settled first, one offer is carved for certain, each other one 8% of the time, none twice (`packages/engine/src/bone.ts`).
+The 8% is also what a player read in the game's files, and Craft of Exile's own table (80 / 15 / 5 for one, two, three) has
+one for certain too, though the count fits it worse (log-likelihood −94.8 against −85.8; one pool −236, and no weight does
+better than −179.7).
+The 40 bones above fit too: that helmet has no desecrated PREFIX, so with even sides half its bones have none to show,
+and 23.2 carved were expected, give or take 4, against the 22 seen. **Against it:** an earlier 200 of the same counter's, on
+other gear, had 6 bones with three carved where the rule expects 1.3; only that figure of it is known, and the later count was
+built for this question. Estimates still: even sides, and 8% for every kind of bone. Checked: the solver's stated cost against the game emulator's dice on 72 random crafts, all within 2%
+once the three furthest off were played 30,000 times or more; and the odds of every step against POE2_HTC's independent
+reading of the rules (its `ruleOracle.test.ts`), 73,593 odds, the plain and boss-omened bone's with no difference.
+
 **Action: CLOSED 2026-08-24** by the in-game sample above. Worth re-running `desecrate-weight.mts` on a
 second base if anyone gathers another forty offers — one base cannot rule out a per-category weight,
 which is the assumption this measurement replaces one level up.

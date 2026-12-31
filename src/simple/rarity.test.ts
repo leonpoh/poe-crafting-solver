@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
-import { transmuteProbability, desecrationProbability, desecrationOffered, desecrationOfferChance } from '../../packages/engine/src/probability.ts';
+import { desecrationOfferChance } from '../../packages/engine/src/bone.ts';
+import { transmuteProbability } from '../../packages/engine/src/probability.ts';
 import { whiteItem } from '../../packages/engine/src/item.ts';
 import { withRunes } from '../../packages/engine/src/runes.ts';
 import type { Mod, PatchData } from '../../packages/engine/src/types.ts';
@@ -91,13 +92,11 @@ describe('desecrated mods (RAR-6)', () => {
     expect(rarityWords(c)).toMatch(/^(≈ 1 in [\d,]+ \([\d.]+%\)|under 0\.1%) per Desecration \(estimate\)$/);
   });
 
-  it('reads the three offers as three different mods, as the game shows them and the plan prices them', () => {
-    // Read as three independent draws, a repeat wasted an offer and the row said the mod came less often than
-    // it does (and than the plan's own odds, markovOffer.ts `exactKeep`, take it to).
+  it('reads the three offers as the plan deals them, one of them desecrated for certain', () => {
     const mod = all('Body_Armours_str').find((m) => m.source === 'desecrated' && !m.bone)!;
-    const c = modChance(data, 'Body_Armours_str', 82, [], mod);
-    const one = desecrationProbability(data, whiteItem(data.bases.get('Body_Armours_str')!, 82), mod.id);
-    expect(c.kind === 'chance' && c.p).toBeGreaterThan(desecrationOffered(one));
+    // Its side comes up half the time; then 1.16 of the three are desecrated on average, each mod as likely.
+    const mates = all('Body_Armours_str').filter((m) => m.source === 'desecrated' && !m.bone && m.type === mod.type).length;
+    expect(chanceOf(modChance(data, 'Body_Armours_str', 82, [], mod))).toBeCloseTo(0.5 * 1.16 / mates, mates > 2 ? 9 : 2);
     // A tier asked for: the same mod shown, rolling that tier or better.
     const n = data.mods.get(mod.id)!.tiers.length;
     if (n > 1) {

@@ -43,15 +43,15 @@ describe('the recipe view', () => {
     render(<RecipeLayout on plan="a" parts={['Part 1']} base="Ruby Ring">{ladder(chaos)}</RecipeLayout>);
     const said = words();
     expect(said.some((w) => /unwanted prefix lands/i.test(w) && /\+30% to Fire Resistance removed/.test(w))).toBe(true);
-    // A second copy of the one asked for is junk (lowRoll.ts `isSpare`), and what landed is still said.
-    expect(said).toContain('Unwanted suffix removed, unwanted suffix lands');
+    // A second copy of the one asked for is junk (lowRoll.ts `isSpare`), and the card names it.
+    expect(said).toContain('Unwanted suffix lands (+30% to Fire Resistance), unwanted suffix removed');
     cleanup();
     const second = plan([
       node('S', { isStart: true, present: [made], action: 'Exalt', actionCost: 1 }), node('T', { present: [made, fire], action: 'Exalt', actionCost: 1 }), node('J', { present: [made], junkPrefixes: 1, action: 'Exalt', actionCost: 1 }), goal,
     ], [['S', 'T', 0.3], ['S', 'J', 0.5], ['S', 'G', 0.2], ['T', 'G', 1], ['J', 'G', 1]]);
     render(<RecipeLayout on plan="b" parts={['Part 1']} base="Ruby Ring">{ladder(second)}</RecipeLayout>);
     // The rolled one lands beside an Essence's: it is the mod asked for, and the Essence's copy turns to junk.
-    expect(words()).toContain('Unwanted suffix lands');
+    expect(words()).toContain('Unwanted suffix lands (+30% to Fire Resistance)');
     expect(words()).not.toContain('Nothing you need');
   });
 

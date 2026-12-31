@@ -86,11 +86,12 @@ rule changes, change it here, with the date.
 ## Game rules as the site reads them
 
 - The Omen of Whittling removes the **lowest item-level** mod; ties are equal.
-- A Desecration's three offers are **different mods**; the desecrated weight is an estimate (2,500).
+- A Desecration's three offers are **different mods** of one side: one desecrated for certain, each of the others 8% of the time
+  (an estimate, from 200 bones players counted, 2026-12-31).
 - Boss (Lord) omens work on **weapons and jewellery only**.
 - Weights come from poe2db; if missing, from Craft of Exile (with the source recorded); if missing there
   too, assumed and labelled an estimate on screen.
-- The Altered Collarbone's otherworldly mods: 25% combined on a ring (1,350 weight each), shown without an
+- The Altered Collarbone's otherworldly mods: 25% combined on a ring (1,700 weight each), shown without an
   estimate label.
 - A game rule is stated only once it is traced to the code or data that enforces it
   ([copy-audit.md](copy-audit.md)).

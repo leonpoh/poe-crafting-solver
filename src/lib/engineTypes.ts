@@ -101,17 +101,11 @@ export interface EnginePriceBasis {
  * multi-family mod (a desecrated "+Str +Int") blocks and is blocked by all of its groups, not just
  * the primary one. Tolerates undefined so callers can pass a Map lookup straight in. */
 export function modFamilies(
-  mod: { family: string; families?: readonly string[]; source?: EngineMod['source'] } | undefined,
+  mod: { family: string; families?: readonly string[] } | undefined,
 ): readonly string[] {
   if (!mod) return [];
-  const own = mod.families && mod.families.length > 0 ? mod.families : mod.family ? [mod.family] : [];
-  // The UI's mirror of `familiesOf` (pool.ts): a crafted modifier — Essence, Perfect Essence or Alloy
-  // — excludes only other crafted ones, so the picker allows a crafted mod beside a rolled mod of the
-  // same family, which is what real items do. A caller passing a bare `{ family }` has no source and
-  // keeps the plain groups.
-  return mod.source === 'essence' || mod.source === 'perfect' || mod.source === 'alloy'
-    ? own.map((f) => `crafted:${f}`)
-    : own;
+  // The UI's mirror of `familiesOf` (pool.ts): the same groups whether a modifier was rolled or crafted.
+  return mod.families && mod.families.length > 0 ? mod.families : mod.family ? [mod.family] : [];
 }
 
 /**
@@ -366,13 +360,18 @@ export interface EngineAlternatives {
  * (the case `mixedTierAlternatives` warns about), where one number would speak for two asks.
  */
 export interface PolicyMod {
+  /**
+   * Which of the solver's mods this is: two items hold the same mod where it is the same, however alike two others read (`itemMoves.ts`).
+   * Absent only in a plan saved before 2026-12-31.
+   */
+  readonly id?: string;
   readonly text: string;
   readonly type: 'prefix' | 'suffix';
   /** 1 = best. See above for when it is absent. */
   readonly tier?: number;
   /**
-   * The position is a crafted mod (an essence's, or a Perfect Essence's). It can sit beside a rolled mod of its
-   * family (pool.ts `familiesOf`), and then both print the same words: this tells the two lines apart.
+   * The position is a crafted mod (an essence's, or a Perfect Essence's). It prints the same words as
+   * the rolled mod of its family: this tells the two lines apart.
    */
   readonly essence?: true;
   /** Any of the mods left okay in "Anything except mods I don't want" (okayMods.ts): no one mod, so no tier. */
@@ -422,6 +421,9 @@ export interface EnginePolicyNode {
   readonly fracturedSide?: 'prefix' | 'suffix';
   /** The lock is on the mod an Essence made: the item may hold a rolled one with the same words. */
   readonly fracturedMade?: true;
+  /** The `PolicyMod.id` of the mod a Desecration placed, and of each locked one, where the plan knows them. */
+  readonly boneId?: string;
+  readonly lockedIds?: readonly string[];
   /** Several Forgemarks reforged together fractured these wanted mods too (their texts). */
   readonly fracturedAlso?: readonly string[];
   /** On a plan that plays the Omen of Whittling: where the junk sits against the level lines, the distinct
@@ -473,6 +475,8 @@ export interface EnginePolicyNode {
    * finish from (exalt-equivalents). Absent where the plan never rerolls.
    */
   readonly rerollAbove?: number;
+  /** …and for three suffixes, where `rerollAbove` is for three prefixes: the bone settles the side, and a reroll stays on it. */
+  readonly rerollSuffix?: number;
   /**
    * The move goes behind Hinekora's Lock (`action` ends "+ Hinekora's Lock"): the player sees what the orb would
    * do first, uses it only when the result is one of `lockUses` (state keys), and otherwise leaves the orb and
@@ -498,6 +502,8 @@ export interface EnginePolicyEdge {
    * side and its odds, likeliest first (`PolicyEdge.finishes`). The goal box is the clean one.
    */
   readonly finishes?: readonly { readonly junkPrefixes: number; readonly junkSuffixes: number; readonly prob: number }[];
+  /** On an edge into the goal: the wanted mods that landed and came off in each way it finishes, likeliest first (`PolicyEdge.ends`). */
+  readonly ends?: readonly { readonly landed: readonly string[]; readonly gone: readonly string[]; readonly prob: number }[];
 }
 
 /** One candidate starting item: target modifiers already on it, and what finishing then costs. */

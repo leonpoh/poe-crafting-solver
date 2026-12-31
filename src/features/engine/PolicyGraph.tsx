@@ -127,7 +127,7 @@ function describeStep(c: StepChanges): string {
     if (words) parts.push(words);
   }
   if (c.lost.length > 0) parts.push(`loses ${c.lost.join(', ')}`);
-  if (c.gained.length > 0) parts.push(`aims for ${c.gained.join(', ')}`);
+  if (c.gained.length > 0) parts.push(`aims for ${c.gained.join(c.either ? ' or ' : ', ')}`);
   if (c.blocked.length > 0) parts.push(`blocks ${c.blocked.join(', ')}`);
   if (c.unblocked.length > 0) parts.push(`clears the low roll of ${c.unblocked.join(', ')}`);
   if (c.inWay.landed.length > 0) parts.push(`adds ${c.inWay.landed.map((m) => m.text).join(', ')}, not wanted`);

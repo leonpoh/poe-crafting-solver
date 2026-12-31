@@ -997,7 +997,6 @@
   "cant.level": "„{mod}“ auf Tier {tier} braucht Gegenstandsstufe {needs}, dieser Gegenstand hat Stufe {level}. Wähle ein niedrigeres Tier oder eine höhere Gegenstandsstufe.",
   "cant.levelGroup": "{need} der Mods in deiner Gruppe brauchen auf den gewählten Tiers Gegenstandsstufe {needs}, dieser Gegenstand hat Stufe {level}. Wähle niedrigere Tiers oder eine höhere Gegenstandsstufe.",
   "cant.pair": "Ein Gegenstand kann nicht „{a}“ und „{b}“ zugleich haben. Entferne einen oder gruppiere sie, wenn dir einer reicht.",
-  "cant.pairPlanner": "Dieser Planer kann „{a}“ und „{b}“ nicht auf einem Gegenstand planen. Entferne einen oder gruppiere sie, wenn dir einer reicht.",
   "run.hereShort": "Lass diesen Tab offen. Du kannst jederzeit Stopp drücken.",
   "run.hereMore": "Was mit dem Plan passiert",
   "open.library": "Aus der Handwerksbibliothek geöffnet.",

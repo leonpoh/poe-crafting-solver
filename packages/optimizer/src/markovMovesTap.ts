@@ -42,8 +42,8 @@ export function describeMoves(key: StateKey, defs: readonly ActionDef[]): string
     if (d.lock !== undefined) parts.push(`lock=${bitsOf(d.lock)}`);
     parts.push(`dist=${[...d.dist].map(([k, p]) => `${k}@${bitsOf(p)}`).join(',')}`);
     if (d.atoms) {
-      parts.push(`atoms=${d.atoms.atoms.map((a) => `${bitsOf(a.m)}[${[...a.outs].map(([k, p]) => `${k}@${bitsOf(p)}`).join(',')}]`).join(';')}`);
-      parts.push(`scen=${d.atoms.scenarios.map((s) => `${bitsOf(s.p)}/${s.drop.join('.')}`).join(';')}`);
+      parts.push(`atoms=${d.atoms.atoms.map((a) => `${bitsOf(a.m)}/${a.side + (a.carved ? 2 : 0)}[${[...a.outs].map(([k, p]) => `${k}@${bitsOf(p)}`).join(',')}]`).join(';')}`);
+      parts.push(`scen=${d.atoms.scenarios.map((s) => `${bitsOf(s.p)}/${s.side}/${s.drop.join('.')}`).join(';')}`);
     }
     lines.push(parts.join(' '));
   }

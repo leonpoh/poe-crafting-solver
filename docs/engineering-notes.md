@@ -485,6 +485,27 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   went back to the sweeps (boots, 1.6 s to 7.5 s). A free move is now taken where every state it lands on has paid moves
   only (`freeMovesPass`, push.rs `free_moves_pass`): it can't loop for nothing. Same crafts after: 1.9 s.
 
+- **A bone deals a hand, not three draws from one pool** (2026-12-31, `bone.ts`, from POE2_HTC's count of 200 bones; the
+  evidence for and against is in validation.md, D4). The side is settled first; one offer is desecrated for certain where that
+  side has any the item can take, each other one 8% of the time and as likely as the next; none twice; a boss omen makes all
+  three that boss's, of one side. An Omen of Abyssal Echoes shows three more of the SAME side, so the state after a miss has to
+  know the side (`rerollSuffix`, `rerollLines`). `markovActions.ts`'s bone moves, `desecrationOfferChance`, the emulators and
+  the Rust all read `boneOffers`. The next entry's weight is only what the data files hold now: no bone reads it. The Altered
+  Collarbone's otherworldly mods still go by weight among the ordinary offers, so their assumed weight went from 1,350 to 1,700
+  to stay at the maintainer's 25% on a ring. A bone fishes better for ordinary mods than one pool said, and worse for a chosen
+  desecrated one where it used to see 17% of every draw.
+- **An Essence of the Infinite picks its attribute at random** (2026-12-31, `essencePickChance`): three modifiers under one
+  essence, one crafted slot, and no choice in the game's text. Taken as equally likely; no source says so outright. The planner
+  sold it as the one asked for, at a third of its cost. The wrong attribute is an obstacle the plan takes off again
+  (`essenceRivals`, `siblingsWith`), by a Perfect Essence too: the crafted cap is now asked of the item the removal leaves.
+  The simulator still lets the player pick, and says it isn't confirmed.
+- **A plan never sees two modifiers of one family on an item, and a pasted item can hold them** (a Flux makes the pair). A white
+  base's plan has no state for it, so it is set aside at once where that is cheaper (`sharesFamily`, heldInFresh.ts): gloves
+  with a rolled and a crafted Cold Resistance read 258 ex beside 107 for a new base and its craft (2026-12-31).
+- **An okay Essence can meet its own family on the item** ("Anything except mods I don't want"). The averaged plan knows an okay
+  mod by its side alone, so it may name an Essence of Flames on an item whose okay mod is a rolled Fire Resistance. The game
+  refuses it; the player uses another okay essence. The play-outs do the same (`onRealItems`, okayPlay.ts).
+- **The Essence of the Abyss can take a desecrated modifier off** where the removal is sure to hit it (2026-12-31).
 - **The desecrated spawn weight is MEASURED, not published.** poe2db reports a literal 1 for every row, so it cannot be read off the data. As of 2026-08-24 all 527 are set to `DESECRATED_ASSUMED_WEIGHT = 2500` in `tools/refresh/apply_pools.mjs`, from an in-game sample: 40 bones on an empty Rare `Helmets_dex_int` showing 120 modifiers, **22 of them carved**, inverted by `scripts/desecrate-weight.mts` (ML 2,512; range 1,995–3,981). Count MODIFIERS, not offers — reading that 22 as "offers holding one" overstates the weight by ~50% and did, once. It matters enormously — at poe2db's literal 1 a bone produced a desecrated mod about 1 in 121,510 on a Body Armour. Only the UNOMENED draw uses weights, so only it depends on this — the boss-omen path is count-uniform and stays exact. The UI must still say which, since one base is not every base: `assumedOdds` (engineMap) → `PriceBasisNote`'s `exactOdds`. See docs/validation.md D4.
 
 - **A boss omen's draw reads the item level too** (2026-11-25). It is count-uniform, so it never read tier
@@ -775,7 +796,11 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   not the 0.064 the feed's raw `primaryValue` shows — that field is denominated in divine and must be
   divided by the Exalted Orb's own primary value, exactly as every other line is.
 
-- **A CRAFTED MODIFIER EXCLUDES ONLY OTHER CRAFTED MODIFIERS.** `familiesOf` (pool.ts) returns
+- **A CRAFTED MODIFIER EXCLUDES A ROLLED ONE OF ITS FAMILY** (2026-12-31; the reverse of the entry below, which is kept for
+  its history). The game's glossary: crafted modifiers "otherwise behave identically to other Modifiers". POE2_HTC reached the
+  same. All three pairs on the items below are resistances, which a Perfect Flux turns into one another after the craft. `familiesOf` is
+  plain again; `modFamilies` (engineTypes), the emulator's `groupsOf` and `oneBlock` (markovSiblings.ts) with it.
+- **(Until 2026-12-31) A crafted modifier excludes only other crafted modifiers.** `familiesOf` (pool.ts) returns
   `crafted:<family>` for the essence and perfect-essence sources, so a rolled and a crafted resistance
   of one family coexist — as they do on three real uncorrupted items (Steelmage's jacket and sandals,
   xthefarmerx's ring, 2026-09-15). Namespacing the GROUP is what makes that true everywhere at once,
@@ -996,10 +1021,10 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   No source gives the chance an Altered Collarbone offers one, so the maintainer's call (2026-12-01) was to
   suggest a weight and plan with it, WITHOUT an estimate label on screen. The model: an Altered Collarbone
   draws as a Preserved Collarbone does (normal ∪ desecrated, three offers) with the otherworldly mods ADDED
-  to the draw at `ALTERED_ASSUMED_WEIGHT` = 1,350, set so about one bone in four offers any otherworldly mod
+  to the draw at `ALTERED_ASSUMED_WEIGHT` = 1,700 (1,350 until 2026-12-31, on the one-pool rule), set so about one bone in four offers any otherworldly mod
   on a ring (the maintainer's figure, 25%). 2,500, the weight every ordinary carved mod is assumed at (D4), was
   tried first and gave 40% on a ring, judged too high. At item level 82, any otherworldly mod shows in about
-  25% of bones (ring), 30% (belt), 6% (amulet, 4 mods); one given mod in about 1.6-2.1%. A sample ring
+  25% of bones (ring), 32% (belt), 7% (amulet, 4 mods); one given mod in about 1.6-2.1%. A sample ring
   (life, fire resistance, then Minion Cooldown Recovery, today's prices) went from ~61,000 ex at 2,500 to
   ~107,000 ex at 1,350. Priced as its own bone (`collarbone_altered`
   → `desecrate_altered`, `pricesForBase`, jewellery only). Every planner plays it: the step routes emit
@@ -1162,7 +1187,10 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   the item prints "+26 to Strength". So the amulet's "8% increased Strength" matched nothing and its suffix was planned
   as free, and an advanced copy's essence header found no mod to name and fell to the rolled Strength. `matcher`
   (resolveMods.ts) reads such a mod under its own attribute, taken from its family, as well as the shared words. The
-  shipped text is left as it is: changing it moves the server's data version, which drops every kept plan.
+  shipped text is left as it is: changing it moves the server's data version, which drops every kept plan. Since 2026-12-31
+  the page names each for its attribute as it reads the file (`namedForItsAttribute`, indexPatch.ts): with the attribute
+  random, a wrong one stood on the step cards under the wanted one's own words. On armour it then prints like the rolled
+  attribute, so the two are asked for as one ("rolled or from an essence", essenceTwins.ts).
 
 - **Two one-tier mods that print alike are told apart by the roll** (2026-11-16). `tiersFitting` keeps a
   lone tier whatever the roll, so a ring's carved Exposure Effect (10-15%) and the Altered Collarbone's
@@ -2479,8 +2507,8 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   of the model's span ("Solving it without Desecration first…").
 
 - **A low roll beside the mod that fills its slot is junk, not a refusal** (2026-12-29, `isAccepting`, markovState.ts). `blocked`
-  means a wanted mod below its tier, and any of it used to refuse the item. An essence's copy excludes no rolled mod of
-  its family (`familiesOf`), so Fire Resistance at tier 8 and the essence's Fire Resistance can both be on a ring asked
+  means a wanted mod below its tier, and any of it used to refuse the item. An essence's copy excluded no rolled mod of
+  its family until 2026-12-31, so Fire Resistance at tier 8 and the essence's Fire Resistance can both be on a ring asked
   for "Fire, rolled or from an essence": everything asked for is there, and the plan still paid to take the low one off. It
   now counts against its side's free slots, by position. The state still holds it as `blocked`, so its family stays out of
   the pool and an Annulment can still hit it; only the goal test changed, and the goals reach Rust as a flag array, so
@@ -3045,6 +3073,13 @@ Weighed and left out: destinations in 3 bytes rather than 4. No slower to read (
   contradicted it; "aims for" stays true at any odds.
 
 ## Prices
+
+- **A refresh starts from the sheet the live site runs on, and never from another league's** (2026-12-31, `priceGuard.mjs`, the
+  rules POE2_HTC's). The build used to start from the sheet in the repo, which nobody refreshes since GitHub Actions went off:
+  on 2026-12-31 it was seven weeks and a league old, and every line the feed did not list kept its price. `deploy/update.sh`
+  now copies the live container's sheet to `deploy/last-prices.json` first. A thin line that moved keeps its last price; one
+  ten times another waits in `pendingJumps` until the next refresh says the same. With no sheet of this league, a line that is
+  not listed is unavailable. One bad listing would otherwise steer every plan for twelve hours.
 
 `data/patches/0.5.0/prices.json`, `tools/refresh/prices.mjs`, `packages/optimizer/src/cost.ts`.
 
@@ -3615,8 +3650,7 @@ a card working something out again: a sentence misread, or two views that each r
 - Sentences are MADE from those facts (`afterWords`, `changesWords`, `rollWords`; the recipe view's in `rowWords.ts`), and no sentence is read back
   to learn what a result did or where it leads. A card's own `Go` says where its link leads. A line an item is drawn with says which mod it
   is (`MiniLine.id`, from `linesReader`), and what is NEW and what came off is told by that. A line that turns into plain junk (`leftover`)
-  drops it, or two results alike to the player stay two. Which card of the next part an item starts at (`partEnter.ts`) and the second copy of
-  a mod (`twinNames.ts`) still go by words.
+  drops it, or two results alike to the player stay two. Which card of the next part an item starts at (`partEnter.ts`) still goes by words.
 - A solver's own text has `#` where the number goes, so a change names its mod (`mods`, `side`, `as`) and keeps no words of its own unless
   it has no mod to name. The recipe view once showed "+#%" on a Fracturing Orb's results for that reason; `cardResults.test.ts` looks for a `#`.
 - `walkOf` keeps each distinct fact once (`oneDid`, `oneAfter`). Kept per result they took about three times the memory of the old
@@ -3631,7 +3665,24 @@ link opens the card for it, and `then` holds the move it needs first where that 
 `cardResults.test.ts` follows every link on them: the item a result shows must be the one the card it opens draws.
 
 One gap the rules leave open: the plan merges every finished item into one, so on a plan that ends with a Flux the walk's finished item can
-hold another resistance than the one really made. The page looks the real one up (`realFinish.ts`); the walk's own `did` there is not it.
+hold another resistance than the one really made. The page looks the real one up (`realFinish.ts`).
+
+**Which mod it was comes from the solver (2026-12-31).** Eight scans in a row still found new card bugs, and most were one thing: the page worked
+out what a move did by comparing the words of two items. That can't tell an Essence's Lightning Damage from the rolled one, nor two mods the
+solver swaps freely, so each fix was one more guess laid over the last (`landsAtMost`, `copyKept`, `keyOf`, three "same words" rules). Now each
+mod carries the solver's own id (`PolicyMod.id`), and `src/lib/itemMoves.ts` is the one place that says what landed and what came off; a card's lines
+are compared the same way in `lineChanges.ts`, with the marks a mod keeps for good (a bone's mod stays a bone's, a lock is never lost). A move that
+finishes the item brings the list of what it really landed from each finish (`EnginePolicyEdge.ends`, from `outcomesOf`), because the plan draws
+them all as one: where each finish lands another mod, the result says "Fire Resistance or Chaos Resistance lands". A plan saved before then has
+neither, and goes by side, words and origin as before. Every card of some 420 crafts was read before and after: costs did not move, and the only
+results that changed were those of an item holding one mod twice: the copy that lands is said by name. Of the two, the "second" is the one drawn as moved
+(`lineChanges.ts`), unless a bone or a lock marks one of them, because the item had the mod before and still has it.
+
+**One plan is worked out once (2026-12-31).** The map, the headings, the recipe and the tests each worked out part of a card for themselves: which
+card an item is, what a result does, which mods the item lacks. `planView.ts` now gives all of them the same card (`level(li).card(ri)`, `.head(ri)`),
+and the map draws the card's own results and links instead of naming the plan's edges again. The overlay already drew the page's cards; what it still
+does alone is match a copied item to one (`matchItem.ts`), which no card can answer. Two counts of the wanted mods an item holds exist, one by words
+(`wantedCount`) and one by the slots the solver sees (`lacking`): on 145 solved plans they agreed on every item.
 
 A finished item is always the one the solved table says the move leaves (`finishReader`). The cards used to rebuild it from the plan's one
 merged finished item where a plan had no table, which only a plan stopped by its search budget lacks: on 179 real plans read both ways, 16,070 of

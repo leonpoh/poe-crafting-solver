@@ -195,12 +195,11 @@ describe('optimizeFromItem — desecrated mods (kept and crafted, hand-computed)
       omens: { OmenoftheBlackblooded: 1, OmenofSinistralNecromancy: 2 },
     };
     // The plan is: annul NS1 (the item's only mod ⇒ P=1, cost 1.5), then Desecrate for DP1.
-    // A bone OFFERS three DIFFERENT mods (a player's report, 2026-11-17) and you keep one, so of the 4
-    // candidates DP1 is shown 3 times in 4:
-    //   wide   — desecrate 0.5 + boss 1     = 3.0/attempt at P=¾ ⇒ E = 3.0/(¾) = 4
-    //   locked — the same plus Necromancy 5 = 8.0/attempt at P=1 ⇒ E = 8   (every offer is DP1)
+    // The bone settles a side first, each as likely with room on both (engine/src/bone.ts), then shows that boss's
+    // mods of that side: DP1 alone on the prefixes, so it is there whenever the bone is a prefix one, 1 time in 2:
+    //   wide   — annul 1.5 + desecrate 0.5 + boss 1 = 3.0/attempt at P=½ ⇒ E = 3.0/(½) = 6
+    //   locked — the same plus Necromancy 5         = 8.0/attempt at P=1 ⇒ E = 8
     // so the wide draw is cheaper but not certain, the lock is certain but dearer: both non-dominated.
-    // Drawn independently the wide leg read P = 1 − (¾)³ = 37/64.
     const dear: Prices = { ...prices, omens: { OmenoftheBlackblooded: 1, OmenofSinistralNecromancy: 5 } };
     const r = optimizeFromItem(bothSides, dear, start, [{ modId: 'DP1' }]);
     const pick = (side: 'prefix' | undefined) => r.frontier.find((p) =>
@@ -209,8 +208,8 @@ describe('optimizeFromItem — desecrated mods (kept and crafted, hand-computed)
     const locked = pick('prefix');
     expect(wide, 'the unconstrained draw is on the frontier').toBeDefined();
     expect(locked, 'the Necromancy-locked draw is on the frontier').toBeDefined();
-    expect(wide!.probability).toBeCloseTo(3 / 4, 9);
-    expect(wide!.cost.expected).toBeCloseTo(4, 9);
+    expect(wide!.probability).toBeCloseTo(1 / 2, 9);
+    expect(wide!.cost.expected).toBeCloseTo(6, 9);
     expect(locked!.probability).toBeCloseTo(1, 9);
     expect(locked!.cost.expected).toBeCloseTo(8, 9);
     // 8 = 1.5 annul + (0.5 desecrate + 1 boss + 5 Necromancy) — the boss omen is charged ON TOP of
@@ -219,7 +218,7 @@ describe('optimizeFromItem — desecrated mods (kept and crafted, hand-computed)
   });
 
   it('takes the side-lock outright when the omen is cheap enough to dominate', () => {
-    // Same shapes, Necromancy at 0.4 instead of 5: locked E = 3.4 beats wide E = 4 AND is surer, so the
+    // Same shapes, Necromancy at 0.4 instead of 5: locked E = 3.4 beats wide E = 6 AND is surer, so the
     // wide draw is strictly dominated and the frontier collapses to the certain plan.
     //
     // The omen was 2 while a bone was a single draw, because the wide leg then cost 6 and 2 sat well

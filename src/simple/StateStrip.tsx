@@ -20,6 +20,7 @@ type Slot = { kind: 'want'; text: string; tier?: number; carved?: boolean } | { 
  * is a prefix and a suffix: the state says which side the bone's is on (the untouched suffix was drawn green, 2026-12-29).
  */
 export const isCarved = (n: EnginePolicyNode, x: PolicyMod): boolean => {
+  if (n.boneId !== undefined && x.id !== undefined) return x.id === n.boneId;
   const it = (y: PolicyMod): boolean => y.text === n.desecratedTarget && (n.desecratedSide === undefined || y.type === n.desecratedSide);
   return it(x) && x === ([...n.present, ...n.blocked].find((y) => it(y) && !y.essence) ?? n.present.find(it));
 };
@@ -30,7 +31,8 @@ export const isCarved = (n: EnginePolicyNode, x: PolicyMod): boolean => {
  * showed nothing removed (2026-12-30).
  */
 export const isLocked = (n: EnginePolicyNode, x: PolicyMod): boolean => {
-  const all = [...n.present, ...n.blocked].filter((y) => y.text === n.fracturedTarget && (n.fracturedSide === undefined || y.type === n.fracturedSide));
+  if (n.lockedIds !== undefined && x.id !== undefined) return n.lockedIds.includes(x.id);
+  const all = [...n.present, ...n.blocked, ...(n.obstacles ?? [])].filter((y) => y.text === n.fracturedTarget && (n.fracturedSide === undefined || y.type === n.fracturedSide));
   return x === (all.find((y) => (y.essence !== undefined) === (n.fracturedMade === true)) ?? all[0]);
 };
 

@@ -78,10 +78,8 @@ export const landsOrLoses = (did: Did): boolean => some(did, 'lands') || some(di
 export const touchesJunk = (did: Did): boolean => did.changes.some((c) => c.on === 'swapped' || ((c.on === 'lands' || (c.on === 'removed' && !c.bone)) && isJunk(c)));
 /** The side whose unwanted mod was swapped for another, where that is told. */
 export const swappedSide = (did: Did): 'prefix' | 'suffix' | undefined => did.changes.find((c) => c.on === 'swapped' && !c.bone)?.side;
-/** The side one unwanted mod came off as another landed on it, told as two changes: a mod in the way is named, plain junk is not. */
-export const tradedSide = (did: Did): 'prefix' | 'suffix' | undefined => did.changes.find((c) => c.on === 'removed' && isJunk(c) && !c.bone && did.changes.some((d) => d.on === 'lands' && isJunk(d) && d.side === c.side))?.side;
-/** The mods a result landed, low rolls included, by their words. */
-export const landedTexts = (did: Did, as: 'want' | 'low'): readonly string[] => did.changes.flatMap((c) => (c.on === 'lands' && c.as === as ? c.mods ?? [] : []));
+/** The mods a result landed, low rolls included, by their words: the likeliest where it is one of several. */
+export const landedTexts = (did: Did, as: 'want' | 'low'): readonly string[] => did.changes.flatMap((c) => (c.on === 'lands' && c.as === as ? c.mods?.slice(0, c.either ? 1 : undefined) ?? [] : []));
 export const removedTexts = (did: Did, as: 'want' | 'low'): readonly string[] => did.changes.flatMap((c) => (c.on === 'removed' && c.as === as ? c.mods ?? [] : []));
 
 /** `did` with its levels left unsaid: two rolls that differ in nothing else are one, away from the Omen of Whittling. */
@@ -107,7 +105,7 @@ export const didNoWanted = (did: Did): Did => ({ ...did, done: true, changes: di
  */
 export function changeSaid(full: Change, name: (text: string) => string, levels: boolean): string {
   const { level, ...bare } = full;
-  const c: Change = { ...bare, ...(levels && level ? { level } : {}), ...(full.mods ? { mods: full.mods.map(name) } : {}) };
+  const c: Change = { ...bare, ...(levels && level ? { level } : {}), ...(full.mods ? { mods: full.either ? [...new Set(full.mods.map(name))] : full.mods.map(name) } : {}) };
   const mods = (c.mods ?? []).join(' and ');
   const words = changeWords(c).replace(/\b(under|at) item level (?=\d)/, '$1 modifier level ');
   if (!isOne(c) || c.on === 'swapped' || c.on === 'locked') return words;

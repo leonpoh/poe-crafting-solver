@@ -5,11 +5,12 @@
 // plans both can reach the same card. The cards the player clicked through do say, one move at a time (`keptAfter`), so
 // one-step view reads the path (`walkKept`). With every card on the page there is no path: there only a mod no move of
 // the plan ever takes off is known (`neverLost`). Where it can't be known the card keeps the range.
-import type { EnginePolicyNode } from '../lib/engineTypes.ts';
+import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
+import { movedMods, sameMod } from '../lib/itemMoves.ts';
 import { inWayOf } from './cardRows.ts';
 import { isReforge } from '../lib/stateWords.ts';
 import type { FinishOf } from './realFinish.ts';
-import type { ItemLook } from './StateStrip.tsx';
+import { isCarved, isLocked, type ItemLook } from './StateStrip.tsx';
 import { isStartOver, LADDER_CARDS, marksOn, modWords } from './words.ts';
 
 /** The mods (by a state's words for them) known to be the pasted ones; `all`: the item is as it was pasted. */
@@ -53,9 +54,12 @@ export function ownInText(copied: string | undefined, n: EnginePolicyNode | unde
 type Step = { readonly node: EnginePolicyNode; readonly label: string; readonly nextNode?: EnginePolicyNode; readonly otherwise: readonly { readonly node?: EnginePolicyNode }[] };
 
 const only = (n: EnginePolicyNode, text: string) => { const of = n.present.filter((x) => x.text === text); return of.length === 1 ? of[0] : undefined; };
-/** An Essence's copy of a mod and the rolled one, both on the item: "+31% to Cold Resistance (essence)" and another Cold Resistance. */
-const twice = (n: EnginePolicyNode, text: string): boolean => { const of = n.present.filter((x) => x.text === text); return of.length === 2 && !!of[0]!.essence !== !!of[1]!.essence; };
-const lockedOn = (n: EnginePolicyNode, text: string): boolean => n.fracturedTarget === text || n.fracturedAlso?.includes(text) === true;
+const heldOn = (n: EnginePolicyNode): readonly PolicyMod[] => [...n.present, ...(n.obstacles ?? [])];
+/** The pasted mod of these words on an item: beside an Essence's copy, the one made as the pasted one was, or both where that isn't known. */
+function pastedOn(n: EnginePolicyNode, text: string, rules: KeptRules): readonly PolicyMod[] {
+  const of = heldOn(n).filter((x) => x.text === text), made = rules.made?.(text);
+  return of.length === 1 || made === undefined ? of : of.filter((x) => !!x.essence === made);
+}
 /** What a player sees of an item: a move that swapped a mod and left this the same may have swapped any of them for its like. */
 const seen = (n: EnginePolicyNode): string => JSON.stringify([
   n.rarity, n.present.map((x) => `${x.text}${x.essence ? '!' : ''}`).sort(), n.blocked.map((x) => x.text).sort(), n.junkPrefixes, n.junkSuffixes, inWayOf(n),
@@ -67,34 +71,28 @@ export const keptOn = (kept: Kept, n: EnginePolicyNode, rules: KeptRules): Reado
 
 /** The mods still the pasted ones after one move took the item from `from` to `to`. `to` not known: only what never leaves. */
 export function keptAfter(kept: Kept, from: EnginePolicyNode, to: EnginePolicyNode | undefined, label: string, rules: KeptRules): ReadonlySet<string> {
-  const lost = to ? from.present.filter((x) => !to.present.some((y) => y.text === x.text)) : [];
+  const gone = to ? movedMods(from, to).gone.filter((x) => x.part === 'want') : [];
   const same = !to || seen(from) === seen(to);
   return new Set([...keptOn(kept, from, rules)].filter((t) => {
     if (rules.fixed(t)) return !to || to.present.some((x) => x.text === t);
-    // A second copy landed beside the pasted one, or both are still there: the item holds it, so its roll stays. A pasted +31% read
-    // "+(21–25)%" once an Exalted Orb put another Cold Resistance on (2026-12-30). A marked one may be the other copy's mark.
-    if (to && twice(to, t)) {
-      const marked = [from, to].some((n) => n.desecratedTarget === t || n.craftedTarget?.text === t || lockedOn(n, t));
-      return !same && !marked && !/\bAlch/i.test(label) && (twice(from, t) || !!only(from, t));
-    }
-    const b = to && only(to, t);
-    // One of the two left: the pasted one, where that is the kind it was.
-    if (b && twice(from, t)) return rules.made?.(t) === !!b.essence && from.desecratedTarget !== t && to.desecratedTarget !== t && !lockedOn(from, t) && !/\bAlch/i.test(label) && !isReforge(label);
-    const a = only(from, t);
-    if (!a || !b || !to) return false;
-    if (lockedOn(from, t)) return true;
-    // Rarity is a prefix and a suffix in the same words: the one on the other side is another mod.
-    if (a.type !== b.type) return false;
+    // The very mod, on both items: a second copy that landed beside it is another one (`PolicyMod.id`).
+    const mine = pastedOn(from, t, rules), there = to ? mine.map((x) => heldOn(to).find((y) => sameMod(x, y))) : [];
+    const a = mine[0], b = there[0];
+    if (!a || !b || !to || there.includes(undefined)) return false;
+    // The cards know a roll by the mod's words: beside a new copy that a bone or a lock marked, it would be drawn on that one.
+    if (heldOn(to).some((y) => y.text === t && !there.includes(y) && (isCarved(to, y) || isLocked(to, y)))) return false;
+    if (isLocked(from, a) || from.fracturedAlso?.includes(t)) return true;
+    const [was, is] = [isCarved(from, a), isCarved(to, b)];
     // A pasted desecrated mod that isn't desecrated any more was swapped for a fresh roll of the same mod: a Chaos Orb's new
     // "(16–19)% increased Rarity" opened a card with the pasted 16% (2026-12-30). An orb that only adds or removes can't have.
-    if (!to.isGoal && from.desecratedTarget === t && to.desecratedTarget !== t && !/Annul|Exalt/i.test(label)) return false;
+    if (!to.isGoal && was && !is && !/Annul|Exalt/i.test(label)) return false;
     // Only a bone makes a mod desecrated: one still so after any other move is the pasted one, whatever that move swapped.
-    if (from.desecratedTarget === t && to.desecratedTarget === t && !/Desecrat|\bAlch/i.test(label)) return true;
+    if (was && is && !/Desecrat|\bAlch/i.test(label)) return true;
     // An Orb of Alchemy replaces every mod; a Forgemark or a Bloodvial makes the mod it locks.
-    if (same || /\bAlch/i.test(label) || (isReforge(label) && lockedOn(to, t))) return false;
-    // Taken off and made again by the same move: a bone's, an essence's or an emotion's own. The drawn finished item has no marks.
-    if (!to.isGoal && ((to.desecratedTarget === t && from.desecratedTarget !== t) || !!a.essence !== !!b.essence || (to.craftedTarget?.text === t && from.craftedTarget?.text !== t))) return false;
-    return !lost.some((x) => rules.alike(x.text, t));
+    if (same || /\bAlch/i.test(label) || (isReforge(label) && isLocked(to, b))) return false;
+    // Taken off and made again by the same move: a bone's or an emotion's own. The drawn finished item has no marks.
+    if (!to.isGoal && ((is && !was) || (to.craftedTarget?.text === t && from.craftedTarget?.text !== t))) return false;
+    return !gone.some((x) => rules.alike(x.mod.text, t));
   }));
 }
 

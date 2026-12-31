@@ -36,7 +36,7 @@ export function planPrint(t: RouteTable, startIdx: number): PlanPrint {
   const h = createHash('sha1');
   h.update(t.keys.join('\n'));
   h.update(JSON.stringify(t.actions));
-  for (const a of [t.value, t.act, t.actCost, t.outStart, t.outTo, t.outProb, t.goal, t.rerollAbove]) h.update(bytes(a));
+  for (const a of [t.value, t.act, t.actCost, t.outStart, t.outTo, t.outProb, t.goal, t.rerollAbove, ...(t.rerollSuffix ? [t.rerollSuffix] : [])]) h.update(bytes(a));
   h.update(`${t.goalIdx}|${t.restartIdx}|${t.canRestart}|${startIdx}`);
 
   const kinds = [...new Set(t.actions.map(kindOf))];

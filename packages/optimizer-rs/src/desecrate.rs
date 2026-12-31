@@ -1,5 +1,5 @@
 //! Desecration (markovActions.ts `desecrateOutcomes`, `desecrateAnyOutcomes`) and the offer arithmetic it uses
-//! (markovOffer.ts `choose`, `heldSets`, `heldFew`, `heldShares`), line for line.
+//! (markovOffer.ts `choose`, `heldSets`, `heldFew`, `heldFewBy`; bone.ts `carvedCounts`), line for line.
 
 use crate::encoder::Cur;
 use crate::space::*;
@@ -9,6 +9,8 @@ use crate::state::*;
 pub struct Member {
     pub m: u32,
     pub min_index: u32,
+    /// A desecrated mod.
+    pub carved: bool,
 }
 
 /// One same-side sibling of a position (markovSiblings.ts): a mod, its tier count, whether only an Altered
@@ -17,6 +19,7 @@ pub struct Sibling {
     pub m: u32,
     pub tiers: u32,
     pub altered: bool,
+    pub carved: bool,
 }
 
 /// What a bone's draw reads of one position.
@@ -43,6 +46,7 @@ pub struct JunkMod {
     pub normal: bool,
     /// Its family (`familyKey`), numbered over both sides (`Bones::shuts`).
     pub family: u32,
+    pub carved: bool,
 }
 
 /// A mod of a boss's carved pool.
@@ -69,12 +73,82 @@ pub struct Bones {
     pub boss: [[Vec<BossMod>; 2]; 3],
 }
 
-/// A weighted offer's candidate mods (`OfferMods`): each atom's weight and where it lands (shares of it), and the
-/// scenarios of held junk with the atoms each takes out.
+/// A bone's candidate mods (`OfferMods`), and the scenarios: a side and a set of held junk, with the atoms it takes out.
 #[derive(Clone, Debug)]
 pub struct Offer {
-    pub atoms: Vec<(f64, Vec<(State, f64)>)>,
-    pub scenarios: Vec<(f64, Vec<u32>)>,
+    pub atoms: Vec<OfferAtom>,
+    pub scenarios: Vec<OfferScenario>,
+}
+
+/// markovOffer.ts `OfferAtom`: its weight (1 for a desecrated mod), its side, and where it lands (shares of it).
+#[derive(Clone, Debug)]
+pub struct OfferAtom {
+    pub m: f64,
+    pub side: u32,
+    pub carved: bool,
+    pub outs: Vec<(State, f64)>,
+}
+
+/// markovOffer.ts `OfferScenario`.
+#[derive(Clone, Debug)]
+pub struct OfferScenario {
+    pub p: f64,
+    pub side: u32,
+    pub drop: Vec<u32>,
+}
+
+/// bone.ts `BONE_CARVED_CHANCE`.
+const BONE_CARVED_CHANCE: f64 = 0.08;
+
+/// bone.ts `carvedCounts`.
+pub fn carved_counts(carved: usize, ordinary: usize) -> [f64; 4] {
+    let most = carved.min(3);
+    let mut all = [0.0; 4];
+    if most == 0 {
+        return [1.0, 0.0, 0.0, 0.0];
+    }
+    if ordinary == 0 {
+        all[most] = 1.0;
+        return all;
+    }
+    if most == 1 {
+        return [0.0, 1.0, 0.0, 0.0];
+    }
+    let c = BONE_CARVED_CHANCE;
+    let none = (1.0 - c) * (1.0 - c);
+    if most == 2 { [0.0, none, 1.0 - none, 0.0] } else { [0.0, none, 2.0 * c * (1.0 - c), c * c] }
+}
+
+/// An offer's mods, `mid`, then its scenarios, as text (rustSpace.ts `offerText`, rustProgram.ts `describeDefs`).
+pub fn write_offer(out: &mut String, o: &Offer, mid: &str) {
+    use std::fmt::Write;
+    for (j, a) in o.atoms.iter().enumerate() {
+        if j > 0 {
+            out.push(';');
+        }
+        let _ = write!(out, "{:016x}/{}[", a.m.to_bits(), a.side + if a.carved { 2 } else { 0 });
+        for (t, (k, p)) in a.outs.iter().enumerate() {
+            if t > 0 {
+                out.push(',');
+            }
+            k.write_key(out);
+            let _ = write!(out, "@{:016x}", p.to_bits());
+        }
+        out.push(']');
+    }
+    out.push_str(mid);
+    for (j, x) in o.scenarios.iter().enumerate() {
+        if j > 0 {
+            out.push(';');
+        }
+        let _ = write!(out, "{:016x}/{}/", x.p.to_bits(), x.side);
+        for (t, d) in x.drop.iter().enumerate() {
+            if t > 0 {
+                out.push('.');
+            }
+            let _ = write!(out, "{}", d);
+        }
+    }
 }
 
 /// `choose(n, k)`.
@@ -191,31 +265,22 @@ pub fn shown_beside(ws: &[f64], rest: f64) -> f64 {
     odds
 }
 
-/// `heldShares(ws, held)`. `x ** y` is the host's, as every operation the language leaves to the engine is.
-pub fn held_shares(ws: &[f64], held: i64) -> Vec<f64> {
-    let w: f64 = ws.iter().fold(0.0, |a, &b| a + b);
-    if held <= 0 || w <= 0.0 {
-        return vec![0.0; ws.len()];
-    }
-    if held >= ws.len() as i64 {
-        return vec![1.0; ws.len()];
-    }
-    let mut q: Vec<f64> = ws.iter().map(|&x| 1.0 - crate::pow(1.0 - x / w, held as f64)).collect();
-    for _ in 0..8 {
-        let free = q.iter().fold(0.0, |a, &x| a + if x < 1.0 { x } else { 0.0 });
-        let capped = q.iter().filter(|&&x| x >= 1.0).count();
-        if free <= 0.0 {
-            break;
+/// `heldFewBy(sets, gone, odds, count)`.
+fn held_few_by(sets: &[(f64, Vec<u32>)], gone: &[usize], odds: &[f64], count: usize) -> Vec<(f64, Vec<u32>)> {
+    let mut out = Vec::new();
+    let mut left = sets.len();
+    let mut g = 0;
+    while left > 0 {
+        let at: Vec<usize> = (0..sets.len()).filter(|&i| gone[i] == g).collect();
+        left -= at.len();
+        if !at.is_empty() {
+            let own: Vec<(f64, Vec<u32>)> = at.iter().map(|&i| sets[i].clone()).collect();
+            let of: Vec<f64> = at.iter().map(|&i| odds[i]).collect();
+            out.extend(held_few(&own, &of, count));
         }
-        let scale = (held - capped as i64) as f64 / free;
-        let next: Vec<f64> = q.iter().map(|&x| if x >= 1.0 { 1.0 } else { js_min(1.0, x * scale) }).collect();
-        if next.iter().zip(q.iter()).all(|(a, b)| (a - b).abs() < 1e-12) {
-            q = next;
-            break;
-        }
-        q = next;
+        g += 1;
     }
-    q
+    out
 }
 
 const NONE: u32 = u32::MAX;
@@ -245,18 +310,19 @@ impl Space {
         self.shares_of(h, S_BONE, sd | if altered { 2 } else { 0 }, floor, only)
     }
 
-    /// `desecrateOutcomes(s, boss, constrainTo)`: a boss omen's count-uniform draw. Returns the outcomes and the pool's size.
-    pub fn desecrate_outcomes(&mut self, h: &mut dyn Host, cur: Cur, s: &State, boss: u32, constrain: u32) -> (Dist, u32) {
+    /// `desecrateOutcomes(s, boss, constrainTo)`: a boss omen's draw. Returns the outcomes, the pool's size (0 where
+    /// the offer can be of either side) and then its candidate mods.
+    pub fn desecrate_outcomes(&mut self, h: &mut dyn Host, cur: Cur, s: &State, boss: u32, constrain: u32) -> (Dist, u32, Option<Offer>) {
         let b = self.bones.take().expect("desecration tables");
         let r = self.boss_draw(h, cur, s, &b, boss, constrain);
         self.bones = Some(b);
         r
     }
 
-    fn boss_draw(&mut self, h: &mut dyn Host, cur: Cur, s: &State, b: &Bones, boss: u32, constrain: u32) -> (Dist, u32) {
+    fn boss_draw(&mut self, h: &mut dyn Host, cur: Cur, s: &State, b: &Bones, boss: u32, constrain: u32) -> (Dist, u32, Option<Offer>) {
         let mut out = Dist::default();
         if !b.desecratable || s.flagged != FLAG_NONE {
-            return (out, 0);
+            return (out, 0, None);
         }
         let mask = s.present | s.blocked;
         let mut candidates: Vec<(&BossMod, u32)> = Vec::new();
@@ -276,27 +342,49 @@ impl Space {
             }
         }
         if candidates.is_empty() {
-            return (out, 0);
+            return (out, 0, None);
         }
-        let p = 1.0 / candidates.len() as f64;
-        let lo = s.lo;
+        let both = candidates.iter().any(|c| c.1 != candidates[0].1);
+        let mut count = [0usize; 2];
+        for c in &candidates {
+            count[c.1 as usize] += 1;
+        }
+        let mut atoms: Vec<OfferAtom> = Vec::new();
         for &(e, sd) in &candidates {
-            if e.at >= 0 {
-                let i = e.at as u32;
-                out.add(self.encode(cur, s.present | (1 << i), s.blocked, s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, lo), p);
-            } else if e.blocks >= 0 && self.spec.conflict[e.blocks as usize] & mask == 0 {
-                // (Beside a mod that keeps the position off already it is plain junk: the TypeScript says why.)
-                let i = e.blocks as u32;
-                let q = if self.enc.blocked_k > 0 { self.bone_shares(h, sd, 0, e.m, false) } else { Vec::new() };
-                let key = |l: u64| self.encode(cur, s.present, s.blocked | (1 << i), s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, l);
-                self.blocked_lands(&mut out, &key, lo, i, p, &q);
-            } else {
-                let q = self.bone_shares(h, sd, 0, e.m, false);
-                self.flagged_junk_lands(cur, &mut out, s, sd, p, &q);
+            let p = if both { 0.5 / count[sd as usize] as f64 } else { 1.0 / candidates.len() as f64 };
+            self.boss_lands(h, cur, s, e, sd, p, &mut out);
+            if both {
+                let mut outs = Dist::default();
+                self.boss_lands(h, cur, s, e, sd, 1.0, &mut outs);
+                atoms.push(OfferAtom { m: 1.0, side: sd, carved: true, outs: outs.keys.iter().copied().zip(outs.p.iter().copied()).collect() });
             }
         }
-        let n = candidates.len() as u32;
-        (out, n)
+        if !both {
+            let n = candidates.len() as u32;
+            return (out, n, None);
+        }
+        let scenarios = [PREFIX, SUFFIX].iter().map(|&side| OfferScenario { p: 0.5, side, drop: Vec::new() }).collect();
+        (out, 0, Some(Offer { atoms, scenarios }))
+    }
+
+    /// `desecrateOutcomes`' `lands`: where one of a boss's mods lands, with chance `p`.
+    #[allow(clippy::too_many_arguments)]
+    fn boss_lands(&mut self, h: &mut dyn Host, cur: Cur, s: &State, e: &BossMod, sd: u32, p: f64, out: &mut Dist) {
+        let mask = s.present | s.blocked;
+        let lo = s.lo;
+        if e.at >= 0 {
+            let i = e.at as u32;
+            out.add(self.encode(cur, s.present | (1 << i), s.blocked, s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, lo), p);
+        } else if e.blocks >= 0 && self.spec.conflict[e.blocks as usize] & mask == 0 {
+            // (Beside a mod that keeps the position off already it is plain junk: the TypeScript says why.)
+            let i = e.blocks as u32;
+            let q = if self.enc.blocked_k > 0 { self.bone_shares(h, sd, 0, e.m, false) } else { Vec::new() };
+            let key = |l: u64| self.encode(cur, s.present, s.blocked | (1 << i), s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, l);
+            self.blocked_lands(out, &key, lo, i, p, &q);
+        } else {
+            let q = self.bone_shares(h, sd, 0, e.m, false);
+            self.flagged_junk_lands(cur, out, s, sd, p, &q);
+        }
     }
 
     /// `desecrateAnyOutcomes(s, constrainTo, floor, altered)`: a bone's weighted draw, and its candidate mods when
@@ -314,111 +402,67 @@ impl Space {
         if !b.desecratable || s.flagged != FLAG_NONE {
             return (out, None);
         }
-        let prefix_open = constrain != SUFFIX && self.prefix_open_in(s, s.rarity);
-        let suffix_open = constrain != PREFIX && self.suffix_open_in(s, s.rarity);
         let mask = s.present | s.blocked;
-        let n = self.spec.n;
-        let alt = if altered { 2 } else { 0 };
-        let mut landing: Vec<u32> = Vec::new();
-        let mut landing_mask = 0u32;
-        let mut claimed = [0.0f64; 2];
-        for i in 0..n {
-            let iu = i as usize;
-            if mask & (1 << i) != 0 {
-                continue;
-            }
-            let l = &b.positions[iu];
-            if !l.src_ok || (l.altered_member && !altered) || self.spec.conflict[iu] & mask != 0 {
-                continue;
-            }
-            let sd = self.spec.side[iu];
-            if !(if sd == PREFIX { prefix_open } else { suffix_open }) {
-                continue;
-            }
-            landing.push(i);
-            landing_mask |= 1 << i;
-            let any = self.num(h, F_ANY, i, floor, 0);
-            let sib = self.num(h, F_SIB, i, floor, 1 | alt);
-            claimed[sd as usize] += any + sib;
-        }
-        let pref_total = self.bone_side(h, PREFIX, prefix_open, s.jp, floor, mask, altered, claimed[0], prefix_open && suffix_open);
-        let suf_total = self.bone_side(h, SUFFIX, suffix_open, s.js, floor, mask, altered, claimed[1], prefix_open && suffix_open);
-        let grand = pref_total + suf_total;
-        if grand <= 0.0 {
-            return (out, None);
-        }
-        let mut atoms: Vec<(f64, Dist)> = Vec::new();
-        let mut atoms_ok = true;
         let lo = s.lo;
-        for &i in &landing {
-            let iu = i as usize;
-            let succ = self.num(h, F_SUCC, i, floor, 0);
-            let below = self.num(h, F_ANY, i, floor, 0) - succ + self.num(h, F_SIB, i, floor, 1 | alt);
-            let hit = self.encode(cur, s.present | (1 << i), s.blocked, s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, lo);
-            let bkey = move |me: &Space, l: u64| me.encode(cur, s.present, s.blocked | (1 << i), s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, l);
-            if succ > 0.0 {
-                out.add(hit, succ / grand);
+        let mut atoms: Vec<OfferAtom> = Vec::new();
+        // The TypeScript's `atom`: a mod with no weight here is none, its place kept.
+        fn atom(atoms: &mut Vec<OfferAtom>, carved: bool, side: u32, w: f64, d: Dist) {
+            let m = if !(w > 0.0) { 0.0 } else if carved { 1.0 } else { w };
+            atoms.push(OfferAtom { m, side, carved, outs: d.keys.iter().copied().zip(d.p.iter().copied()).collect() });
+        }
+        // By side that has something to offer: the sets its held junk can be.
+        let mut offering: Vec<(u32, Vec<(f64, Vec<u32>)>)> = Vec::new();
+        for sd in [PREFIX, SUFFIX] {
+            let open = if sd == PREFIX { self.prefix_open_in(s, s.rarity) } else { self.suffix_open_in(s, s.rarity) };
+            if (constrain != ANY_SIDE && constrain != sd) || !open {
+                continue;
             }
-            if below > 0.0 {
-                let q = self.shares_of(h, S_OFF, i, floor, 1 | 2 | if altered { 4 } else { 0 });
-                self.blocked_lands(&mut out, &|l| bkey(self, l), lo, i, below / grand, &q);
-            }
-            for m in &b.positions[iu].members {
-                let all = self.num(h, F_MOD_WEIGHT, m.m, floor, 0);
-                let good = self.num(h, F_MOD_WEIGHT, m.m, floor, m.min_index);
-                let mut d = Dist::default();
-                if all > 0.0 {
-                    if good > 0.0 {
-                        d.add(hit, good);
-                    }
-                    if all - good > 0.0 {
-                        let q = self.shares_of(h, S_MOD_OFF, m.m, m.min_index, floor);
-                        self.blocked_lands(&mut d, &|l| bkey(self, l), lo, i, all - good, &q);
-                    }
-                }
-                atoms.push((if all > 0.0 { all } else { 0.0 }, d));
-            }
-            for sib in &b.positions[iu].siblings {
-                if sib.altered && !altered {
+            let first = atoms.len();
+            let mut landing_mask = 0u32;
+            for i in 0..self.spec.n {
+                let iu = i as usize;
+                let l = &b.positions[iu];
+                if mask & (1 << i) != 0 || self.spec.side[iu] != sd || !l.src_ok || (l.altered_member && !altered) || self.spec.conflict[iu] & mask != 0 {
                     continue;
                 }
-                let all = self.num(h, F_MOD_WEIGHT, sib.m, floor, 0);
-                let mut d = Dist::default();
-                if all > 0.0 {
-                    let q = self.shares_of(h, S_MOD_OFF, sib.m, sib.tiers, floor);
-                    self.blocked_lands(&mut d, &|l| bkey(self, l), lo, i, all, &q);
+                landing_mask |= 1 << i;
+                let hit = self.encode(cur, s.present | (1 << i), s.blocked, s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, lo);
+                let bkey = move |me: &Space, l: u64| me.encode(cur, s.present, s.blocked | (1 << i), s.jp, s.js, FLAG_TARGET + i, s.rarity, s.extra, l);
+                for m in &l.members {
+                    let good = self.num(h, F_MOD_WEIGHT, m.m, floor, m.min_index);
+                    let all = self.num(h, F_MOD_WEIGHT, m.m, floor, 0);
+                    let mut d = Dist::default();
+                    if all > 0.0 {
+                        if good > 0.0 {
+                            d.add(hit, good / all);
+                        }
+                        if all - good > 0.0 {
+                            let q = self.shares_of(h, S_MOD_OFF, m.m, m.min_index, floor);
+                            self.blocked_lands(&mut d, &|l| bkey(self, l), lo, i, (all - good) / all, &q);
+                        }
+                    }
+                    atom(&mut atoms, m.carved, sd, all, d);
                 }
-                atoms.push((if all > 0.0 { all } else { 0.0 }, d));
+                for sib in &l.siblings {
+                    if sib.altered && !altered {
+                        continue;
+                    }
+                    let all = self.num(h, F_MOD_WEIGHT, sib.m, floor, 0);
+                    let mut d = Dist::default();
+                    if all > 0.0 {
+                        let q = self.shares_of(h, S_MOD_OFF, sib.m, sib.tiers, floor);
+                        self.blocked_lands(&mut d, &|l| bkey(self, l), lo, i, 1.0, &q);
+                    }
+                    atom(&mut atoms, sib.carved, sd, all, d);
+                }
             }
-        }
-        // The junk each side can land.
-        struct SideJunk {
-            sd: u32,
-            total: f64,
-            ids: Vec<u32>,
-            ws: Vec<f64>,
-            /// Per family, what it is held by.
-            prior: Vec<f64>,
-            /// Per mod, its family's index in `prior`.
-            family: Vec<usize>,
-            held: i64,
-            /// The number of each family in `prior` (`Bones::shuts`).
-            seen: Vec<u32>,
-            sets: f64,
-            few: bool,
-        }
-        let junk_pref = js_max(0.0, pref_total - claimed[0]);
-        let junk_suf = js_max(0.0, suf_total - claimed[1]);
-        let mut sides: Vec<SideJunk> = Vec::new();
-        for (sd, total, hh) in [(PREFIX, junk_pref, s.jp), (SUFFIX, junk_suf, s.js)] {
-            if !(total > 0.0) {
-                continue;
-            }
-            let mut ids = Vec::new();
-            let mut ws = Vec::new();
+            let claimed = atoms[first..].iter().fold(0.0, |x, a| x + if a.carved { 0.0 } else { a.m });
+            let first_junk = atoms.len();
+            // Per family, what it is held by and its number (`Bones::shuts`); per junk mod, its family's index in them.
             let mut prior: Vec<f64> = Vec::new();
-            let mut family: Vec<usize> = Vec::new();
             let mut seen: Vec<u32> = Vec::new();
+            let mut family: Vec<usize> = Vec::new();
+            let lands = self.junk_land_keys(cur, s, sd);
             let pools: &[usize] = if altered { &[0, 1, 2] } else { &[0, 1] };
             for &pool in pools {
                 for e in &b.junk[sd as usize][pool] {
@@ -426,156 +470,115 @@ impl Space {
                         continue;
                     }
                     let w = self.num(h, F_MOD_WEIGHT, e.m, floor, 0);
-                    if w > 0.0 {
-                        ids.push(e.m);
-                        ws.push(w);
-                        let f = seen.iter().position(|&x| x == e.family).unwrap_or_else(|| {
-                            seen.push(e.family);
-                            prior.push(0.0);
-                            prior.len() - 1
-                        });
-                        family.push(f);
-                        if e.normal {
-                            prior[f] += self.num(h, F_MOD_WEIGHT, e.m, 0, 0);
-                        }
+                    if !(w > 0.0) {
+                        continue;
+                    }
+                    let f = seen.iter().position(|&x| x == e.family).unwrap_or_else(|| {
+                        seen.push(e.family);
+                        prior.push(0.0);
+                        prior.len() - 1
+                    });
+                    let q = self.bone_shares(h, sd, floor, e.m, false);
+                    let mut d = Dist::default();
+                    junk_lands_at(self.spec.k, &mut d, &lands, 1.0, &q);
+                    atom(&mut atoms, e.carved, sd, w, d);
+                    family.push(f);
+                    if e.normal {
+                        prior[f] += self.num(h, F_MOD_WEIGHT, e.m, 0, 0);
                     }
                 }
+            }
+            if !atoms[first..].iter().any(|a| a.m > 0.0) {
+                continue;
             }
             let could = prior.iter().filter(|&&x| x > 0.0).count() as i64;
-            let held = 0.max(could.min(prior.len() as i64 - 1).min(hh as i64));
-            let sets = if held > 0 { choose(could, held) } else { 1.0 };
-            sides.push(SideJunk { sd, total, ids, ws, prior, family, held, seen, sets, few: false });
-        }
-        loop {
-            let prod = sides.iter().fold(1.0, |x, y| x * y.sets);
-            if prod <= crate::space::OFFER_SCENARIOS {
-                break;
-            }
-            // The first of the largest (a stable sort, descending).
-            let mut big: Option<usize> = None;
-            for (j, x) in sides.iter().enumerate() {
-                if !x.few && big.is_none_or(|bj| x.sets > sides[bj].sets) {
-                    big = Some(j);
-                }
-            }
-            let big = &mut sides[big.expect("a side not yet cut down")];
-            big.few = true;
-            big.sets = if self.spec.junk_families { js_min(big.sets, HELD_FEW as f64) } else { 1.0 };
-        }
-        let mut scenarios: Vec<(f64, Vec<u32>)> = vec![(1.0, Vec::new())];
-        for side in &sides {
-            let sd = side.sd;
-            let q = self.bone_shares(h, sd, floor, NONE, altered);
-            self.flagged_junk_lands(cur, &mut out, s, sd, side.total / grand, &q);
-            if side.ws.is_empty() {
-                atoms_ok = false;
-                continue;
-            }
-            let lands = self.junk_land_keys(cur, s, sd);
-            if side.few && !self.spec.junk_families {
-                let q = held_shares(&side.prior, side.held);
-                let kept: Vec<f64> = side.ws.iter().enumerate().map(|(j, &w)| w * (1.0 - q[side.family[j]])).collect();
-                let sum = kept.iter().fold(0.0, |x, &y| x + y);
-                if !(sum > 0.0) {
-                    atoms_ok = false;
-                    continue;
-                }
-                for j in 0..side.ids.len() {
-                    let m = side.total * kept[j] / sum;
-                    let mut d = Dist::default();
-                    if m > 0.0 {
-                        let q = self.bone_shares(h, sd, floor, side.ids[j], false);
-                        junk_lands_at(self.spec.k, &mut d, &lands, m, &q);
-                    }
-                    atoms.push((if m > 0.0 { m } else { 0.0 }, d));
-                }
-                continue;
-            }
-            let mut at: Vec<u32> = Vec::new();
-            for j in 0..side.ids.len() {
-                let w = side.ws[j];
-                let mut d = Dist::default();
-                if w > 0.0 {
-                    let q = self.bone_shares(h, sd, floor, side.ids[j], false);
-                    junk_lands_at(self.spec.k, &mut d, &lands, w, &q);
-                }
-                atoms.push((if w > 0.0 { w } else { 0.0 }, d));
-                at.push(atoms.len() as u32 - 1);
-            }
-            if side.held == 0 {
-                continue;
-            }
-            let key = (sd | u32::from(side.few) << 1 | u32::from(altered) << 2 | (side.held as u32) << 3, floor, mask, landing_mask);
-            let sets = match self.held_sets.get(&key) {
-                Some(x) => x.clone(),
-                None => {
-                    let may: Vec<usize> = (0..side.prior.len()).filter(|&j| side.prior[j] > 0.0).collect();
-                    let ws: Vec<f64> = may.iter().map(|&j| side.prior[j]).collect();
+            let held = 0.max(could.min(prior.len() as i64 - 1).min(if sd == PREFIX { s.jp } else { s.js } as i64));
+            let mut sets: Vec<(f64, Vec<u32>)> = vec![(1.0, Vec::new())];
+            if held > 0 {
+                let key = (sd | u32::from(altered) << 1 | (held as u32) << 2, floor, mask, landing_mask);
+                let known = self.held_sets.get(&key).cloned();
+                let of = known.unwrap_or_else(|| {
+                    let may: Vec<usize> = (0..prior.len()).filter(|&j| prior[j] > 0.0).collect();
+                    let ws: Vec<f64> = may.iter().map(|&j| prior[j]).collect();
                     let shuts: Vec<Vec<u32>> = may.iter().map(|&j| {
-                        let shut = &b.shuts[side.seen[j] as usize];
-                        (0..side.ws.len()).filter(|&x| shut.contains(&side.seen[side.family[x]])).map(|x| x as u32).collect()
+                        let shut = &b.shuts[seen[j] as usize];
+                        (0..family.len()).filter(|&x| shut.contains(&seen[family[x]])).map(|x| x as u32).collect()
                     }).collect();
-                    let mut all = held_sets(&ws, side.held as usize);
+                    let mut all = held_sets(&ws, held as usize);
                     for set in all.iter_mut() {
                         let mut drop: Vec<u32> = set.1.iter().flat_map(|&j| shuts[j as usize].iter().copied()).collect();
                         drop.sort_unstable();
                         drop.dedup();
                         set.1 = drop;
                     }
-                    if side.few {
+                    if choose(could, held) > OFFER_SCENARIOS {
+                        let junk = &atoms[first_junk..];
+                        let gone: Vec<usize> = all.iter().map(|x| x.1.iter().filter(|&&j| junk[j as usize].carved).count()).collect();
                         let odds: Vec<f64> = all.iter().map(|x| {
-                            let left: Vec<f64> = (0..side.ws.len()).filter(|&j| !x.1.contains(&(j as u32))).map(|j| side.ws[j]).collect();
-                            shown_beside(&left, claimed[0] + claimed[1])
+                            let left: Vec<f64> = (0..junk.len()).filter(|&j| !junk[j].carved && !x.1.contains(&(j as u32))).map(|j| junk[j].m).collect();
+                            shown_beside(&left, claimed)
                         }).collect();
-                        all = held_few(&all, &odds, HELD_FEW);
+                        all = held_few_by(&all, &gone, &odds, HELD_FEW);
                     }
                     let made = std::rc::Rc::new(all);
                     self.held_sets.insert(key, made.clone());
                     made
+                });
+                sets = of.iter().map(|x| (x.0, x.1.iter().map(|&j| first_junk as u32 + j).collect())).collect();
+            }
+            offering.push((sd, sets));
+        }
+        // Where one of the three taken at random lands.
+        let mut scenarios: Vec<OfferScenario> = Vec::new();
+        let mut share = vec![0.0f64; atoms.len()];
+        let sides = offering.len() as f64;
+        for (side, sets) in offering {
+            let mut left = 0.0;
+            let live: Vec<Option<Vec<bool>>> = sets.iter().map(|x| {
+                let on: Vec<bool> = atoms.iter().enumerate().map(|(j, a)| a.side == side && a.m > 0.0 && !x.1.contains(&(j as u32))).collect();
+                let any = on.contains(&true);
+                if any {
+                    left += x.0;
                 }
-            };
-            let mut next = Vec::new();
-            for set in sets.iter() {
-                for sc in &scenarios {
-                    let mut drop = sc.1.clone();
-                    drop.extend(set.1.iter().map(|&j| at[j as usize]));
-                    next.push((sc.0 * set.0, drop));
+                any.then_some(on)
+            }).collect();
+            for (x, on) in sets.into_iter().zip(live) {
+                let Some(on) = on else { continue };
+                let p = x.0 / left / sides;
+                scenarios.push(OfferScenario { p, side, drop: x.1 });
+                let (mut mass, mut carved, mut plain) = (0.0, 0usize, 0usize);
+                for (j, a) in atoms.iter().enumerate() {
+                    if on[j] {
+                        if a.carved {
+                            carved += 1;
+                        } else {
+                            plain += 1;
+                            mass += a.m;
+                        }
+                    }
+                }
+                let c = carved_counts(carved, plain);
+                let hand = (carved + plain).min(3) as f64;
+                let bone = (c[1] + 2.0 * c[2] + 3.0 * c[3]) / hand;
+                for (j, a) in atoms.iter().enumerate() {
+                    if on[j] {
+                        share[j] += p * if a.carved { bone / carved as f64 } else { (1.0 - bone) * a.m / mass };
+                    }
                 }
             }
-            scenarios = next;
         }
-        let mut read = Vec::with_capacity(atoms.len());
-        for (m, outs) in &atoms {
-            let mut sum = 0.0;
-            for j in 0..outs.len() {
-                if !out.keys.contains(&outs.keys[j]) {
-                    atoms_ok = false;
+        for (j, a) in atoms.iter_mut().enumerate() {
+            if share[j] > 0.0 {
+                for &(k, f) in &a.outs {
+                    out.add(k, share[j] * f);
                 }
-                sum += outs.p[j];
+            } else {
+                a.m = 0.0;
+                a.outs.clear();
             }
-            let shares = if sum > 0.0 { (0..outs.len()).map(|j| (outs.keys[j], outs.p[j] / sum)).collect() } else { Vec::new() };
-            read.push((*m, shares));
         }
-        let offer = if atoms_ok { Some(Offer { atoms: read, scenarios }) } else { None };
+        let offer = if out.is_empty() { None } else { Some(Offer { atoms, scenarios }) };
         (out, offer)
-    }
-
-    /// `desecrateAnyOutcomes`' `side`: what the draw weighs on `sd`.
-    #[allow(clippy::too_many_arguments)]
-    fn bone_side(&mut self, h: &mut dyn Host, sd: u32, open: bool, junk_held: u32, floor: u32, mask: u32, altered: bool, claimed: f64, both: bool) -> f64 {
-        // Nothing lands on a full side: what its junk took out comes a hair off its pool, and that hair was a fourth mod.
-        if !open {
-            return 0.0;
-        }
-        let mut weigh = |me: &mut Space, pool: u32| me.num(h, F_POOL, sd + 2 * pool, floor, mask);
-        let normal = weigh(self, 0);
-        let des = weigh(self, 1) + if altered { weigh(self, 2) } else { 0.0 };
-        if !self.spec.junk_families || junk_held == 0 {
-            return normal + des;
-        }
-        let junk = js_max(0.0, normal + des - claimed);
-        let how = if altered { ALTERED_POOL } else { BONE_POOL } | if both { OTHER_OPEN } else { 0 };
-        normal + des - js_min(junk, self.num(h, F_JUNK_FAMILY, sd | how << 1, floor, junk_held | mask << 3))
     }
 }
 

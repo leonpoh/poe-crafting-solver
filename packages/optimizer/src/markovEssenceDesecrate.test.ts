@@ -20,12 +20,12 @@ const EXACT = { tolerance: 1e-12 } as const;
 // Synthetic base built so every desecration outcome is hand-countable:
 //   normal    prefixes [NP1]        suffixes []               ← empty suffix pool ⇒ no ordinary junk
 //   desecrated prefixes [DP1]       suffixes [DS1, DS2, DS3]  ← all tagged kurgal (Blackblooded), weight 1
-// An UNCONSTRAINED desecration draws from four equal mods across the two sides, while a Sinistral
-// Necromancy omen narrows it to the single prefix ⇒ P=1. That contrast is exactly the modelling decision
-// this file pins. An offer shows three DIFFERENT mods (the game never repeats one), so of four equal mods
-// it misses DP1 only when it is the three junk suffixes: C(3,3)/C(4,3) = ¼. (Until 2026-11-25 a weighted
-// draw was read as three independent ones and the junk was one mod, DS1: ½ a draw, ⅛ an offer, E = 9/7.
-// Three junk mods keep the arithmetic hand-countable now that a two-mod pool is shown whole.)
+// A bone settles its SIDE when it is used (bone.ts), so with both open an unconstrained one is a prefix hand half the time —
+// DP1 for certain, the only one there — and otherwise the three junk suffixes; a Sinistral Necromancy omen makes it a
+// prefix one ⇒ P=1. That contrast is exactly the modelling decision this file pins. (Until 2026-12-31 the three were
+// drawn from both sides at once and missed DP1 one time in four.)
+// Base O holds its four desecrated mods on ONE side: the three offered are DIFFERENT (the game never repeats one), so they
+// miss DP1 one time in four, C(3,3)/C(4,3) = ¼, whatever a reroll does.
 const mk = (
   id: string, type: 'prefix' | 'suffix', family: string, source: Mod['source'], tags: string[] = [],
 ): Mod => ({
@@ -41,16 +41,18 @@ const base: ItemBase = {
     essence: { prefixes: [], suffixes: [] },
   },
 };
+const oneSide: ItemBase = { ...base, id: 'O', pools: { ...base.pools, desecrated: { prefixes: ['DP1', 'DP2', 'DP3', 'DP4'], suffixes: [] } } };
 const data: PatchData = {
   patch: 't',
   mods: new Map([
+    ...['DP2', 'DP3', 'DP4'].map((id) => [id, mk(id, 'prefix', `F${id}`, 'desecrated', ['kurgal_mod'])] as const),
     ['NP1', mk('NP1', 'prefix', 'Fp1', 'normal')],
     ['DP1', mk('DP1', 'prefix', 'FdP', 'desecrated', ['kurgal_mod'])],
     ['DS1', mk('DS1', 'suffix', 'FdS', 'desecrated', ['kurgal_mod'])],
     ['DS2', mk('DS2', 'suffix', 'FdS2', 'desecrated', ['kurgal_mod'])],
     ['DS3', mk('DS3', 'suffix', 'FdS3', 'desecrated', ['kurgal_mod'])],
   ]),
-  bases: new Map([['S', base]]),
+  bases: new Map([['S', base], ['O', oneSide]]),
 };
 
 const placed = (modId: string, fractured = false): ItemState['prefixes'][number] =>
@@ -63,21 +65,20 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   // prefix pool, so NO exalt, annul or chaos is ever available from the start — the only lever is a
   // Desecration, which makes the arithmetic exact.
   const start = rare([placed('NP1', true)], []);
+  const start1: ItemState = { ...start, base: oneSide };
   const targets = [{ modId: 'NP1' }, { modId: 'DP1' }];
 
-  it('an unconstrained boss desecration draws across BOTH sides (E = 5/3)', () => {
-    // Blackblooded has four kurgal mods across both sides and both sides are legal, so EACH DRAW is
-    // DP1 1-in-4 — but a bone offers three different mods and you keep one (DESECRATION_OFFER_COUNT), so:
-    //   ¾ → DP1 is somewhere in the offer  ⇒ goal
-    //   ¼ → the offer is the three junk suffixes, so you are forced to take desecrated junk ⇒ it blocks
+  it('an unconstrained boss desecration is of either side, evenly (E = 3)', () => {
+    // Blackblooded has kurgal mods on both sides and both are open, so the bone settles on one of them:
+    //   ½ → the prefixes, where DP1 is all there is ⇒ goal
+    //   ½ → the three junk suffixes, so you are forced to take desecrated junk ⇒ it blocks
     //       re-desecrating until annulled (P=1: nothing else is removable, since NP1 is fractured),
     //       costing 1 to get back to start.
-    //   E = 1 + ¾·0 + ¼·(1 + E)  ⇒  E = 5/3
-    // Under a single draw this was E = 7. The offer turns the brick from a 3-in-4 into a 1-in-4.
+    //   E = 1 + ½·0 + ½·(1 + E)  ⇒  E = 3
     const prices: Prices = { currency: { exalt: 1, annul: 1, chaos: 99, desecrate: 1 }, omens: {} };
     const r = markovFromItem(data, prices, start, targets, EXACT);
     expect(r.feasible).toBe(true);
-    expect(r.expectedCost).toBeCloseTo(5 / 3, 9);
+    expect(r.expectedCost).toBeCloseTo(3, 9);
     const s0 = r.nodes.find((nd) => nd.isStart)!;
     // In THIS base the untargeted draw and the Blackblooded one are the same distribution: NP1's
     // family is occupied (it's the fractured start mod) so the normal pool contributes nothing, and
@@ -85,21 +86,16 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
     // the one that needs no omen. The arithmetic above is what this test is really pinning.
     expect(s0.action).toEqual({ currency: 'desecrate' });
     // The brick is a real regression edge, not a silent no-op — and the graph must publish the odds
-    // the PLAYER faces (¼, all three offers bad), never the per-draw ¾. `simulatePolicyMean` samples
+    // the PLAYER faces (½, a suffix bone), never the per-draw ¾. `simulatePolicyMean` samples
     // these very edges, so a per-draw number here would have the validator confirm a cost the solver
     // never computed.
-    expect(r.edges.some((e) => e.from === s0.key && e.regress && Math.abs(e.prob - 1 / 4) < 1e-9)).toBe(true);
+    expect(r.edges.some((e) => e.from === s0.key && e.regress && Math.abs(e.prob - 1 / 2) < 1e-9)).toBe(true);
     expect(r.edges.some((e) => e.from === s0.key && e.regress && Math.abs(e.prob - 0.75) < 1e-9)).toBe(false);
   });
 
   it('a Sinistral Necromancy omen narrows the draw to one side (P=1, E = 1.2) and the policy buys it', () => {
     // Constrained to prefixes, DP1 is the only kurgal candidate, so every offer is DP1 ⇒ P=1 for
-    // 1 + 0.2. That 1.2 beats the unconstrained route's 5/3 ≈ 1.667, so VI must prefer paying.
-    //
-    // The omen was priced 0.5 while a bone was a single draw, because the unconstrained route then
-    // cost 3 and 0.5 was comfortably inside it. The offer of three closed most of that gap on its
-    // own — at 0.5 the omen is now DECLINED — so the price is lowered to keep this test testing what
-    // it was written for: that a side omen is bought when it dominates, not that it always is.
+    // 1 + 0.2. That 1.2 beats the unconstrained route's 3, so VI must prefer paying.
     const prices: Prices = {
       currency: { exalt: 1, annul: 1, chaos: 99, desecrate: 1 },
       omens: { OmenofSinistralNecromancy: 0.2 },
@@ -112,22 +108,22 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   });
 
   it('a dear side omen is declined in favour of the cheaper unconstrained draw', () => {
-    // Same shapes, but the omen now costs 4: constrained E = 5 vs unconstrained E = 5/3, so the policy
+    // Same shapes, but the omen now costs 4: constrained E = 5 vs unconstrained E = 3, so the policy
     // takes the offer and eats the recovery. Pins that the omen is weighed, not always taken.
     const prices: Prices = {
       currency: { exalt: 1, annul: 1, chaos: 99, desecrate: 1 },
       omens: { OmenofSinistralNecromancy: 4 },
     };
     const r = markovFromItem(data, prices, start, targets, EXACT);
-    expect(r.expectedCost).toBeCloseTo(5 / 3, 9);
+    expect(r.expectedCost).toBeCloseTo(3, 9);
     // No `side` key: the omen was weighed and declined.
     expect(r.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'desecrate' });
   });
 
   /**
    * The Omen of Abyssal Echoes: see the three, and pay the omen to throw them all back once for a fresh
-   * three — which may repeat the first — spending it only then (both confirmed 2026-09-10). Same start as
-   * the 5/3 case. Wanting DP1 you throw back exactly when the offer is all junk (¼) and the omen is worth
+   * three — which may repeat the first — spending it only then (both confirmed 2026-09-10). On the
+   * one-sided base, 5/3 without it (E = 1 + ¼·(1 + E)). Wanting DP1 you throw back exactly when the offer is all junk (¼) and the omen is worth
    * it: V(junk) = 1 + E against c + τ, τ = ¼·V(junk), i.e. while c < ¾·V(junk) = 2. Then
    *
    *   E = 1 + ¼·(c + ¼·(1 + E))  ⇒  E = (17 + 4c) / 15
@@ -139,7 +135,7 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   });
 
   it('an Omen of Abyssal Echoes rerolls a bad offer, spent only then: E = 29/25 at 0.1, brick 1 in 16', () => {
-    const r = markovFromItem(data, echoesAt(0.1), start, targets, EXACT);
+    const r = markovFromItem(data, echoesAt(0.1), start1, targets, EXACT);
     expect(r.expectedCost).toBeCloseTo(29 / 25, 9);
     const s0 = r.nodes.find((nd) => nd.isStart)!;
     expect(s0.action).toEqual({ currency: 'desecrate', echoes: true });
@@ -153,12 +149,12 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   /** The closed-form policy evaluation is a second place the spend must be counted. It runs only once a
    *  restart is on the table, so this offers one no policy would take. */
   it('counts the omen’s spend in the closed-form policy evaluation too', () => {
-    const r = markovFromItem(data, echoesAt(0.1), start, targets, { ...EXACT, restartCost: 100, solver: 'policy' });
+    const r = markovFromItem(data, echoesAt(0.1), start1, targets, { ...EXACT, restartCost: 100, solver: 'policy' });
     expect(r.expectedCost).toBeCloseTo(29 / 25, 9);
   });
 
   it('still rerolls just under the break-even (c = 1.9 < 2): E = 24.6/15, under 5/3', () => {
-    const r = markovFromItem(data, echoesAt(1.9), start, targets, EXACT);
+    const r = markovFromItem(data, echoesAt(1.9), start1, targets, EXACT);
     expect(r.expectedCost).toBeCloseTo(24.6 / 15, 9);
     expect(r.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'desecrate', echoes: true });
   });
@@ -166,7 +162,7 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   /** Above it the reroll is never worth taking, so the omen is never spent — and the step reads as the
    *  plain bone it then is, since a player without the omen can play it. */
   it('never rerolls above it (c = 4), and then reads as the plain bone, at the plain 5/3', () => {
-    const r = markovFromItem(data, echoesAt(4), start, targets, EXACT);
+    const r = markovFromItem(data, echoesAt(4), start1, targets, EXACT);
     expect(r.expectedCost).toBeCloseTo(5 / 3, 9);
     const s0 = r.nodes.find((nd) => nd.isStart)!;
     expect(s0.action).toEqual({ currency: 'desecrate' });
@@ -180,7 +176,7 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
    * junk sits above it and is thrown back, the target below it and is kept.
    */
   it('publishes the line it rerolls below: c + ¼·(1 + E), junk above it and the target below', () => {
-    const r = markovFromItem(data, echoesAt(0.1), start, targets, EXACT);
+    const r = markovFromItem(data, echoesAt(0.1), start1, targets, EXACT);
     const s0 = r.nodes.find((nd) => nd.isStart)!;
     expect(s0.rerollAbove).toBeCloseTo(0.1 + (1 + 29 / 25) / 4, 9);
     const ends = r.edges.filter((e) => e.from === s0.key).map((e) => r.nodes.find((nd) => nd.key === e.to)!.expectedCost);
@@ -189,14 +185,14 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   });
 
   it('draws no reroll line where the plan never rerolls (c = 4)', () => {
-    const r = markovFromItem(data, echoesAt(4), start, targets, EXACT);
+    const r = markovFromItem(data, echoesAt(4), start1, targets, EXACT);
     expect(r.nodes.find((nd) => nd.isStart)!.rerollAbove).toBeUndefined();
   });
 
   /** The reroll, played out: the published edges and each step's average cost must land on 29/25, or the
    *  graph and the figure describe two different processes (see the 5/3 walk below). */
   it('100k runs of the published Echoes graph land on the hand-computed 29/25', () => {
-    const r = markovFromItem(data, echoesAt(0.1), start, targets, EXACT);
+    const r = markovFromItem(data, echoesAt(0.1), start1, targets, EXACT);
     const byKey = new Map(r.nodes.map((nd) => [nd.key, nd]));
     const outs = new Map<string, { to: string; prob: number }[]>();
     for (const e of r.edges) outs.set(e.from, [...(outs.get(e.from) ?? []), { to: e.to, prob: e.prob }]);
@@ -234,7 +230,7 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
    */
   it('100k runs of the published graph land on the hand-computed 5/3', () => {
     const prices: Prices = { currency: { exalt: 1, annul: 1, chaos: 99, desecrate: 1 }, omens: {} };
-    const r = markovFromItem(data, prices, start, targets, EXACT);
+    const r = markovFromItem(data, prices, start1, targets, EXACT);
     const byKey = new Map(r.nodes.map((nd) => [nd.key, nd]));
     const outs = new Map<string, { to: string; prob: number }[]>();
     for (const e of r.edges) outs.set(e.from, [...(outs.get(e.from) ?? []), { to: e.to, prob: e.prob }]);
@@ -271,12 +267,12 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
    * Start [NP1 (fractured) | —], target {NP1, DP1}. NP1 is present and locked, so the only lever is a
    * bone, and a bone leaves the item flagged whatever it lands. That is what this pins:
    *
-   *   bone (cost 1) → ¾ DP1 is in the offer       ⇒ goal
-   *                   ¼ the offer is the three junk ⇒ flagged junk suffix
+   *   bone (cost 1) → ½ a prefix bone: DP1        ⇒ goal
+   *                   ½ the three junk suffixes     ⇒ flagged junk suffix
    *   from there, the ONLY way back to a bone is to remove the flagged mod: an Annulment at cost 1,
    *   certain because the junk is the item's only removable mod (NP1 is fractured).
    *
-   *   E = 1 + ¾·0 + ¼·(1 + E)  ⇒  E = 5/3
+   *   E = 1 + ½·0 + ½·(1 + E)  ⇒  E = 3
    *
    * The arithmetic is the same as before the flag existed, and that is the point: on this fixture the
    * old `desJunk` axis and the new flag agree, because the thing the bone landed happened to be from
@@ -287,7 +283,7 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
     const prices: Prices = { currency: { exalt: 1, annul: 1, chaos: 99, desecrate: 1 }, omens: {} };
     const r = markovFromItem(data, prices, start, targets, EXACT);
     expect(r.feasible).toBe(true);
-    expect(r.expectedCost).toBeCloseTo(5 / 3, 9);
+    expect(r.expectedCost).toBeCloseTo(3, 9);
 
     const byKey = new Map(r.nodes.map((nd) => [nd.key, nd]));
     // Every state the policy visits that carries a flagged mod must be clearing it, not desecrating.
@@ -317,7 +313,7 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
   it('rejects a target needing two desecrated mods at once', () => {
     const twoDes: PatchData = {
       patch: 't',
-      mods: new Map([
+      mods: new Map<string, Mod>([
         ...data.mods,
         ['DS2', mk('DS2', 'suffix', 'FdS2', 'desecrated', ['amanamu_mod'])],
       ]),
@@ -355,9 +351,9 @@ describe('markovFromItem — Desecration as an MDP action (hand-computed)', () =
     const desecrations = [...r.policy.values()].filter((a) => a.currency === 'desecrate');
     expect(desecrations.length).toBeGreaterThan(0);
     expect(desecrations.every((a) => a.boss === undefined)).toBe(true);
-    // Same four-equal-mods shape as the tagged case (NP1's family is occupied, so only DP1 and the
-    // three junk suffixes are legal), three different ones offered:  E = 1 + ¼·(1 + E) ⇒ E = 5/3.
-    expect(r.expectedCost).toBeCloseTo(5 / 3, 9);
+    // Same shape as the tagged case (NP1's family is occupied, so only DP1 and the three junk suffixes
+    // are legal), of either side:  E = 1 + ½·(1 + E) ⇒ E = 3.
+    expect(r.expectedCost).toBeCloseTo(3, 9);
   });
 });
 
@@ -584,13 +580,16 @@ describe('markovFromItem — one carved mod, one essence modifier, counting the 
   const WANT_DES = 'Wands/Desecrated_SpellAreaOfEffect';
 
   // Refused until 2026-12-26, when a held essence mod nobody asked for was junk the model could not tell from any other.
-  it('takes an unwanted essence modifier off before playing the wanted one', () => {
+  it('plays the wanted essence only where it is sure to take the unwanted essence modifier off', () => {
     const r = markovFromItem(real, rp, item([HELD_ESS], [CAST, CRIT]), [{ modId: WANT_ESS }]);
     expect(r.feasible).toBe(true);
     const playsEssence = (a: unknown): boolean => JSON.stringify(a ?? '').includes('essence');
     const held = r.nodes.filter((n) => n.obstacles?.some((ids) => ids.includes(HELD_ESS)));
     expect(held.length).toBeGreaterThan(0);
-    expect(held.filter((n) => playsEssence(n.action))).toEqual([]);
+    // An essence takes a modifier off before it adds, so it plays only where the held one is sure to be what it takes:
+    // alone on the item, or alone on the side an omen aims at.
+    const beside = held.filter((n) => playsEssence(n.action) && (n.junkPrefixes > 0 || (n.junkSuffixes > 0 && !(n.action?.currency === 'perfect-essence' && n.action.side))));
+    expect(beside).toEqual([]);
     expect(r.nodes.some((n) => playsEssence(n.action))).toBe(true);
   });
 

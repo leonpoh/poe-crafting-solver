@@ -13,7 +13,7 @@ import { UnwantedWords, saysUnwanted, unwantedLine } from './unwantedWords.ts';
 import { runeEffectLine, type CardSocket } from './sockets.ts';
 
 export type MiniLine = {
-  /** Which mod this is, apart from the words it is drawn in (cardResults.ts `linesReader`): what is NEW and what came off is told by it. */
+  /** Which mod this is, apart from the words it is drawn in (cardResults.ts `linesReader`): what is NEW and what came off is told by it (lineChanges.ts). */
   readonly id?: string | undefined;
   /** An essence's mod the solver keeps under another mod's words: those words (realFinish.ts `essences`). */
   readonly stands?: string;
@@ -50,48 +50,6 @@ function tagOf(l: MiniLine): { text: string; title: string } {
   if (l.k !== 'want' || l.tier === undefined) return { text: letter, title: side };
   if (l.tier === 'essence') return { text: letter, title: / \(crafted\)$/.test(l.t) ? side : `${side}, from an essence` };
   return { text: `${letter}${l.tier}`, title: l.own ? `${side}, tier ${l.tier}` : `${side}, tier ${l.tier} or better (1 is the best)` };
-}
-
-/**
- * What two lines are matched by: a wanted mod by which mod it is (`id`; a line with none by its words), a junk mod by its side. A bone's junk mod is never the plain
- * one it replaced (a bone on a full item takes a junk suffix off and can leave its own), so a desecrated one is its own.
- * `bone`: the move is such a bone, which can also take a wanted mod off and put the same one back. `reforge`: the move
- * makes a new mod, fractured, from the one it marks, so the fractured line is never one the item had. A crafted junk mod
- * (a jewel's "+1 Prefix Modifier allowed") goes by its words: matched by its side it was drawn as kept and removed at once
- * when a Chaos Orb took the plain suffix beside it (2026-12-29). A low roll goes by its name alone: once the other resistance
- * landed it no longer "blocks yours", and every Chaos Orb and bone was drawn swapping it for itself (2026-12-29). The junk copy
- * an Essence made of a mod already there is its own: one landing for a junk suffix changed nothing on the card. So is a mod in the way.
- */
-const keyOf = (l: MiniLine, bone: boolean, reforge: boolean): string =>
-  `${l.k}|${l.side ?? ''}|${l.k === 'junk' && !l.locked && !l.crafted && !l.inWay ? (l.spare === undefined ? '' : 'copy') : l.id ?? l.t}|${l.desecrated && (bone || l.k === 'junk') ? 'desecrated' : ''}${reforge && l.fractured ? 'fractured' : ''}`;
-
-/**
- * Which of the item's mods a roll took off: the lines of `before` with no match in `after`, matched by what a
- * player reads (a wanted mod by its words, a junk mod by its side), each line matched once.
- */
-export function removedLines(before: readonly MiniLine[], after: readonly MiniLine[], bone = false, reforge = false): MiniLine[] {
-  const key = (l: MiniLine): string => keyOf(l, bone, reforge);
-  const left = new Map<string, number>();
-  for (const l of after) left.set(key(l), (left.get(key(l)) ?? 0) + 1);
-  const out: MiniLine[] = [];
-  for (const l of before) {
-    const n = left.get(key(l)) ?? 0;
-    if (n > 0) left.set(key(l), n - 1);
-    else if (!l.fractured) out.push({ ...l, removed: true });
-  }
-  return out;
-}
-
-/** `after` with each line that has no match in `before` marked as added, matched the same way as `removedLines`. */
-export function markAdded(before: readonly MiniLine[], after: readonly MiniLine[], bone = false, reforge = false): MiniLine[] {
-  const key = (l: MiniLine): string => keyOf(l, bone, reforge);
-  const left = new Map<string, number>();
-  for (const l of before) left.set(key(l), (left.get(key(l)) ?? 0) + 1);
-  return after.map((l) => {
-    const n = left.get(key(l)) ?? 0;
-    if (n > 0) { left.set(key(l), n - 1); return l; }
-    return { ...l, added: true };
-  });
 }
 
 /** "Prefixes 2 of 3 · Suffixes 1 of 3": the slots in use, as the item's rarity allows them. */

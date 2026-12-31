@@ -1,0 +1,237 @@
+{
+  "about": "Weights our other sources leave to a guess, each with where it comes from. apply_known_weights.mjs puts one on a tier only while that tier is still marked as an assumption (weightSource), so a number poe2db or Craft of Exile publishes later wins by itself.",
+  "groups": [
+    {
+      "weightSource": "craftofexile",
+      "source": "Craft of Exile (https://www.craftofexile.com), read 2026-12-31",
+      "note": "Critical Hit Chance on Gloves. Listed on every kind of Gloves with these five weights; on the three Strength ones the tier order is jumbled, so the other three's order is used for all.",
+      "weights": {
+        "Gloves_str/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        },
+        "Gloves_str_dex/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        },
+        "Gloves_str_int/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        },
+        "Gloves_dex/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        },
+        "Gloves_dex_int/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        },
+        "Gloves_int/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        },
+        "Gloves_str_dex_int/CriticalStrikeChance": {
+          "5": 1000,
+          "20": 1000,
+          "30": 1000,
+          "44": 500,
+          "58": 250
+        }
+      }
+    },
+    {
+      "weightSource": "neighbour-tier",
+      "source": "The same modifier's other tier, 500 on Craft of Exile (read 2026-12-31)",
+      "note": "POE2_HTC read 500 for both tiers there on 2026-12-24.",
+      "weights": {
+        "Crossbows/GrenadeCooldownUse": {
+          "72": 500
+        }
+      }
+    },
+    {
+      "weightSource": "other-weapon",
+      "source": "Craft of Exile's weight for the same modifier on Maces, Bows and Spears: 500 on each (read 2026-12-24 by POE2_HTC)",
+      "note": "Swords have no row of their own there.",
+      "weights": {
+        "OneHand_Swords/MaximumRage": {
+          "55": 500,
+          "75": 500
+        },
+        "OneHand_Swords/AdditionalFrenzyChargeChance": {
+          "50": 500
+        },
+        "OneHand_Swords/GloryOnKill": {
+          "45": 500,
+          "75": 500
+        },
+        "OneHand_Swords/DamagingAilmentEffect": {
+          "55": 500,
+          "70": 500
+        },
+        "OneHand_Swords/ArmourBreak": {
+          "55": 500,
+          "70": 500
+        },
+        "TwoHand_Swords/MaximumRage": {
+          "55": 500,
+          "75": 500
+        },
+        "TwoHand_Swords/AdditionalFrenzyChargeChance": {
+          "50": 500
+        },
+        "TwoHand_Swords/GloryOnKill": {
+          "45": 500,
+          "75": 500
+        },
+        "TwoHand_Swords/DamagingAilmentEffect": {
+          "55": 500,
+          "70": 500
+        },
+        "TwoHand_Swords/ArmourBreak": {
+          "55": 500,
+          "70": 500
+        }
+      }
+    },
+    {
+      "weightSource": "default",
+      "source": "POE2_HTC (https://github.com/Dboire9/POE2_HTC, AGPL-3.0), data/tablets/trade-counts.json, 2026-12-24",
+      "note": "The suffixes only one kind of tablet rolls. That project's author read by hand how many Rare tablets were listed for sale with each one and worked the weights out of the totals, scaled on suffixes whose rolls were counted. An estimate, and shown as one; a flat 500 here before.",
+      "weights": {
+        "Tablets/Abyss4AdditionalChance": {
+          "1": 780
+        },
+        "Tablets/AbyssAdditionalChance": {
+          "1": 280
+        },
+        "Tablets/AbyssDepthsChance": {
+          "1": 830
+        },
+        "Tablets/AbyssEffectivenessPerChasm": {
+          "1": 660
+        },
+        "Tablets/AbyssExtraModifiers": {
+          "1": 1050
+        },
+        "Tablets/AbyssExtraTickets": {
+          "1": 1070
+        },
+        "Tablets/AbyssIncreasedRewards": {
+          "1": 840
+        },
+        "Tablets/AbyssMonsterIncrease": {
+          "1": 990
+        },
+        "Tablets/AbyssRareMonsterIncrease": {
+          "1": 1010
+        },
+        "Tablets/BreachAdditionalRares": {
+          "1": 700
+        },
+        "Tablets/BreachBossChance": {
+          "1": 480
+        },
+        "Tablets/BreachHivebloodQuantity": {
+          "1": 1070
+        },
+        "Tablets/BreachMonsterQuantity": {
+          "1": 480
+        },
+        "Tablets/BreachRareMonsterPotency": {
+          "1": 1030
+        },
+        "Tablets/BreachWombgiftLevelChance": {
+          "1": 550
+        },
+        "Tablets/BreachWombgiftQuantity": {
+          "1": 980
+        },
+        "Tablets/DeliriumAdditionalShardsChance": {
+          "1": 450
+        },
+        "Tablets/DeliriumBossChance": {
+          "1": 1310
+        },
+        "Tablets/DeliriumDifficultyIncrease": {
+          "1": 550
+        },
+        "Tablets/DeliriumDoodadsIncrease": {
+          "1": 680
+        },
+        "Tablets/DeliriumFogDissipationDelayNew": {
+          "1": 480
+        },
+        "Tablets/DeliriumFogPersistence": {
+          "1": 450
+        },
+        "Tablets/DeliriumMonsterSplinterIncrease": {
+          "1": 1470
+        },
+        "Tablets/DeliriumPackSizeIncrease": {
+          "1": 1040
+        },
+        "Tablets/DeliriumRareMonsterPause": {
+          "1": 230
+        },
+        "Tablets/Expedition2RunicModPassoverChance": {
+          "1": 180
+        },
+        "Tablets/ExpeditionAdditionalSentinels": {
+          "1": 130
+        },
+        "Tablets/ExpeditionBuriedStrongboxes": {
+          "1": 340
+        },
+        "Tablets/ExpeditionChanceForTwinnedElites": {
+          "1": 430
+        },
+        "Tablets/ExpeditionChanceForVerisiumRemnant": {
+          "1": 230
+        },
+        "Tablets/ExpeditionExplosionRadius": {
+          "1": 1360
+        },
+        "Tablets/ExpeditionFrozenBosses": {
+          "1": 380
+        },
+        "Tablets/ExpeditionIncreasedMonsterRarity": {
+          "1": 390
+        },
+        "Tablets/ExpeditionIncreasedVerisium": {
+          "1": 1360
+        },
+        "Tablets/ExpeditionLogbookIncrease": {
+          "1": 380
+        },
+        "Tablets/ExpeditionRunicMonsters": {
+          "1": 1360
+        },
+        "Tablets/ExpeditionUnearthedRares": {
+          "1": 360
+        },
+        "Tablets/ExpeditionVaalRemnants": {
+          "1": 370
+        }
+      }
+    }
+  ]
+}

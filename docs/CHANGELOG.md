@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: an item level too low for a Perfect Essence or an Alloy (2026-12-31)
+
+- **The form now says so before anything is worked out**, as it did for a rolled modifier: "… needs item level 72, and this item is level 60". It
+  used to work the craft out and end on a plan with no way to make it.
+
+### Changed: what a bone and an Essence really do, checked against POE2_HTC's fixes (2026-12-31)
+
+Costs move on most crafts that use a Desecration: of 15 measured, body armour 30% cheaper, boots, rings and gloves 7 to 12% cheaper, weapons
+up to 4% dearer. A plan with none of these in it costs the same.
+
+- **A Desecration's three offers come from one side, and one of them is always a desecrated modifier.** Each of the other two is one about 8% of
+  the time. Counted by Krakenbul (Prohibited Library Discord) over 200 bones and worked out by POE2_HTC. The planner drew all three from one big pool, so
+  it expected too few ordinary modifiers. That prefix and suffix come up equally often is an estimate.
+- **An Essence of the Infinite gives Strength, Dexterity or Intelligence at random.** The planner sold it as the one you asked for, so an amulet
+  with "% increased Strength" was priced at a third of its cost. Each is taken as equally likely, an estimate.
+  Its three modifiers now have a name each ("% increased Strength"), in the list, on the step cards and in the overlay: all three read
+  "Strength, Dexterity or Intelligence". On armour, asking for Strength now also weighs getting it from this Essence.
+- **An Essence's modifier can't sit beside a rolled one of the same kind**, as the game's own glossary says. An item you paste that has both,
+  which a Flux can make, is set aside for a new base where that costs less.
+- **An Essence of the Abyss can take a desecrated modifier off** where it is sure to hit it.
+
+### Changed: better odds for some modifiers (2026-12-31)
+
+- **Critical Hit Chance on gloves**: its two best tiers are two and four times rarer than the rest (Craft of Exile). They were taken as equally
+  likely: gloves with a tier 2 Critical Hit Chance and Attack Speed cost over twice what the page said.
+- **Modifiers from the six "Can roll …" runes** (a players' sheet), five sword modifiers, a crossbow one, and suffixes of the Abyss, Breach, Delirium and
+  Expedition tablets (POE2_HTC). All but the Craft of Exile ones are still marked as estimates.
+
+### Fixed: items you paste (2026-12-31)
+
+- **An item your character can't use** is read: the game puts a line about it above the name, which was taken for the base.
+- **47 bases the game renamed or dropped** (Pious Sceptre, Dart Trap, Slayer Armour…) are read as what they are.
+- **Unmodifiable and Twice Corrupted items** get the reason they can't be crafted on, not a plan.
+
+### Fixed: prices (2026-12-31)
+
+- **One odd listing no longer steers every plan for twelve hours.** A price that moves over ten times waits for the next refresh to say the same, and
+  a thinly traded orb or bone that jumped keeps its last price.
+- **No price is carried over from an earlier league.** What nobody has listed yet is left out of plans.
+
+### Changed: the map says the same as the step cards (2026-12-31)
+
+- **Every arrow on the map now carries the words and the card number its step card has.** The map used to work out both by itself.
+
+### Changed: step cards know exactly which mod landed and which came off (2026-12-31)
+
+- **The plan now says which mod every orb landed or took off, and the cards show that one.** They used to work it out by comparing the words of the
+  two items, which went wrong where an item holds the same mod twice, one from an Essence. A second copy that lands now says "unwanted suffix
+  lands" with the mod's name, where it said "nothing you need".
+- **A result that finishes the item with any one of several mods says so**: "Fire Resistance or Chaos Resistance lands", where the recipe and the map named one of them.
+
 ### Fixed: what an average tablet craft uses (2026-12-31)
 
 - **Orbs of Alchemy are in the list of what a tablet craft uses.** They were left out, and what they cost was listed as Exalted Orbs filling the

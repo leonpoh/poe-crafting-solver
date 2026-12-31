@@ -13,7 +13,8 @@
 //
 // Nor is one with a CRAFTED modifier nobody asked for: its own solve tracks that mod by itself (markovSiblings.ts), which
 // a white base's plan never does. Boots with a crafted Dexterity were left with their own plan, at 2,118 ex, beside 172 ex
-// for the whole craft from a new base (2026-12-29). It is set aside at once too.
+// for the whole craft from a new base (2026-12-29). It is set aside at once too. So is one with two modifiers of a family, a
+// rolled Cold Resistance and an essence's: only a Flux puts them on one item, and no other plan makes it (2026-12-31).
 import type { Engine } from './engine.ts';
 import { checkItemMarkov, routeFor } from './engine.ts';
 import { rulesOf } from './solveRules.ts';
@@ -21,6 +22,7 @@ import type { SolveRequest } from './solve.ts';
 import type { EngineMarkovResult, ExistingItem, TargetInput } from './engineTypes.ts';
 import { START_OVER } from './stateWords.ts';
 import { ALLOWED_PREFIX_MOD, ALLOWED_SUFFIX_MOD, comesFractured } from '../../packages/engine/src/comesFractured.ts';
+import { familiesOf } from '../../packages/engine/src/pool.ts';
 import { isEssenceMod } from '../../packages/engine/src/probability.ts';
 import type { RouteTable } from '../../packages/optimizer/src/markovRoute.ts';
 import {
@@ -95,6 +97,12 @@ function tracksCraftedJunk(eng: Engine, item: ExistingItem, targets: readonly Ta
   });
 }
 
+/** Whether two modifiers on the item share a family, which nothing but a Flux makes (`familiesOf`). */
+function sharesFamily(eng: Engine, item: ExistingItem): boolean {
+  const all = [...item.prefixes, ...item.suffixes].flatMap((m) => { const mod = eng.data.mods.get(m.modId); return mod ? familiesOf(mod) : []; });
+  return new Set(all).size < all.length;
+}
+
 /**
  * Whether the item holds a modifier that a white base's plan has no state for, one nobody asked for that is locked or
  * crafted, or a wanted one locked where that plan plays no Fracturing Orb: where the plan from a white base wins, the item
@@ -108,7 +116,7 @@ export function setAsideAtOnce(
   const { prefixes, suffixes } = lockedJunk(eng, item, targets);
   const orb = req.effort?.fractureOrb === true && !req.excluded?.includes(FRACTURING_KEY) && (eng.prices.currency[FRACTURING_KEY] ?? 0) > 0;
   const wanted = lockedWanted(eng, item, targets).length;
-  return prefixes + suffixes > 0 || wanted > 1 || (wanted === 1 && !orb) || tracksCraftedJunk(eng, item, targets, own);
+  return prefixes + suffixes > 0 || wanted > 1 || (wanted === 1 && !orb) || tracksCraftedJunk(eng, item, targets, own) || sharesFamily(eng, item);
 }
 
 /** The two states of a plan that starts over at once: the item `key`, thrown away at `cost`, and `t`'s white base. */

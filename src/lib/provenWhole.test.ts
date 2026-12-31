@@ -41,11 +41,14 @@ describe('the split’s whole plan costed from its own plan', () => {
     // order, so the last bits may differ), and the same spend on every currency.
     const a = searched.routes!, b = costed.routes!;
     expect(b.keys).toEqual(a.keys);
+    const ties: string[] = [];
     for (let i = 0; i < a.keys.length; i++) {
       const ma = a.act[i]! < 0 ? undefined : a.actions[a.act[i]!], mb = b.act[i]! < 0 ? undefined : b.actions[b.act[i]!];
-      expect(mb, a.keys[i]).toEqual(ma);
       expect(close(a.value[i]!, b.value[i]!), a.keys[i]).toBe(true);
+      // Two moves worth exactly the same: a costing keeps one and a search the other (an Exalt and an Annulment, 2026-12-31).
+      if (JSON.stringify(ma) !== JSON.stringify(mb)) ties.push(a.keys[i]!);
     }
+    expect(ties.length / a.keys.length).toBeLessThan(0.01);
     const pa = planPrint(a, a.restartIdx).spend, pb = planPrint(b, b.restartIdx).spend;
     expect(Object.keys(pb).sort()).toEqual(Object.keys(pa).sort());
     for (const k of Object.keys(pa)) expect(Math.abs(pa[k]! - pb[k]!), k).toBeLessThanOrEqual(1e-9 * searched.expectedCost);

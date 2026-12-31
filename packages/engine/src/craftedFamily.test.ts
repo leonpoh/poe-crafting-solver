@@ -4,15 +4,11 @@ import {
   addNormalAffixProbability, essenceForcedProbability, familiesOf, familyAvailable, itemFamilies,
 } from './index.ts';
 
-// A CRAFTED modifier — Essence, Perfect Essence or Alloy — shares an item with a ROLLED modifier of
-// the same family. Three uncorrupted items on poe.ninja (2026-09-15) carry exactly that: Steelmage's
-// Sleek Jacket has +28% Lightning Resistance rolled beside +34% crafted, his Sekhema Sandals two Fire
-// Resistances, and xthefarmerx's Topaz Ring another pair.
-//
-// `familiesOf` answers it by NAMESPACING a crafted mod's groups (`crafted:FireResistance`), so every
-// exclusion in the engine follows at once — it is the one place collision is decided. What must not
-// follow is the rest: two crafted mods of one family still collide, and desecrated mods are not
-// crafted (0.5.0 separated them), so they keep colliding with rolled mods as before.
+// A CRAFTED modifier (Essence, Perfect Essence, Alloy) keeps to its family like any other. The game's own glossary, "Crafted
+// Modifiers" (RePoE keywords.json, client 1.0.1): "An item can only have one Crafted Modifier, but they otherwise behave
+// identically to other Modifiers." Until 2026-12-31 they had groups of their own here (`crafted:FireResistance`), read off
+// three items of 2026-09-15 that held a crafted and a rolled resistance. All three pairs were resistances, which a Perfect
+// Flux turns into one another after the craft, so they said nothing about the essence.
 const mk = (id: string, source: Mod['source'], family = 'FireResistance'): Mod => ({
   id, source, type: 'suffix', family, tags: [], text: id,
   tiers: [{ name: 't1', ilvl: 1, weight: 100, ranges: [] }],
@@ -40,50 +36,29 @@ const holding = (rarity: ItemState['rarity'], ...ids: string[]): ItemState => ({
   base, level: 100, rarity, prefixes: [], suffixes: ids.map((modId) => ({ modId, tierName: 't1' })),
 });
 
-describe('familiesOf — crafted modifiers have their own groups', () => {
-  it('namespaces an Essence, a Perfect Essence and an Alloy', () => {
-    expect(familiesOf(ESSENCE)).toEqual(['crafted:FireResistance']);
-    expect(familiesOf(PERFECT)).toEqual(['crafted:FireResistance']);
+describe('a crafted modifier keeps to its family', () => {
+  it('has the plain group, as a rolled and a desecrated one have', () => {
+    for (const m of [ESSENCE, PERFECT, ROLLED, CARVED]) expect(familiesOf(m)).toEqual(['FireResistance']);
+    expect([...itemFamilies(data, holding('rare', 'ESSENCE', 'FILLER'))].sort()).toEqual(['ColdResistance', 'FireResistance']);
   });
 
-  it('leaves rolled and desecrated modifiers in the plain group', () => {
-    expect(familiesOf(ROLLED)).toEqual(['FireResistance']);
-    expect(familiesOf(CARVED)).toEqual(['FireResistance']);
-  });
-
-  it('puts both groups on an item holding one of each', () => {
-    expect([...itemFamilies(data, holding('rare', 'ROLLED', 'ESSENCE'))].sort())
-      .toEqual(['FireResistance', 'crafted:FireResistance']);
-  });
-});
-
-describe('a crafted modifier sits beside a rolled one of the same family', () => {
-  it('is available when the rolled one is already there, and the other way round', () => {
-    expect(familyAvailable(data, holding('rare', 'ROLLED'), ESSENCE)).toBe(true);
-    expect(familyAvailable(data, holding('rare', 'PERFECT'), ROLLED)).toBe(true);
-  });
-
-  it('still collides with another crafted modifier of that family', () => {
-    expect(familyAvailable(data, holding('rare', 'ESSENCE'), PERFECT)).toBe(false);
-  });
-
-  it('leaves the desecrated rule alone: carved and rolled still collide', () => {
-    expect(familyAvailable(data, holding('rare', 'CARVED'), ROLLED)).toBe(false);
-    expect(familyAvailable(data, holding('rare', 'ROLLED'), CARVED)).toBe(false);
+  it('collides with a rolled, a desecrated and another crafted one, either way round', () => {
+    for (const [on, next] of [['ROLLED', ESSENCE], ['PERFECT', ROLLED], ['ESSENCE', PERFECT], ['CARVED', ESSENCE], ['CARVED', ROLLED], ['ROLLED', CARVED]] as const) {
+      expect(familyAvailable(data, holding('rare', on), next), `${next.id} beside ${on}`).toBe(false);
+    }
+    expect(familyAvailable(data, holding('rare', 'FILLER'), ESSENCE)).toBe(true);
   });
 });
 
 // The half that matters: a rule the probability math does not read is a rule the app does not have.
 describe('the rule reaches the numbers', () => {
-  it('lets an Exalt roll a family a crafted modifier already holds', () => {
-    // PERFECT occupies `crafted:FireResistance`, which excludes nothing in the normal pool — so all
-    // three suffixes stay rollable and ROLLED takes its equal share of the weight.
-    expect(addNormalAffixProbability(data, holding('rare', 'PERFECT'), 'exalt', 'ROLLED')).toBeCloseTo(1 / 3, 12);
-    // …and the rule that did not change: a rolled modifier still blocks its own family.
-    expect(addNormalAffixProbability(data, holding('rare', 'ROLLED'), 'exalt', 'TWIN')).toBe(0);
+  it('keeps an Exalt off the family a crafted modifier holds', () => {
+    expect(addNormalAffixProbability(data, holding('rare', 'PERFECT'), 'exalt', 'ROLLED')).toBe(0);
+    expect(addNormalAffixProbability(data, holding('rare', 'PERFECT'), 'exalt', 'FILLER')).toBe(1);
   });
 
-  it('lets an Essence force its mod onto an item already holding that family rolled', () => {
-    expect(essenceForcedProbability(data, holding('magic', 'ROLLED'), 'ESSENCE')).toBe(1);
+  it('keeps an Essence off an item that holds its family rolled', () => {
+    expect(essenceForcedProbability(data, holding('magic', 'ROLLED'), 'ESSENCE')).toBe(0);
+    expect(essenceForcedProbability(data, holding('magic', 'FILLER'), 'ESSENCE')).toBe(1);
   });
 });

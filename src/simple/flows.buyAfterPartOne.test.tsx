@@ -43,7 +43,7 @@ function asBrowser(): void {
 }
 
 it('opens the card of an item to buy that the item part 1 left never becomes', async () => {
-  const wire = { v: 1, m: 'w', b: 'Gloves_int', lv: 82, t: [['Gloves_int/LocalEnergyShield', 3], ['Gloves_int/LocalEnergyShieldPercent', 3], ['Gloves_int/FireResistance', 1], ['Gloves_int/ColdResistance', 1]], bd: '1', sp: 1, o: 's', fr: 0, wh: 0 };
+  const wire = { v: 1, m: 'w', b: 'Gloves_int', lv: 82, t: [['Gloves_int/LocalEnergyShield', 3], ['Gloves_int/LocalEnergyShieldPercent', 3], ['Gloves_int/FireResistance', 3], ['Gloves_int/ColdResistance', 3]], bd: '1', sp: 1, o: 's', fr: 0, wh: 0 };
   asBrowser();
   const user = await openSimple({ oneStep: true, url: `/simple.html?c=${btoa(JSON.stringify(wire)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}` });
   await answered();

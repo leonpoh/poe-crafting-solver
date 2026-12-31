@@ -16,9 +16,10 @@ import { BLOODMARKS } from '../../packages/engine/src/forgemarks.ts';
 import type { RuneOpportunity } from '../../packages/engine/src/runeConvert.ts';
 import type { ItemState, Mod, PatchData } from '../../packages/engine/src/types.ts';
 import { TABLET_CATEGORY } from '../../packages/engine/src/types.ts';
+import { desecrationOfferChance, type BoneOptions } from '../../packages/engine/src/bone.ts';
 import {
   annulProbability, augmentationProbability, bossOmenAllowed, chaosProbability,
-  ANCIENT_BONE_FLOOR, desecrationBoneFor, desecrationBossAnySideProbability, desecrationOffered, desecrationOmenForMod, desecrationProbability,
+  ANCIENT_BONE_FLOOR, desecrationBoneFor, desecrationOmenForMod,
   exaltProbability, regalProbability,
 } from '../../packages/engine/src/probability.ts';
 // Whether a Desecration on this base can be boss-targeted ("Weapon or Jewellery" only). Re-exported
@@ -455,18 +456,12 @@ interface ActionRow {
  * Sits beside the Exalt because it answers the same question, and inside the caller's `rare` branch
  * because the bone's own text says so: "Desecrates a **Rare** Weapon or Quiver" / "…a **Rare** Armour".
  *
- * Two rules belong to SPENDING a bone rather than to the draw, and `desecrationProbability` — a
- * per-draw primitive — enforces neither:
- *
- *   1. **The bone offers three modifiers and you keep one.** Worth ~3x, applied by every caller that
- *      spends one (`plan.ts`'s desecrate step, the MDP's desecrate actions) via `desecrationOffered`.
+ *   1. **The bone offers three modifiers and you keep one**: the odds are that the mod is among them (bone.ts).
  *   2. **An item holds at most one desecrated mod**, so a bone is refused outright while a carved mod
  *      is still on it — the `hasDesecrated` gate in `markovActions`.
  *
- * Quoting the raw per-draw number would advertise odds no route ever charges, which is the one thing
- * this panel must never do. The boss omens are separate rows because they are a different draw (1/N
- * over one boss's carved pool, not a weighted draw over normal ∪ desecrated), and their text is "your
- * next **Weapon or Jewellery** Desecration attempt" — so on armour they are impossible, said out loud
+ * The boss omens are separate rows because their offer is a different one (three of one boss's modifiers), and their
+ * text is "your next **Weapon or Jewellery** Desecration attempt" — so on armour they are impossible, said out loud
  * rather than left as a missing row, because that gap is the most confusing part of the mechanic.
  */
 function desecrationRows(data: PatchData, state: ItemState, add: Mod, sheet: Prices): ActionRow[] {
@@ -477,62 +472,63 @@ function desecrationRows(data: PatchData, state: ItemState, add: Mod, sheet: Pri
   const carried = state.desecrated === true;
   const held = carried ? 'the item already holds a desecrated mod — remove it first' : null;
   const why = (): string => held ?? addBlockedReason(data, state, add);
-  // A boss omen's draw is over a handful of mods, shown without repeats (`distinct`); see desecrationOffered.
-  const row = (step: PricedStep, label: string, detail: string, draw: number): ActionRow => {
-    const prob = desecrationOffered(draw, step.echoes ? 1 : 0, step.boss !== undefined);
+  /** The chance the mod is offered, once or with one reroll. */
+  type Odds = (reroll: boolean) => number;
+  const oddsOf = (opts: BoneOptions = {}): Odds => (reroll) => (carried ? 0 : desecrationOfferChance(data, state, add.id, { ...opts, reroll }));
+  const row = (step: PricedStep, label: string, detail: string, odds: Odds): ActionRow => {
+    const prob = odds(step.echoes === true);
     return prob > 0 ? { step, label, detail, prob } : { step, label, detail, prob, reason: why() };
   };
   // Every row comes twice where the sheet prices an Omen of Abyssal Echoes: as itself, and with one
   // reroll of the whole offer — wanting one mod, you reroll exactly when none of the three is it. The
   // omen is spent only then, so the row carries its average spend: its price times that chance.
   const echoesPrice = sheet.omens[ECHOES_OMEN];
-  const offer = (step: PricedStep, label: string, detail: string, draw: number, reason?: string): void => {
+  const offer = (step: PricedStep, label: string, detail: string, odds: Odds, reason?: string): void => {
     for (const e of echoesPrice === undefined ? [false] : [false, true]) {
       const r: ActionRow = e
         ? {
           ...row({ ...step, echoes: true }, `${label} + Omen of Abyssal Echoes`,
-            `${detail} — if none is, the omen rerolls all 3 (spent only then)`, draw),
-          extraCost: echoesPrice! * (1 - desecrationOffered(draw, 0, step.boss !== undefined)),
+            `${detail} — if none is, the omen rerolls all 3 (spent only then)`, odds),
+          extraCost: echoesPrice! * (1 - odds(false)),
         }
-        : row(step, label, detail, draw);
+        : row(step, label, detail, odds);
       rows.push(reason === undefined ? r : { ...r, reason });
     }
   };
 
-  // The plain bone draws by weight from the COMBINED normal ∪ desecrated pool, so it can land an
+  // The plain bone offers ordinary mods beside its desecrated one, so it can land an
   // ordinary mod as well as a carved one — which is why this row belongs on every add, not only on
   // desecrated ones.
   offer({ currency: 'desecrate' }, 'Desecration', `offers 3 mods — the odds one of them is ${add.text}`,
-    carried ? 0 : desecrationProbability(data, state, add.id));
+    oddsOf());
   // A Gnawed bone reads "Maximum Item Level: 64": the same draw as a Preserved one, on a low item only —
   // `pricesForBase` prices it only there.
   if (sheet.currency.desecrate_gnawed !== undefined) {
     offer({ currency: 'desecrate', gnawed: true }, 'Desecration (Gnawed bone)',
       `offers 3 mods, like a Preserved bone (item level 64 or lower only) — the odds one of them is ${add.text}`,
-      carried ? 0 : desecrationProbability(data, state, add.id));
+      oddsOf());
   }
   // An Ancient bone reads "Minimum Modifier Level: 40": the same draw with every normal tier below ilvl
   // 40 taken out, but for a mod with only lower ones, which keeps its best (`floorFor`) — better odds for a high tier, at a much dearer bone.
   if (sheet.currency.desecrate_ancient !== undefined) {
     offer({ currency: 'desecrate', ancient: true }, 'Desecration (Ancient bone)',
       `offers 3 mods, and leaves out tiers under modifier level ${ANCIENT_BONE_FLOOR} (a mod with only lower ones comes at its best) — the odds one of them is ${add.text}`,
-      carried ? 0 : desecrationProbability(data, state, add.id, { floor: ANCIENT_BONE_FLOOR }));
+      oddsOf({ floor: ANCIENT_BONE_FLOOR }));
   }
   // An Altered Collarbone ("…with a chance for otherworldly modifiers"): a Preserved bone's draw with the
   // base's otherworldly mods added — the only bone that lands one. Shown where the sheet prices it.
   if (sheet.currency.desecrate_altered !== undefined) {
     offer({ currency: 'desecrate', altered: true }, 'Desecration (Altered Collarbone)',
       `offers 3 mods, otherworldly ones included — the odds one of them is ${add.text}`,
-      carried ? 0 : desecrationProbability(data, state, add.id, { altered: true }));
+      oddsOf({ altered: true }));
   }
 
   const boss = desecrationOmenForMod(add);
   if (boss === undefined) return rows; // not a carved mod: no boss owns it, so no omen can target it
   const allowed = bossOmenAllowed(state.base.category);
   const name = bossOmenLabel(boss);
-  const draw = carried || !allowed ? 0 : desecrationBossAnySideProbability(data, state, add.id, { omen: boss });
   offer({ currency: 'desecrate', boss }, `Desecration + Omen of the ${name}`,
-    `draws only from the ${name}’s carved pool, then offers 3`, draw,
+    `draws only from the ${name}’s carved pool, then offers 3`, allowed ? oddsOf({ boss }) : () => 0,
     allowed ? undefined : 'the boss omens only work on a Weapon or Jewellery');
   return rows;
 }

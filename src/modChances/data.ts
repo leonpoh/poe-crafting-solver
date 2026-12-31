@@ -5,7 +5,8 @@
 // script re-works the normal chances at any item level from the tier weights it prints (`chanceAt` here is that same
 // sum, and mods.test.ts checks it against the engine at every item level), so nothing on the page is a guess of ours.
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
-import { desecrationOfferChance, transmuteProbability } from '../../packages/engine/src/probability.ts';
+import { desecrationOfferChance } from '../../packages/engine/src/bone.ts';
+import { transmuteProbability } from '../../packages/engine/src/probability.ts';
 import { whiteItem } from '../../packages/engine/src/item.ts';
 import type { ItemBase, Mod, PatchData, Tier } from '../../packages/engine/src/types.ts';
 import baseArt from '../../data/simple/base_art.json';

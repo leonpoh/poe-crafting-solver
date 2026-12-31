@@ -10,9 +10,9 @@ export function onTrueTable(m: EngineMarkovResult, t: RouteTable): EngineMarkovR
   const nodes = m.nodes.map((n) => {
     const i = at.get(n.key);
     if (i === undefined) return n;
-    const { nextBest, rerollAbove, ...rest } = n;
+    const { nextBest, rerollAbove, rerollSuffix, ...rest } = n;
     const next = t.nextValue?.[i] ?? NaN;
-    return { ...rest, expectedCost: t.value[i]!, ...(rerollAbove === undefined ? {} : { rerollAbove: t.rerollAbove[i]! }),
+    return { ...rest, expectedCost: t.value[i]!, ...(rerollAbove === undefined ? {} : { rerollAbove: t.rerollAbove[i]! }), ...(rerollSuffix === undefined ? {} : { rerollSuffix: t.rerollSuffix![i]! }),
       ...(nextBest && Number.isFinite(next) ? { nextBest: { ...nextBest, expectedCost: next } } : {}) };
   });
   return withGraph(m, { nodes, edges: m.edges, ...(m.fluxIdle ? { fluxIdle: true as const } : {}) }, { routes: t, expectedCost: t.value[t.restartIdx]! });

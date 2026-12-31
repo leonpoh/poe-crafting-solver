@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
 import { loadFrozenPrices } from '../../packages/optimizer/src/frozenPrices.ts';
 import type { EngineMod } from '../lib/engineTypes.ts';
+import { runSolve } from '../lib/solve.ts';
+import { perfectTwinsOf, twinsOf, withTwins } from './essenceTwins.ts';
 import { impossible, type Wanted } from './impossible.ts';
 import { offeredMods } from './keepMods.ts';
 
@@ -68,6 +70,52 @@ describe('a tier the item level can\'t roll', () => {
   it('a mod the held item has already needs no level', () => {
     const held = { baseId: BOOTS, level: 5, rarity: 'rare' as const, prefixes: [{ modId: speed.id, tierDisplay: 1 }], suffixes: [] };
     expect(ask(BOOTS, [{ modId: speed.id, tierDisplay: 1 }], 5, { held })).toBeUndefined();
+  });
+});
+
+// Until 2026-12-31 no item level was asked of these, so the page worked out a craft no essence can finish.
+describe('a mod a Perfect Essence or an Alloy puts on, on an item below its level', () => {
+  const wand = listOf('Wands');
+  const priced = (m: EngineMod): boolean => prices.currency[`essence:perfect:${m.id}`] !== undefined;
+  const alone = (source: EngineMod['source']): EngineMod =>
+    wand.find((m) => m.source === source && m.tiers[0]!.ilvl > 1 && twinsOf(m, wand).length === 0 && priced(m))!;
+  /** The cost of the craft as the page asks for it, or undefined where the solver finds no way. */
+  const costOf = (mod: EngineMod, level: number): number | undefined => {
+    const v = runSolve({ data, prices }, { kind: 'lab', from: { baseId: 'Wands', level }, targets: withTwins([{ modId: mod.id, tierDisplay: 1 }], wand),
+      spare: { prefixes: 3, suffixes: 3 }, effort: { maxMillis: Infinity, maxNodes: 200, maxSweeps: 10_000_000, solver: 'policy' } }).markov;
+    return v.feasible && Number.isFinite(v.expectedCost) ? v.expectedCost : undefined;
+  };
+
+  for (const source of ['perfect', 'alloy'] as const) {
+    it(`${source}: says the level it needs, exactly where the solver finds no way`, { timeout: 300_000 }, () => {
+      const mod = alone(source);
+      const needs = mod.tiers[0]!.ilvl;
+      const want = [{ modId: mod.id, tierDisplay: 1 }];
+      expect(ask('Wands', want, needs - 1)).toEqual({ k: 'cant.level', p: { mod: data.mods.get(mod.id)!.text!, tier: 1, needs, level: needs - 1 } });
+      expect(ask('Wands', want, needs)).toBeUndefined();
+      expect(costOf(mod, needs - 1)).toBeUndefined();
+      expect(costOf(mod, needs)).toBeGreaterThan(0);
+    });
+  }
+
+  // A rolled mod one of them also gives: the lower of the two levels, never the essence's alone nor none at all.
+  const rolled = wand.find((m) => m.source === 'normal' && perfectTwinsOf(m, wand).some((x) => x.tiers[0]!.ilvl > 1))!;
+  it('a rolled mod it also gives is asked at the lower of the two levels', () => {
+    for (const t of rolled.tiers) {
+      const want = [{ modId: rolled.id, tierDisplay: t.display }];
+      const asked = withTwins(want, wand).map((x) => wand.find((m) => m.id === x.modId)!.tiers.filter((y) => y.display <= x.tierDisplay));
+      const needs = Math.min(...asked.flat().map((y) => y.ilvl));
+      expect(ask('Wands', want, needs)).toBeUndefined();
+      if (needs > 1) expect(ask('Wands', want, needs - 1)?.p?.needs).toBe(needs);
+    }
+  });
+  it('a held item with the essence\'s copy on needs no level for it', () => {
+    const copy = perfectTwinsOf(rolled, wand).find((x) => x.tiers[0]!.ilvl > 1)!;
+    const want = [{ modId: rolled.id, tierDisplay: withTwins([{ modId: copy.id, tierDisplay: 1 }], wand).find((x) => x.modId === rolled.id)!.tierDisplay }];
+    const on = [{ modId: copy.id, tierDisplay: 1 }];
+    const held = { baseId: 'Wands', level: 2, rarity: 'rare' as const, prefixes: rolled.type === 'prefix' ? on : [], suffixes: rolled.type === 'suffix' ? on : [] };
+    expect(ask('Wands', want, 2)?.k).toBe('cant.level');
+    expect(ask('Wands', want, 2, { held })).toBeUndefined();
   });
 });
 

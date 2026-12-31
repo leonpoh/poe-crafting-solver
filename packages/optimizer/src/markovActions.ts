@@ -20,7 +20,7 @@ import {
 } from './markovForgemark.ts';
 import { createDistMemo } from './markovAddMemo.ts';
 import type { DesecrationBossOmen } from '../../engine/src/probability.ts';
-import { abyssMarkFloor, ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, DESECRATION_OFFER_COUNT, desecrationOmenForMod, isEssenceMod, rollsAtItemLevel } from '../../engine/src/probability.ts';
+import { abyssMarkFloor, ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, DESECRATION_OFFER_COUNT, desecrationOmenForMod, essenceRivals, isEssenceMod, rollsAtItemLevel } from '../../engine/src/probability.ts';
 import type { CurrencyPolicy, Prices, PricedStep } from './cost.ts';
 import type { Siblings } from './markovSiblings.ts';
 import { LOCK_KEY, isLockable } from './markovLock.ts';
@@ -28,7 +28,8 @@ import { foldBucket, sameOutcomes } from './markovFold.ts';
 import { MAX_MARK_POSITIONS, checkedMoves, marksCode, rustMoves, type RustMoves } from './rustProgram.ts';
 import { boostedFor, type CatalystFill } from './markovCatalyst.ts';
 import { CATALYSING_OMEN, catalystPriceKey } from '../../engine/src/quality.ts';
-import { choose, HELD_FEW, heldFew, heldSets, heldShares, OFFER_SCENARIOS, shownBeside, type OfferScenario, WEIGHTED_POOL } from './markovOffer.ts';
+import { carvedCounts } from '../../engine/src/bone.ts';
+import { choose, HELD_FEW, heldFewBy, heldSets, OFFER_SCENARIOS, shownBeside, type OfferAtom, type OfferScenario, WEIGHTED_POOL } from './markovOffer.ts';
 import { ECHOES_OMEN, WHITTLING_OMEN, allowsStep, cheapestEssenceLevel, essenceLevelOf, plainBone, stepCost, stepIsPriced } from './cost.ts';
 import type { Dist, Extra, FlagCode, FracCode, LowCode, McRarity, McState, McTarget, SideIndex, StateEncoder, StateKey } from './markovState.ts';
 import {
@@ -148,9 +149,8 @@ export type McAction =
 type DesecrateAction = Extract<McAction, { readonly currency: 'desecrate' }>;
 
 /** An action bound to a state: what it is, what it costs, and where it lands. */
-/** A weighted offer's candidate mod: its weight and its share in each outcome, by outcome key. */
-export interface OfferAtomByKey {
-  readonly m: number;
+/** A bone's candidate mod (`OfferAtom`, markovOffer.ts), its share in each outcome by outcome key. */
+export interface OfferAtomByKey extends Omit<OfferAtom, 'outs'> {
   readonly outs: readonly (readonly [StateKey, number])[];
 }
 
@@ -196,8 +196,8 @@ export interface ActionDef {
    * count-uniform draw. The game never shows one mod twice in an offer (confirmed by a player,
    * 2026-11-17), and a boss pool holds only one to eight mods a side, so three independent draws
    * understate it badly: a two-mod pool shows the wanted mod 87.5% of the time drawn independently
-   * and always drawn distinct. `WEIGHTED_POOL` for a weighted draw (no boss omen), whose offers are
-   * distinct too, by weight, worked out mod by mod from `atoms`. Absent means
+   * and always drawn distinct. `WEIGHTED_POOL` for a bone dealt by the rule of bone.ts, whose offers are
+   * distinct too, worked out mod by mod from `atoms`. Absent means
    * independent draws (see `offerTail`, markovOffer.ts).
    */
   readonly pool?: number;
@@ -958,8 +958,9 @@ export function createActionSpace(params: ActionSpaceParams): {
     essenceOk: list.map((t, i) => {
       const e = essenceTargets.find((x) => x.i === i);
       const tier = e ? representative(t).tiers[e.tierIndex] : undefined;
-      return tier !== undefined && tier.ilvl <= level;
+      return tier !== undefined && tier.ilvl <= level && essenceFitsAll(i, e!.tierIndex);
     }),
+    essenceRivals: rivalsOf,
     essenceMask: essencePositions.reduce((m, i) => m | bit(i), 0), craftedCap: params.craftedCap, fracture: params.fracture === true,
     host: {
       num: (f, a, b, c) => {
@@ -1397,9 +1398,8 @@ export function createActionSpace(params: ActionSpaceParams): {
   };
 
   // ── Desecration ────────────────────────────────────────────────────────────────────────────────
-  // A boss omen draws COUNT-uniformly from that boss's desecrated pool (weights are ignored — see
-  // validation.md D3). Unconstrained the draw spans both sides; a Necromancy side omen narrows it to
-  // one, which is what recovers the engine's per-slot 1/N. Candidates whose family is already on the
+  // A boss omen's three offers are all that boss's, each as likely (weights are ignored — see
+  // validation.md D3), and of one side (bone.ts); a Necromancy side omen says which. Candidates whose family is already on the
   // item, or whose side is full, are excluded from the draw rather than wasting it — the same way
   // poolTotalWeight excludes occupied families from a normal add.
   const bossPool: Record<DesecrationBossOmen, { readonly prefix: string[]; readonly suffix: string[] }> = {
@@ -1435,6 +1435,8 @@ export function createActionSpace(params: ActionSpaceParams): {
     }
   }
 
+  /** A bone's candidate mods (`ActionDef.atoms`), by the Dist its outcomes are. */
+  const offerAtoms = new WeakMap<Dist, OfferMods>();
   const desecrateOutcomesTs = (
     s: McState, boss: DesecrationBossOmen, constrainTo?: 'prefix' | 'suffix',
   ): { readonly dist: Dist; readonly pool: number } => {
@@ -1453,154 +1455,126 @@ export function createActionSpace(params: ActionSpaceParams): {
       }
     }
     if (candidates.length === 0) return { dist: out, pool: 0 };
-    const p = 1 / candidates.length;
+    // The bone settles the side, among those where the boss has a mod to offer (bone.ts): with both, the three are a
+    // hand of one of them, dealt as a plain bone's are.
+    const both = candidates.some((c) => c.sd !== candidates[0]!.sd);
+    const count = { prefix: 0, suffix: 0 };
+    for (const c of candidates) count[c.sd]++;
+    const atoms: { m: number; side: number; carved: boolean; outs: Dist }[] = [];
     for (const { id, sd } of candidates) {
-      // A merged position answers to any of its members' ids, and two pool ids landing on one
-      // position simply sum through `addTo` — which is right: either draw fills the slot.
-      const i = list.findIndex((t) => t.mods.some((m) => m.mod.id === id));
-      // A same-side sibling of a position blocks it (markovSiblings.ts) — and carries the bone's mark.
-      // Not where another mod on the item keeps that position off already: beside it this one is plain junk, as the
-      // weighted draw and an Exalt read it. The lattice holds no item with both, so the solve stopped (2026-12-29).
-      const beside = blocks.get(id);
-      const blocked = beside !== undefined && !excluded(representative(list[beside]!), occ) ? beside : undefined;
-      // Whatever the bone applies becomes the item's flagged mod — a target it wanted just as much as
-      // junk it didn't. Landing a target you asked for still locks the item out of desecrating again.
-      if (i >= 0) {
-        addTo(out, encodeState(s.present | bit(i), s.blocked, s.jp, s.js, flagTarget(i), s.rarity, s.extra ?? 0, s.lo ?? 0), p);
-      } else if (blocked !== undefined) {
-        blockedLands(out, (lo) => encodeState(s.present, s.blocked | bit(blocked), s.jp, s.js, flagTarget(blocked), s.rarity, s.extra ?? 0, lo),
-          s.lo ?? 0, blocked, p, blockedK > 0 ? boneShares(sd, 0, id) : []);
-      } else {
-        flaggedJunkLands(out, s, sd, p, boneShares(sd, 0, id));
-      }
+      const p = both ? 0.5 / count[sd] : 1 / candidates.length;
+      const lands = (d: Dist, p: number): void => {
+        // A merged position answers to any of its members' ids, and two pool ids landing on one
+        // position simply sum through `addTo` — which is right: either draw fills the slot.
+        const i = list.findIndex((t) => t.mods.some((m) => m.mod.id === id));
+        // A same-side sibling of a position blocks it (markovSiblings.ts) — and carries the bone's mark.
+        // Not where another mod on the item keeps that position off already: beside it this one is plain junk, as the
+        // weighted draw and an Exalt read it. The lattice holds no item with both, so the solve stopped (2026-12-29).
+        const beside = blocks.get(id);
+        const blocked = beside !== undefined && !excluded(representative(list[beside]!), occ) ? beside : undefined;
+        // Whatever the bone applies becomes the item's flagged mod — a target it wanted just as much as
+        // junk it didn't. Landing a target you asked for still locks the item out of desecrating again.
+        if (i >= 0) {
+          addTo(d, encodeState(s.present | bit(i), s.blocked, s.jp, s.js, flagTarget(i), s.rarity, s.extra ?? 0, s.lo ?? 0), p);
+        } else if (blocked !== undefined) {
+          blockedLands(d, (lo) => encodeState(s.present, s.blocked | bit(blocked), s.jp, s.js, flagTarget(blocked), s.rarity, s.extra ?? 0, lo),
+            s.lo ?? 0, blocked, p, blockedK > 0 ? boneShares(sd, 0, id) : []);
+        } else {
+          flaggedJunkLands(d, s, sd, p, boneShares(sd, 0, id));
+        }
+      };
+      lands(out, p);
+      if (both) { const outs: Dist = new Map(); lands(outs, 1); atoms.push({ m: 1, side: sd === 'prefix' ? 0 : 1, carved: true, outs }); }
     }
-    return { dist: out, pool: candidates.length };
+    if (!both) return { dist: out, pool: candidates.length };
+    offerAtoms.set(out, { atoms: atoms.map((x) => ({ ...x, outs: [...x.outs] })), scenarios: [{ p: 0.5, side: 0, drop: [] }, { p: 0.5, side: 1, drop: [] }] });
+    return { dist: out, pool: WEIGHTED_POOL };
   };
   const desecrateOutcomes = !twin ? desecrateOutcomesTs : (
     s: McState, boss: DesecrationBossOmen, constrainTo?: 'prefix' | 'suffix',
   ): { readonly dist: Dist; readonly pool: number } => {
     const d = desecrateOutcomesTs(s, boss, constrainTo);
     checkShadow('boss bone', () => `${JSON.stringify(s)} ${boss} ${constrainTo ?? ''}`, d.dist,
-      twin().dist(OP_BOSS, s, cur(), bossCode(boss), sideCode(constrainTo), 0), `#pool=${d.pool}\n`);
+      twin().dist(OP_BOSS, s, cur(), bossCode(boss), sideCode(constrainTo), 0), `#pool=${d.pool}\n${offerText(offerAtoms.get(d.dist))}`);
     return d;
   };
 
-  /**
-   * The UNTARGETED desecration — no boss omen. The draw spans the base's combined normal ∪ desecrated
-   * pool BY WEIGHT, which is exactly the model `desecrationProbability` gives the linear planner
-   * (plan.ts's no-`boss` branch); keeping the two identical is the D8 lesson.
-   *
-   * This is the ONLY desecration an armour base can perform, since the boss omens are "Weapon or
-   * Jewellery" only. On a weapon it sits alongside them as the cheap, long-odds alternative — and it
-   * is what keeps a desecrated target reachable for a player who has excluded every omen. A
-   * Sinistral/Dextral Necromancy omen still narrows it to one side: that omen constrains the SLOT,
-   * not the boss, so no base gates it.
-   *
-   * Unlike a boss draw this can land a NORMAL mod, so the leftover weight splits two ways — foreign
-   * normal weight and foreign desecrated weight BOTH become ordinary junk on their side, differing
-   * only in that the bone's mod carries the flag. Which pool a mod came from stops mattering the
-   * moment it is on the item: it occupies the same slot, blocks the same family, and is removed by the
-   * same currencies. The two used to be tracked apart — junk on jp/js, desecrated on its own axis with
-   * its own slot — which double-counted the desecrated mod as an extra affix the item did not have.
-   */
   /** The sets a side's held junk can be, by all they depend on, each with the places in the side's list its families take out. */
   const heldMemo = new Map<string, readonly { p: number; drop: number[] }[]>();
   /** Every mod a position names: never junk. */
   const listModIds = new Set(list.flatMap((t) => t.mods.map((m) => m.mod.id)));
-  /** A weighted draw's candidate mods (`ActionDef.atoms`), by the Dist `desecrateAnyOutcomes` returned. */
-  const offerAtoms = new WeakMap<Dist, OfferMods>();
-  // `altered`: an Altered Collarbone, whose draw is this one with the base's otherworldly mods (`pools.altered`)
-  // added at their own weight. Every other bone leaves them out, and never lands a position that is one.
+  /**
+   * The UNTARGETED desecration — no boss omen: one side's three offers, one of them desecrated for certain and each other
+   * 8% of the time, the rest ordinary mods by weight (bone.ts). A Sinistral/Dextral Necromancy omen settles the side.
+   *
+   * This is the ONLY desecration an armour base can perform, since the boss omens are "Weapon or
+   * Jewellery" only. On a weapon it sits alongside them as the cheap, long-odds alternative — and it
+   * is what keeps a desecrated target reachable for a player who has excluded every omen.
+   *
+   * A mod nobody asked for becomes ordinary junk on its side whichever pool it came from, and the bone's mod carries the
+   * flag. Once on the item it occupies the same slot, blocks the same family, and is removed by the
+   * same currencies.
+   *
+   * What it returns is where one of the three offers taken at random lands; what the player keeps is worked out from the
+   * candidate mods left beside it (`offerAtoms`, markovOffer.ts).
+   *
+   * `altered`: an Altered Collarbone, whose ordinary mods include the base's otherworldly ones (`pools.altered`)
+   * at their own weight. Every other bone leaves them out, and never lands a position that is one.
+   * `floor` is the bone's grade: 0 for a Preserved bone, which has no minimum modifier level, and
+   * ANCIENT_BONE_FLOOR for an Ancient one. Every desecrated mod in the data is ilvl 65, so only the
+   * normal pool feels it. See desecrationBoneFor.
+   */
   const desecrateAnyOutcomesTs = (s: McState, constrainTo?: 'prefix' | 'suffix', floor = 0, altered = false): Dist => {
     const out: Dist = new Map();
     if (!desecratable || hasDesecrated(s)) return out; // an item holds at most one desecrated mod
-    const prefixOpen = constrainTo !== 'suffix' && prefixOpenIn(s);
-    const suffixOpen = constrainTo !== 'prefix' && suffixOpenIn(s);
     const occ = poolMemo.occupied(s.present, s.blocked);
-    // `floor` is the bone's grade: 0 for a Preserved bone, which has no minimum modifier level, and
-    // ANCIENT_BONE_FLOOR for an Ancient one. Every desecrated mod in the data is ilvl 65, so only the
-    // normal pool feels it. See desecrationBoneFor.
-    const weigh = (ids: readonly string[], open: boolean): number =>
-      (open ? poolMemo.poolWeight(ids, floor, s.present, s.blocked) : 0);
-    // The positions that can land, and the whole-family weight they claim by side — the residue on each
-    // side is junk, whichever pool it came out of.
-    const landing: number[] = [];
-    const claimed = { prefix: 0, suffix: 0 };
-    for (let i = 0; i < n; i++) {
-      if (has(s.present, i) || has(s.blocked, i)) continue; // family already occupied
-      const t = list[i]!;
-      const src = representative(t).source;
-      if (src !== 'normal' && src !== 'desecrated') continue; // essence-only mods are in neither pool
-      if (t.mods.some((m) => m.mod.bone === 'altered') && !altered) continue; // only an Altered Collarbone draws one
-      if (excluded(representative(t), occ)) continue;
-      if (!(t.type === 'prefix' ? prefixOpen : suffixOpen)) continue;
-      landing.push(i);
-      claimed[t.type] += anyWeight(t, floor) + siblingWeight(i, floor, true, altered);
-    }
-    // With `junkFamilies`, the junk already on the item has taken its families out of the normal pool —
-    // on average, as in `addOutcomes`; never more than the side's junk.
-    const side = (sd: 'prefix' | 'suffix', open: boolean, junkHeld: number): number => {
-      // Nothing lands on a full side. What its junk took out is worked out as `pool - 1 / mean`, which can come a hair under 0: the bone
-      // then landed a fourth prefix 1.5e-16 of the time, an item no lattice holds, and the craft had no plan (2026-12-30).
-      if (!open) return 0;
-      const normal = weigh(sd === 'prefix' ? pools.normal.prefixes : pools.normal.suffixes, open);
-      const des = weigh(sd === 'prefix' ? pools.desecrated.prefixes : pools.desecrated.suffixes, open)
-        + (altered ? weigh((sd === 'prefix' ? pools.altered?.prefixes : pools.altered?.suffixes) ?? [], open) : 0);
-      if (!params.junkFamilies || junkHeld === 0) return normal + des;
-      const junk = Math.max(0, normal + des - claimed[sd]);
-      const how = (altered ? ALTERED_POOL : BONE_POOL) | (prefixOpen && suffixOpen ? OTHER_OPEN : 0);
-      return normal + des - Math.min(junk, junkFamilyWeight(sd, floor, junkHeld, (s.present | s.blocked) >>> 0, how));
-    };
-    const prefTotal = side('prefix', prefixOpen, s.jp);
-    const sufTotal = side('suffix', suffixOpen, s.js);
-    const grand = prefTotal + sufTotal;
-    if (grand <= 0) return out;
-    // Every mod the draw can show, as an ATOM (`OfferAtom`, markovOffer.ts): its weight and where it lands,
-    // outcome by outcome — its wanted tiers, its tiers under them by level bucket, a sibling's every tier,
-    // a junk mod's bucket — so the offer's three distinct draws are worked out exactly (`exactKeep`).
-    const atoms: { m: number; outs: Dist }[] = [];
-    let atomsOk = true;
-    const atom = (m: number, fill: (d: Dist) => void): number => {
-      const d: Dist = new Map();
-      if (m > 0) fill(d);
-      atoms.push({ m: m > 0 ? m : 0, outs: d });
+    const atoms: { m: number; side: number; carved: boolean; outs: Dist }[] = [];
+    /** A mod the bone can offer; one with no weight here is none. Its place in `atoms`. */
+    const atom = (mod: Mod, sd: 'prefix' | 'suffix', w: number, fill: (d: Dist, w: number) => void): number => {
+      const carved = mod.source === 'desecrated';
+      const outs: Dist = new Map();
+      const m = !(w > 0) ? 0 : carved ? 1 : w;
+      if (m > 0) fill(outs, w);
+      atoms.push({ m, side: sd === 'prefix' ? 0 : 1, carved, outs });
       return atoms.length - 1;
     };
-    const wanted = new Set<string>();
-    for (const i of landing) {
-      const t = list[i]!;
-      const succ = succWeight(t, floor);
-      const below = anyWeight(t, floor) - succ + siblingWeight(i, floor, true, altered);
-      for (const m of t.mods) wanted.add(m.mod.id);
-      for (const m of sameSide[i] ?? []) wanted.add(m.id);
-      const hit = encodeState(s.present | bit(i), s.blocked, s.jp, s.js, flagTarget(i), s.rarity, s.extra ?? 0, s.lo ?? 0);
-      const blockedKey = (lo: LowCode): StateKey => encodeState(s.present, s.blocked | bit(i), s.jp, s.js, flagTarget(i), s.rarity, s.extra ?? 0, lo);
-      if (succ > 0) addTo(out, hit, succ / grand);
-      if (below > 0) blockedLands(out, blockedKey, s.lo ?? 0, i, below / grand, offShares(i, floor, true, true, altered));
-      for (const m of t.mods) {
-        const all = modTierWeight(m.mod, floor, level, 0);
-        const good = modTierWeight(m.mod, floor, level, m.minIndex);
-        atom(all, (d) => {
-          if (good > 0) addTo(d, hit, good);
-          if (all - good > 0) blockedLands(d, blockedKey, s.lo ?? 0, i, all - good, modOffShares(m.mod, 0, m.minIndex, floor));
-        });
+    const scenarios: OfferScenario[] = [];
+    const offering: { side: number; sets: readonly { p: number; drop: readonly number[] }[] }[] = [];
+    for (const sd of ['prefix', 'suffix'] as const) {
+      if ((constrainTo !== undefined && constrainTo !== sd) || !(sd === 'prefix' ? prefixOpenIn(s) : suffixOpenIn(s))) continue;
+      const first = atoms.length;
+      const wanted = new Set<string>();
+      for (let i = 0; i < n; i++) {
+        if (has(s.present, i) || has(s.blocked, i)) continue; // family already occupied
+        const t = list[i]!;
+        if (t.type !== sd) continue;
+        const src = representative(t).source;
+        if (src !== 'normal' && src !== 'desecrated') continue; // essence-only mods are in neither pool
+        if (t.mods.some((m) => m.mod.bone === 'altered') && !altered) continue; // only an Altered Collarbone draws one
+        if (excluded(representative(t), occ)) continue;
+        for (const m of t.mods) wanted.add(m.mod.id);
+        for (const m of sameSide[i] ?? []) wanted.add(m.id);
+        const hit = encodeState(s.present | bit(i), s.blocked, s.jp, s.js, flagTarget(i), s.rarity, s.extra ?? 0, s.lo ?? 0);
+        const blockedKey = (lo: LowCode): StateKey => encodeState(s.present, s.blocked | bit(i), s.jp, s.js, flagTarget(i), s.rarity, s.extra ?? 0, lo);
+        for (const m of t.mods) {
+          const good = modTierWeight(m.mod, floor, level, m.minIndex);
+          atom(m.mod, sd, modTierWeight(m.mod, floor, level, 0), (d, all) => {
+            if (good > 0) addTo(d, hit, good / all);
+            if (all - good > 0) blockedLands(d, blockedKey, s.lo ?? 0, i, (all - good) / all, modOffShares(m.mod, 0, m.minIndex, floor));
+          });
+        }
+        for (const m of sameSide[i] ?? []) {
+          if (!drawsSibling(m, true, altered)) continue;
+          atom(m, sd, modTierWeight(m, floor, level), (d) => { blockedLands(d, blockedKey, s.lo ?? 0, i, 1, modOffShares(m, 0, m.tiers.length, floor)); });
+        }
       }
-      for (const m of sameSide[i] ?? []) {
-        if (!drawsSibling(m, true, altered)) continue;
-        const all = modTierWeight(m, floor, level);
-        atom(all, (d) => { blockedLands(d, blockedKey, s.lo ?? 0, i, all, modOffShares(m, 0, m.tiers.length, floor)); });
-      }
-    }
-    // The junk a side can land: its pool's mods that are no position nor a position's sibling. The junk
-    // already on this side took its families out of the pool, which the state cannot name. Where few
-    // enough sets of families could be held (`OFFER_SCENARIOS` across both sides), each is its own
-    // scenario — those mods gone, the set as likely as an ordinary roll drawing it (`heldSets`); past that,
-    // a side is read by a few of its sets, weighed to stand for the rest (`heldFew`).
-    const junkPref = Math.max(0, prefTotal - claimed.prefix);
-    const junkSuf = Math.max(0, sufTotal - claimed.suffix);
-    const sides = ([['prefix', junkPref, s.jp], ['suffix', junkSuf, s.js]] as const).filter(([, total]) => total > 0).map(([sd, total, h]) => {
-      const ids: string[] = [];
-      const ws: number[] = [];
+      // The junk the side can land: its pool's mods that are no position nor a position's sibling. The junk
+      // already on this side took its families out of the pool, which the state cannot name. Where few
+      // enough sets of families could be held (`OFFER_SCENARIOS`), each is its own
+      // scenario — those mods gone, the set as likely as an ordinary roll drawing it (`heldSets`); past that,
+      // the side is read by a few of its sets, weighed to stand for the rest (`heldFew`).
+      const claimed = atoms.slice(first).reduce((x, a) => x + (a.carved ? 0 : a.m), 0);
+      const firstJunk = atoms.length;
       // What the junk already held could be: a NORMAL mod only — an item holds one desecrated mod and a
       // bone is played only on an item with none — as likely as an ordinary roll lands it (`prior`).
       const prior: number[] = [];
@@ -1610,9 +1584,10 @@ export function createActionSpace(params: ActionSpaceParams): {
       const family: number[] = [];
       const seen = new Map<string, number>();
       const fams: ReadonlySet<string>[] = [];
-      const normal = new Set(sd === 'prefix' ? pools.normal.prefixes : pools.normal.suffixes);
-      const otherworldly = altered ? (sd === 'prefix' ? pools.altered?.prefixes : pools.altered?.suffixes) ?? [] : [];
-      for (const id of sd === 'prefix' ? [...pools.normal.prefixes, ...pools.desecrated.prefixes, ...otherworldly] : [...pools.normal.suffixes, ...pools.desecrated.suffixes, ...otherworldly]) {
+      const of = sd === 'prefix' ? 'prefixes' : 'suffixes';
+      const normal = new Set(pools.normal[of]);
+      const lands = junkLandKeys(s, sd);
+      for (const id of [...pools.normal[of], ...pools.desecrated[of], ...(altered ? pools.altered?.[of] ?? [] : [])]) {
         const mod = data.mods.get(id);
         if (!mod || wanted.has(id) || listModIds.has(id) || excluded(mod, occ)) continue;
         const w = modTierWeight(mod, floor, level);
@@ -1620,66 +1595,58 @@ export function createActionSpace(params: ActionSpaceParams): {
         const key = params.junkFamilies ? familyKey(mod) : id;
         let f = seen.get(key);
         if (f === undefined) { f = prior.length; seen.set(key, f); prior.push(0); fams.push(new Set([key, ...(params.junkFamilies ? familiesOf(mod) : [])])); }
-        ids.push(id);
-        ws.push(w);
+        atom(mod, sd, w, (d) => { junkLandsAt(d, lands, 1, boneShares(sd, floor, id)); });
         family.push(f);
         if (normal.has(id)) prior[f] = prior[f]! + modTierWeight(mod, 0, level);
       }
+      if (!atoms.slice(first).some((a) => a.m > 0)) continue; // nothing of this side to offer: the bone is never of it
       const could = prior.filter((x) => x > 0).length;
-      const held = Math.max(0, Math.min(could, prior.length - 1, h));
-      return { sd, total, ids, ws, prior, family, fams, held, sets: held > 0 ? choose(could, held) : 1, few: false };
-    });
-    for (;;) {
-      const prod = sides.reduce((x, y) => x * y.sets, 1);
-      if (prod <= OFFER_SCENARIOS) break;
-      const big = sides.filter((x) => !x.few).sort((x, y) => y.sets - x.sets)[0]!;
-      big.few = true;
-      big.sets = params.junkFamilies ? Math.min(big.sets, HELD_FEW) : 1;
-    }
-    let scenarios: { p: number; drop: number[] }[] = [{ p: 1, drop: [] }];
-    for (const side of sides) {
-      const { sd, ids, ws, prior, family, fams, held, few } = side;
-      flaggedJunkLands(out, s, sd, side.total / grand, boneShares(sd, floor, undefined, altered));
-      if (ws.length === 0) { atomsOk = false; continue; }
-      const lands = junkLandKeys(s, sd);
-      // The model before a junk mod's family counted, kept as it was recorded: each junk mod's weight less its chance of being held.
-      if (few && !params.junkFamilies) {
-        const q = heldShares(prior, held);
-        const kept = ws.map((w, j) => w * (1 - q[family[j]!]!));
-        const sum = kept.reduce((x, y) => x + y, 0);
-        if (!(sum > 0)) { atomsOk = false; continue; }
-        ids.forEach((id, j) => {
-          const m = side.total * kept[j]! / sum;
-          atom(m, (d) => { junkLandsAt(d, lands, m, boneShares(sd, floor, id)); });
-        });
-        continue;
+      const held = Math.max(0, Math.min(could, prior.length - 1, sd === 'prefix' ? s.jp : s.js));
+      let sets: readonly { p: number; drop: number[] }[] = [{ p: 1, drop: [] }];
+      if (held > 0) {
+        const hk = `${sd}|${held}|${floor}|${altered ? 1 : 0}|${(s.present | s.blocked) >>> 0}`;
+        const kept = heldMemo.get(hk);
+        if (kept) sets = kept;
+        else {
+          // Over the families that could be held. A held junk mod takes out every mod sharing a family with it, not only those of
+          // the very same ones: Intelligence shuts out the desecrated Strength and Intelligence too (until 2026-12-30 it did not).
+          const may = prior.map((x, j) => (x > 0 ? j : -1)).filter((j) => j >= 0);
+          const shuts = may.map((j) => family.map((_, x) => x).filter((x) => [...fams[family[x]!]!].some((f) => fams[j]!.has(f))));
+          const all = heldSets(may.map((j) => prior[j]!), held).map((x) => ({ p: x.p, drop: [...new Set(x.drop.flatMap((j) => shuts[j]!))].sort((a, b) => a - b) }));
+          sets = choose(could, held) <= OFFER_SCENARIOS ? all
+            : heldFewBy(all, all.map((x) => x.drop.filter((j) => atoms[firstJunk + j]!.carved).length),
+              all.map((x) => shownBeside(family.flatMap((_, j) => { const a = atoms[firstJunk + j]!; return a.carved || x.drop.includes(j) ? [] : [a.m]; }), claimed)), HELD_FEW);
+          heldMemo.set(hk, sets);
+        }
       }
-      const at = ids.map((id, j) => atom(ws[j]!, (d) => { junkLandsAt(d, lands, ws[j]!, boneShares(sd, floor, id)); }));
-      if (held === 0) continue;
-      const hk = `${sd}|${held}|${few ? 1 : 0}|${floor}|${altered ? 1 : 0}|${(s.present | s.blocked) >>> 0}|${landing.join(',')}`;
-      let sets = heldMemo.get(hk);
-      if (!sets) {
-        // Over the families that could be held. A held junk mod takes out every mod sharing a family with it, not only those of
-        // the very same ones: Intelligence shuts out the desecrated Strength and Intelligence too (until 2026-12-30 it did not).
-        const may = prior.map((x, j) => (x > 0 ? j : -1)).filter((j) => j >= 0);
-        const shuts = may.map((j) => ws.map((_, x) => x).filter((x) => [...fams[family[x]!]!].some((f) => fams[j]!.has(f))));
-        const all = heldSets(may.map((j) => prior[j]!), held).map((x) => ({ p: x.p, drop: [...new Set(x.drop.flatMap((j) => shuts[j]!))].sort((a, b) => a - b) }));
-        sets = few ? heldFew(all, all.map((x) => shownBeside(ws.filter((_, j) => !x.drop.includes(j)), claimed.prefix + claimed.suffix)), HELD_FEW) : all;
-        heldMemo.set(hk, sets);
-      }
-      const next: { p: number; drop: number[] }[] = [];
-      for (const set of sets) for (const sc of scenarios) next.push({ p: sc.p * set.p, drop: [...sc.drop, ...set.drop.map((j) => at[j]!)] });
-      scenarios = next;
+      offering.push({ side: sd === 'prefix' ? 0 : 1, sets: sets.map((x) => ({ p: x.p, drop: x.drop.map((j) => firstJunk + j) })) });
     }
-    // Each atom's outcomes as shares of it; one landing outside the move's outcomes leaves the move
-    // without atoms, read as independent draws, which errs dear, never cheap.
-    const read: OfferAtomByKey[] = [];
-    for (const x of atoms) {
-      let sum = 0;
-      for (const [k, v] of x.outs) { if (!out.has(k)) atomsOk = false; sum += v; }
-      read.push({ m: x.m, outs: sum > 0 ? [...x.outs].map(([k, v]) => [k, v / sum] as const) : [] });
+    // Where one of the three taken at random lands: each side as likely, each atom by how often it is that offer (an
+    // ordinary one by its weight, as if first drawn).
+    const share = new Float64Array(atoms.length);
+    for (const { side, sets } of offering) {
+      let left = 0;
+      const live = sets.map((x) => {
+        const on = atoms.map((a, j) => a.side === side && a.m > 0 && !x.drop.includes(j));
+        const any = on.includes(true);
+        if (any) left += x.p;
+        return any ? on : undefined;
+      });
+      sets.forEach((x, k) => {
+        const on = live[k];
+        if (!on) return; // junk that takes everything out leaves nothing to reveal: the hands are those of the rest
+        const p = x.p / left / offering.length;
+        scenarios.push({ p, side, drop: x.drop });
+        let mass = 0, carved = 0, plain = 0;
+        atoms.forEach((a, j) => { if (on[j]) { if (a.carved) carved++; else { plain++; mass += a.m; } } });
+        const c = carvedCounts(carved, plain);
+        const hand = Math.min(3, carved + plain);
+        const bone = (c[1] + 2 * c[2] + 3 * c[3]) / hand;
+        atoms.forEach((a, j) => { if (on[j]) share[j] = share[j]! + p * (a.carved ? bone / carved : (1 - bone) * a.m / mass); });
+      });
     }
-    if (atomsOk) offerAtoms.set(out, { atoms: read, scenarios });
+    atoms.forEach((a, j) => { if (share[j]! > 0) for (const [k, f] of a.outs) addTo(out, k, share[j]! * f); });
+    if (out.size > 0) offerAtoms.set(out, { atoms: atoms.map((a, j) => (share[j]! > 0 ? { ...a, outs: [...a.outs] } : { ...a, m: 0, outs: [] })), scenarios });
     return out;
   };
   const desecrateAnyOutcomes = !twin ? desecrateAnyOutcomesTs : (s: McState, constrainTo?: 'prefix' | 'suffix', floor = 0, altered = false): Dist => {
@@ -1701,11 +1668,28 @@ export function createActionSpace(params: ActionSpaceParams): {
   // land on the other side, what the game does is not traced, so the move isn't offered there. The same condition as
   // the simulator's (packages/engine/src/emulate.ts). A liquid emotion is this move too, and no omen applies to one:
   // until 2026-12-29 a jewel with two mods on the emotion's side and none on the other was never offered it.
+  /** The other modifiers the essence behind each position can give (`essenceRivals`), as positions: all are on the list. */
+  const rivalsOf = list.map((t) => {
+    const ids = new Set(essenceRivals(data, pools.essence, representative(t)).map((m) => m.id));
+    return ids.size === 0 ? 0 : list.reduce((m, x, j) => (ids.has(representative(x).id) ? m | bit(j) : m), 0);
+  });
+  /** Where position `i`'s essence can land on an item holding `mask`: itself, and each other attribute not on it already. */
+  const essenceLands = (i: number, mask: number): number[] => {
+    const out = [i];
+    if (rivalsOf[i] === 0) return out;
+    for (let j = 0; j < n; j++) if (has(rivalsOf[i]!, j) && !has(mask, j) && !excluded(representative(list[j]!), poolMemo.occupied(mask, 0))) out.push(j);
+    return out;
+  };
+  /** Whether the level bought for `i` is good enough for every other attribute the craft wants too: that one's own essence buys more. */
+  const essenceFitsAll = (i: number, tierIndex: number): boolean =>
+    !list.some((t, j) => has(rivalsOf[i]!, j) && !t.obstacle && t.mods[0]!.minIndex > tierIndex);
   const perfectEssenceOutcomesTs = (s: McState, i: number, constrainTo?: 'prefix' | 'suffix'): Dist => {
     const out: Dist = new Map();
     const t = list[i]!;
-    if (has(s.present, i) || has(s.blocked, i)) return out; // its family is already occupied
-    if (craftedFull(s)) return out; // the item's crafted modifier is taken (see `craftedCap`)
+    if (has(s.present, i) || has(s.blocked, i)) return out;
+    // Its family is on the item, in another position's mod (the rolled one it stands in for). What the essence does when
+    // that is the very mod it would take off is not traced, so it isn't offered.
+    if (excluded(representative(t), poolMemo.occupied(s.present, s.blocked))) return out;
     // Item-level gate, the mirror of plan.ts's: a perfect essence's one tier carries its modifier level
     // (72 for the Perfect Essences, each line's own for Hysteria and the other corrupted essences).
     const perfTier = representative(t).tiers[0];
@@ -1715,7 +1699,7 @@ export function createActionSpace(params: ActionSpaceParams): {
     if (removals.size === 0) {
       // Nothing removable: only legal when the item is genuinely empty, which is the deterministic add.
       const empty = s.present === 0 && s.blocked === 0 && s.jp === 0 && s.js === 0 && s.flagged === FLAG_NONE;
-      if (empty) addTo(out, encodeState(bit(i), 0, 0, 0, FLAG_NONE, s.rarity), 1);
+      if (empty) for (const j of essenceLands(i, 0)) addTo(out, encodeState(bit(j), 0, 0, 0, FLAG_NONE, s.rarity), 1 / essenceLands(i, 0).length);
       return out;
     }
     // The essence's own mod is never flagged; the removal half may well have cleared a flag, which
@@ -1724,7 +1708,13 @@ export function createActionSpace(params: ActionSpaceParams): {
       const mid = decodeState(midKey);
       // This removal leaves the add no room — don't guess what the game does then.
       if (!sideOpen && !(t.type === 'prefix' ? prefixOpenIn(mid) : suffixOpenIn(mid))) return new Map();
-      addTo(out, encodeState(mid.present | bit(i), mid.blocked, mid.jp, mid.js, mid.flagged, s.rarity, mid.extra ?? 0, mid.lo ?? 0), p);
+      // One crafted modifier an item: every removal has to leave the place free, as when the side an omen names holds
+      // nothing but the crafted one (an Essence of the Infinite's wrong attribute, tried again).
+      if (craftedFull(mid)) return new Map();
+      const gives = essenceLands(i, mid.present | mid.blocked);
+      for (const j of gives) {
+        addTo(out, encodeState(mid.present | bit(j), mid.blocked, mid.jp, mid.js, mid.flagged, s.rarity, mid.extra ?? 0, mid.lo ?? 0), p / gives.length);
+      }
     }
     return out;
   };
@@ -1738,7 +1728,8 @@ export function createActionSpace(params: ActionSpaceParams): {
    *
    * The mirror of `essenceForcedProbability` (packages/engine/src/probability.ts), condition for
    * condition, because the two planners must agree on when a step is legal as well as what it costs —
-   * that is the D8 lesson. It returns 1 or 0, so this distribution is a single outcome at P=1.
+   * that is the D8 lesson. One outcome at P=1, except for the Essence of the Infinite, which picks an attribute
+   * (`essenceLands`).
    *
    * The side-room check is against the RARE cap, not the Magic one, exactly as a Regal's is: the
    * essence converts as it adds, so the slot it needs is a slot on the item it produces. Checking the
@@ -1759,7 +1750,9 @@ export function createActionSpace(params: ActionSpaceParams): {
     if (!open) return out;
     const tier = mod.tiers[tierIndex];
     if (tier === undefined || tier.ilvl > level) return out;  // the level outranks the item
-    addTo(out, encodeState(s.present | bit(i), s.blocked, s.jp, s.js, s.flagged, 'rare', s.extra ?? 0, s.lo ?? 0), 1);
+    if (!essenceFitsAll(i, tierIndex)) return out;
+    const gives = essenceLands(i, s.present | s.blocked);
+    for (const j of gives) addTo(out, encodeState(s.present | bit(j), s.blocked, s.jp, s.js, s.flagged, 'rare', s.extra ?? 0, s.lo ?? 0), 1 / gives.length);
     return out;
   };
   const essenceOutcomes = !twin ? essenceOutcomesTs : (s: McState, i: number, tierIndex: number): Dist => {
@@ -1878,7 +1871,11 @@ export function createActionSpace(params: ActionSpaceParams): {
     for (const i of essencePositions) if (has(s.present, i)) held++;
     return held >= params.craftedCap;
   };
-  /** Essence of the Abyss: a Perfect Essence's removal, then the Mark (`McState.mark`) on what is left. */
+  /**
+   * Essence of the Abyss: a Perfect Essence's removal, then the Mark (`McState.mark`) on what is left. Empty where the
+   * removal could leave a desecrated modifier (no bone could follow) or the item's one crafted modifier; one it is sure
+   * to take off, as with a Crystallisation omen on a side holding nothing else, is no bar.
+   */
   const markOutcomesTs = (s: McState, constrainTo?: 'prefix' | 'suffix'): Dist => {
     const out: Dist = new Map();
     const removals = removeOutcomes(s, constrainTo);
@@ -1886,6 +1883,10 @@ export function createActionSpace(params: ActionSpaceParams): {
       const empty = s.present === 0 && s.blocked === 0 && s.jp === 0 && s.js === 0 && s.flagged === FLAG_NONE;
       if (empty) addTo(out, withMark(encodeState(0, 0, 0, 0, FLAG_NONE, s.rarity, s.extra ?? 0, s.lo ?? 0)), 1);
       return out;
+    }
+    for (const k of removals.keys()) {
+      const left = decodeState(k);
+      if (hasDesecrated(left) || craftedOn(left)) return out;
     }
     for (const [k, p] of removals) addTo(out, withMark(k), p);
     return out;
@@ -1941,8 +1942,8 @@ export function createActionSpace(params: ActionSpaceParams): {
       h2 = Math.imul(h2 ^ (a ^ 0x9e3779b9), 2246822519) >>> 0; h2 = Math.imul(h2 ^ b, 3266489917) >>> 0;
     };
     const str = (k: string): void => { for (let i = 0; i < k.length; i++) mix(k.charCodeAt(i)); };
-    for (const a of x.atoms) { mix(a.m); mix(a.outs.length); for (const [k, f] of a.outs) { str(k); mix(f); } }
-    for (const sc of x.scenarios) { mix(sc.p); for (const d of sc.drop) mix(d); }
+    for (const a of x.atoms) { mix(a.m); mix(a.side + (a.carved ? 2 : 0)); mix(a.outs.length); for (const [k, f] of a.outs) { str(k); mix(f); } }
+    for (const sc of x.scenarios) { mix(sc.p); mix(sc.side); for (const d of sc.drop) mix(d); }
     return `${h1.toString(36)}${h2.toString(36)}`;
   };
   // A move's signature: equal for two moves the fold makes one. Compared in parts rather than spelt out
@@ -2063,7 +2064,7 @@ export function createActionSpace(params: ActionSpaceParams): {
       if (!d) return compute();
       const out: Dist = new Map();
       for (const [k, p] of d.dist) out.set(withFrac(k, curFrac), p);
-      if (d.atoms) offerAtoms.set(out, { atoms: d.atoms.atoms.map((x) => ({ m: x.m, outs: x.outs.map(([k, f]) => [withFrac(k, curFrac), f] as const) })), scenarios: d.atoms.scenarios });
+      if (d.atoms) offerAtoms.set(out, { atoms: d.atoms.atoms.map((x) => ({ ...x, outs: x.outs.map(([k, f]) => [withFrac(k, curFrac), f] as const) })), scenarios: d.atoms.scenarios });
       return out;
     };
     /**
@@ -2251,9 +2252,8 @@ export function createActionSpace(params: ActionSpaceParams): {
     // (An orb can lock the Mark, and then no bone takes it.)
     if (desecratable && markOn && !has(lockedTargets(curFrac), heldMark)) bones({ ...s, present: s.present & ~bit(heldMark) }, true);
     // Essence of the Abyss: the removal a Perfect Essence makes (one side under a Crystallisation omen), and
-    // the Mark goes on, for a bone to replace (markovAbyss.ts). Only while a bone could still be played,
-    // and while the item's one crafted modifier is free.
-    if (params.abyssMark && desecratable && !hasDesecrated(s) && !craftedOn(s)) {
+    // the Mark goes on, for a bone to replace (markovAbyss.ts). `markOutcomes` is empty where no bone could follow.
+    if (params.abyssMark && desecratable) {
       for (const sd of [undefined, 'prefix', 'suffix'] as const) {
         if (sd && !crystallisationOk(sd)) continue;
         push({ currency: 'perfect-essence', target: params.abyssMark, ...(sd ? { side: sd } : {}) }, () => markOutcomes(s, sd));

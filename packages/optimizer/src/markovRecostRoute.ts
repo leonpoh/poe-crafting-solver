@@ -13,7 +13,7 @@
 // said so (`bound: 'upper'`). An Omen of Abyssal Echoes' reroll rule is the plan's too (its bar on its day), each
 // reroll paid at today's price.
 
-import type { RouteTable } from './markovRoute.ts';
+import { rerollLines, type RouteTable } from './markovRoute.ts';
 import type { StateKey } from './markovState.ts';
 import { kernel } from './linearKernel.ts';
 import type { McAction } from './markovActions.ts';
@@ -56,7 +56,7 @@ function recostAll(t: RouteTable, rules: RouteRules): RouteCheck {
     const want = t.actions[ai]!;
     // An Omen of Abyssal Echoes' reroll rule as the plan played it (its bar on its day), at today's reroll price.
     // Published plain, it never threw one back on its day, and does not today.
-    const barOf = (a: McAction | undefined): number | undefined => (a?.currency !== 'desecrate' ? undefined : a.echoes ? t.rerollAbove[i] : Infinity);
+    const barOf = (a: McAction | undefined) => (a?.currency !== 'desecrate' ? undefined : a.echoes ? rerollLines(t, i) : 'never' as const);
     let r: { readonly dist: ReadonlyMap<StateKey, number>; readonly cost: number };
     if (want.currency === 'lock') {
       // Hinekora's Lock (markovCheckLock.ts): the preview's rule as the plan played it on its day, at today's prices.

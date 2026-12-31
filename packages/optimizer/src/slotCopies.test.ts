@@ -66,7 +66,10 @@ describe('a group that needs two different mods, each with two copies', () => {
   }, 120_000);
 
   it('draws the second copy as in the way, never as a wanted mod', () => {
-    const r = markovFromItem(data, prices, whiteItem(data.bases.get('Rings')!, 82), two, { restartCost: 5, keepRoutes: true, spare: { prefixes: 3, suffixes: 1 } });
+    // Only an item that starts with both holds them (a Flux makes such a pair): an essence can't add one beside the other.
+    const held = whiteItem(data.bases.get('Rings')!, 82);
+    const last = (id: string): { modId: string; tierName: string } => ({ modId: id, tierName: data.mods.get(id)!.tiers.at(-1)!.name });
+    const r = markovFromItem(data, prices, { ...held, rarity: 'rare', suffixes: [last(FIRE), last(FIRE2)] }, two, { restartCost: 5, keepRoutes: true, spare: { prefixes: 3, suffixes: 1 } });
     const t = r.routes!;
     // The table's own positions: 0 the rolled Fire Resistance, 1 its Essence's copy.
     expect(t.positions.slice(0, 2)).toEqual([[FIRE], [FIRE2]]);

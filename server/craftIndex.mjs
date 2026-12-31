@@ -114,7 +114,9 @@ export function twinKeys(modsFile) {
   // craft's steps all aim at mods of the craft's one base anyway.
   // Numbers a mod fills in don't count: a bow rolls "Adds 1 to # Lightning Damage" and its Essence adds "Adds # to # Lightning
   // Damage", asked as one (2026-12-30: such a craft matched none of its own steps). No base rolls two mods this makes one.
-  const keyOf = (m) => `${m.type}|${m.text.replace(/\d+(?:\.\d+)?/g, '#')}`;
+  // The data words an Essence of the Infinite's three mods alike; the page names each for its attribute (attributeWords.ts).
+  const words = (m) => m.text.replace('Strength, Dexterity or Intelligence', (all) => /(Strength|Dexterity|Intelligence)$/.exec(m.id)?.[1] ?? all);
+  const keyOf = (m) => `${m.type}|${words(m).replace(/\d+(?:\.\d+)?/g, '#')}`;
   const keys = new Map();
   for (const m of list) if (m.source === 'normal' || m.source === 'essence') keys.set(m.id, keyOf(m));
   // A Perfect Essence's or an Alloy's mod (both `perfect_essence` here) that prints like a rolled mod, the

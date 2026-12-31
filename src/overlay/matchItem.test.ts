@@ -37,8 +37,7 @@ function linesOf(p: PlacedMod): string[] {
   return (mod.text ?? p.modId).replace(/#/g, () => {
     const r = tier.ranges[i++];
     return r ? String(Math.abs(r[0]!)) : '1';
-    // The data words an Essence of the Infinite's modifier with all three attributes; an item prints its own.
-  }).replace('Strength, Dexterity or Intelligence', /(Strength|Dexterity|Intelligence)$/.exec(p.modId)?.[0] ?? '$&').split('\n');
+  }).split('\n');
 }
 
 /** The item as the game copies it: Ctrl+C (`advanced` false) or Ctrl+Alt+C. */
@@ -232,7 +231,7 @@ const CRAFTS: readonly Craft[] = [
     prices: { ...shipped, currency: { ...shipped.currency, 'flux:chaos': 1 } }, runs: 20, opts: { restartCost: 50 }, ends: 20, flux: true,
   },
   {
-    name: 'an amulet with a Perfect Essence of the Infinite, whose wording holds an "or"', itemClass: 'Amulets',
+    name: 'an amulet with a Perfect Essence of the Infinite, whose data lists all three attributes', itemClass: 'Amulets',
     req: { kind: 'item', item: white('Amulets'), targets: [{ modId: 'Amulets/IncreasedLife', tierDisplay: 6 }, { modId: 'Amulets/PerfectEssence_PercentageStrength', tierDisplay: 1 }], runes: [] },
     prices: shipped, runs: 10, opts: { restartCost: 5 }, ends: 10,
   },
@@ -330,11 +329,12 @@ describe('the overlay follows a craft by the mods a player does not want', () =>
   it('a ring with life and any okay suffixes: every copied item is the card the play-out is on', () => {
     const okay = [...data.bases.get('Rings')!.pools.normal.suffixes].slice(0, 9)
       .map((modId) => ({ modId, tierDisplay: Math.min(4, data.mods.get(modId)!.tiers.length), slot: 1, need: 3, okay: true as const }));
-    const essence = { modId: 'Rings/Essence_FireResistance', tierDisplay: 4, slot: 1, need: 3, okay: true as const };
-    const req: SolveRequest & { kind: 'item' } = { kind: 'item', item: white('Rings'), targets: [life, ...okay, essence], runes: [], spare: { prefixes: 2, suffixes: 0 } };
+    // Two of them: the plan keeps one, and an item that rolled its resistance takes the other (`onRealItems`).
+    const essences = ['Rings/Essence_FireResistance', 'Rings/Essence_ColdResistance'].map((modId) => ({ modId, tierDisplay: 4, slot: 1, need: 3, okay: true as const }));
+    const req: SolveRequest & { kind: 'item' } = { kind: 'item', item: white('Rings'), targets: [life, ...okay, ...essences], runes: [], spare: { prefixes: 2, suffixes: 0 } };
     const a = averaged({ data, prices: shipped }, req);
     const at = a.req as typeof req;
-    const { emulator, realOf } = onRealItems(data, a, buildItemState(data, req.item));
+    const { emulator, realOf } = onRealItems(data, a, buildItemState(data, req.item), essences.map((e) => e.modId));
     const played: Played[] = [];
     const m = optimizeItemMarkov(a.eng, at.item, at.targets, {
       keepRoutes: true, restartCost: 5, spare: req.spare!,

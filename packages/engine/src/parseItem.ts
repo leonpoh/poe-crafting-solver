@@ -83,6 +83,8 @@ export interface ParsedItem {
    */
   readonly qualityCatalyst?: string;
   readonly corrupted: boolean;
+  /** The item carries the "Unmodifiable" flag. */
+  readonly unmodifiable: boolean;
   /** The item carries the "Mirrored" flag (a Mirror of Kalandra copy): it cannot be modified. */
   readonly mirrored: boolean;
   /** The item carries the "Unidentified" flag: its modifiers are not in the text, so none are read. */
@@ -115,9 +117,15 @@ const PROPERTY = /^[^:]+: /;
 /** The flag alone, or with the item's tier after it. */
 const UNIDENTIFIED = /^Unidentified(?:\s*\(.*\))?$/;
 
+/** What the game prints above the name of an item the character cannot use; the name then has a section of its own. */
+const CANNOT_USE = /^You cannot use this item\b/;
+
+/** Longer than any line of an item, a whole one that lost its line breaks included: a wall of text is no item, and reading one froze the page. */
+const LONGEST_LINE = 10_000;
+
 /** Trailing flags that occupy a section of their own. */
 const FLAGS = new Set([
-  'Corrupted', 'Sanctified', 'Fractured Item', 'Mirrored', 'Unmodifiable', 'Split', 'Desecrated',
+  'Corrupted', 'Twice Corrupted', 'Sanctified', 'Fractured Item', 'Mirrored', 'Unmodifiable', 'Split', 'Desecrated',
   'Unidentified', 'Note', 'Can only be equipped by a Mercenary',
 ]);
 
@@ -285,6 +293,7 @@ function readMods(section: readonly string[]): ParsedMod[] {
  * a wrong guess about arbitrary text is worse than saying nothing.
  */
 export function parseItemText(text: string): ParsedItem | null {
+  if (text.split(/[\r\n]/).some((l) => l.length > LONGEST_LINE)) return null;
   const lines = wholeHeaders(headersApart(text.replace(/\r\n?/g, '\n')).split('\n').map(plainLine));
   const sections: string[][] = [[]];
   for (const line of lines) {
@@ -302,10 +311,13 @@ export function parseItemText(text: string): ParsedItem | null {
     const rar = /^Rarity:\s*(.+)$/.exec(line);
     if (cls) itemClass = cls[1]!.trim();
     else if (rar) rarity = RARITIES[rar[1]!.trim().toLowerCase()];
-    else nameLines.push(line.trim());
+    else if (!CANNOT_USE.test(line)) nameLines.push(line.trim());
   }
   // `Rarity:` is the one line every item has and nothing else does. Without it this is not an item.
   if (rarity === undefined) return null;
+
+  const apart = nameLines.length === 0 && head.some((l) => CANNOT_USE.test(l));
+  if (apart) nameLines.push(...(sections[1] ?? []).map((l) => l.trim()));
 
   let itemLevel: number | undefined;
   let quality: number | undefined;
@@ -314,10 +326,11 @@ export function parseItemText(text: string): ParsedItem | null {
   let mirrored = false;
   let unidentified = false;
   let sanctified = false;
+  let unmodifiable = false;
   const mods: ParsedMod[] = [];
   let advanced = false;
 
-  const body = sections.slice(1);
+  const body = sections.slice(apart ? 2 : 1);
   // What stands above the Item Level line is the item's own numbers and requirements, never a modifier: a site's copy
   // prints them over several lines ("Requirements:", "Level: 65", "Dex: 100"), and the first was read as one.
   const levelAt = body.findIndex((section) => section.some((l) => /^Item Level:/.test(l)));
@@ -330,10 +343,11 @@ export function parseItemText(text: string): ParsedItem | null {
       continue;
     }
     if (section.every((l) => FLAGS.has(l.trim()) || UNIDENTIFIED.test(l) || /^Note:/.test(l))) {
-      if (section.some((l) => l.trim() === 'Corrupted')) corrupted = true;
+      if (section.some((l) => l.trim() === 'Corrupted' || l.trim() === 'Twice Corrupted')) corrupted = true;
       if (section.some((l) => l.trim() === 'Mirrored')) mirrored = true;
       if (section.some((l) => UNIDENTIFIED.test(l))) unidentified = true;
       if (section.some((l) => l.trim() === 'Sanctified')) sanctified = true;
+      if (section.some((l) => l.trim() === 'Unmodifiable')) unmodifiable = true;
       continue;
     }
     if (section.every((l) => PROPERTY.test(l))) {
@@ -363,6 +377,7 @@ export function parseItemText(text: string): ParsedItem | null {
     mirrored,
     unidentified,
     sanctified,
+    unmodifiable,
     mods,
     advanced,
   };

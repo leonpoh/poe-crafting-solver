@@ -149,7 +149,7 @@ describe('a build copying moves off another build of the same craft', () => {
 describe('the rows copied off another build', () => {
   const order: StateKey[] = ['s0', 's1', 's2', 's3'] as StateKey[];
   // A weighted offer's block (markovOffer.ts `atomBlock`): one mod with two outcomes, then one scenario dropping it.
-  const block = [1, 0.5, 2, 0, 0.25, 1, 0.75, 1, 1, 1, 0, 0.5, 0.125, 0.0625];
+  const block = [1, 1, 0.5, 0, 2, 0, 0.25, 1, 0.75, 1, 1, 0, 0, 0, 0, 1, 0, 0.5, 0.125, 0.0625];
   const move = (to: number[], odds: number[], more: Partial<MoveIn> = {}): { to: number[]; odds: number[]; more: Partial<MoveIn> } => ({ to, odds, more });
   const weighted = { offer: 3, pool: WEIGHTED_POOL, extra: block.length, action: { currency: 'desecrate' } } as const;
   // Per state: tables met again in the same state, in a later one, and only in the last; the same odds with and without a block.

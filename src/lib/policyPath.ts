@@ -13,6 +13,7 @@
 // Pure and free of React so it can be unit-tested without jsdom (same reasoning as currency.ts).
 
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode, PolicyMod } from './engineTypes.ts';
+import { countedMoves, finishMoves, isCopy, sameMod, type Held, type Part } from './itemMoves.ts';
 
 export interface MainLineStep {
   /** The state you are in when you take this action. */
@@ -48,6 +49,8 @@ export interface MainLineStep {
 export interface StepChanges {
   /** Target mods present after this step that weren't before. */
   readonly gained: readonly string[];
+  /** The step finishes with ONE of `gained`, whichever lands ("any 1 of"). */
+  readonly either?: true;
   /** Target mods lost — a Chaos or a Perfect Essence can take one back off. */
   readonly lost: readonly string[];
   /** Targets whose family this step fills with a below-tier roll, blocking them until annulled. */
@@ -72,31 +75,6 @@ export interface StepChanges {
 
 export interface JunkChange { readonly prefixes: number; readonly suffixes: number }
 
-const copies = (on: readonly PolicyMod[], m: PolicyMod): number => on.filter((p) => p.text === m.text).length;
-
-/**
- * `a` minus `b`, by TEXT.
- *
- * Positions carry a side and a tier now, and comparing whole objects would make two spellings of the
- * same position — one mapped with a tier, one without — read as a mod gained and a mod lost. The text
- * is what identifies a position to a reader and it is what these lists hold, so it is what the
- * difference is taken on. De-duplicated by construction on both sides.
- */
-const without = (a: readonly PolicyMod[], b: readonly PolicyMod[]): string[] => {
-  const left = new Map<string, number>();
-  for (const p of b) left.set(p.text, (left.get(p.text) ?? 0) + 1);
-  return a.filter((p) => {
-    const n = left.get(p.text) ?? 0;
-    // Okay mods all read alike ("Any okay suffix", okayMods.ts): a second one beside the first is one more.
-    if (p.okay) left.set(p.text, n - 1);
-    return n <= 0;
-  }).map((p) => p.text);
-};
-
-/** The mods in the way that `a` has and `b` doesn't: by text and side, as the same words can sit on either. */
-const extra = (a: readonly PolicyMod[] = [], b: readonly PolicyMod[] = []): PolicyMod[] =>
-  a.filter((p) => !b.some((q) => q.text === p.text && q.type === p.type));
-
 /**
  * What one step changes, between two states of the same policy.
  *
@@ -112,21 +90,29 @@ export function changesBetween(node: EnginePolicyNode, next: EnginePolicyNode, e
   // mods" (reported 2026-09-23: "It only rerolls one mod"). The edge says what it really finishes on.
   const fin = next.isGoal ? edge?.finishes : undefined;
   const total = fin?.reduce((a, f) => a + f.prob, 0) ?? 0;
-  return {
-    gained: without(next.present, node.present),
-    lost: without(node.present, next.present),
-    blocked: without(next.blocked, node.blocked),
-    // A better roll of the same mod takes the low one's place: that mod is gained, not a removal of its own.
-    // Only one that lands with the move does: beside a mod's Essence copy its low roll is another mod, and an Orb of Annulment that
-    // took it off read "Nothing you need" (2026-12-30).
-    unblocked: next.isGoal ? [] : without(node.blocked, [...next.blocked, ...next.present.filter((p) => copies(next.present, p) > copies(node.present, p))]),
-    inWay: next.isGoal ? { landed: [], removed: [] }
-      : { landed: extra(next.obstacles, node.obstacles), removed: extra(node.obstacles, next.obstacles) },
+  const junk = {
     // No `finishes` on a goal edge means every item it finishes on is clean — which the goal box is.
     junk: fin?.[0] ? from(fin[0].junkPrefixes, fin[0].junkSuffixes) : from(next.junkPrefixes, next.junkSuffixes),
     ...(fin && fin.length > 1
       ? { finishes: fin.map((f) => ({ junk: from(f.junkPrefixes, f.junkSuffixes), share: f.prob / total })) }
       : {}),
+  };
+  if (next.isGoal) {
+    const { landed, gone, either } = finishMoves(node, next, edge);
+    return { gained: landed, lost: gone, ...(either ? { either } : {}), blocked: [], unblocked: [], inWay: { landed: [], removed: [] }, ...junk };
+  }
+  const moved = countedMoves(node, next);
+  const counted = (xs: readonly Held[], without: EnginePolicyNode, beside: EnginePolicyNode): Held[] => xs.map((x) => (x.part === 'want' && isCopy(x.mod, without, beside) ? { ...x, part: 'way' } : x));
+  const landed = counted(moved.landed, node, next), gone = counted(moved.gone, next, node);
+  const texts = (xs: readonly Held[], part: Part): string[] => xs.filter((x) => x.part === part).map((x) => x.mod.text);
+  const inWay = (xs: readonly Held[]): PolicyMod[] => xs.filter((x) => x.part === 'way').map((x) => x.mod);
+  return {
+    gained: texts(landed, 'want'), lost: texts(gone, 'want'), blocked: texts(landed, 'low'),
+    // A better roll of the same mod takes the low one's place: that mod is gained, not a removal of its own.
+    // Not where it lands beside an Essence's that is then one too many: nothing is gained there.
+    unblocked: gone.filter((x) => x.part === 'low' && !moved.landed.some((y) => y.part === 'want' && sameMod(x.mod, y.mod) && !(next.obstacles?.length && isCopy(y.mod, node, { ...next, present: [] })))).map((x) => x.mod.text),
+    inWay: { landed: inWay(landed), removed: inWay(gone) },
+    ...junk,
   };
 }
 

@@ -19,7 +19,7 @@ export const MEANS: Readonly<Record<string, readonly string[]>> = {
   dot: ['damage over time'], aoe: ['area of effect'], area: ['area'], cdr: ['cooldown recovery'], cd: ['cooldown'],
   pen: ['penetrates', 'penetration'], penetration: ['penetrates', 'penetration'], penetrate: ['penetrates'],
   lvl: ['level'], lvls: ['level'], gem: ['skill'], gems: ['skill'], proj: ['projectile'], arrow: ['arrow', 'projectile'], extra: ['extra', 'additional'],
-  regen: ['regeneration'], ally: ['allies'], gained: ['gain'], added: ['adds'], add: ['adds'], defence: ['armour'], defense: ['armour'],
+  regen: ['regeneration'], ally: ['allies'], gained: ['gain'], added: ['adds', 'added'], add: ['adds'], defence: ['armour'], defense: ['armour'],
   defences: ['armour, evasion', 'armour', 'evasion', 'energy shield'], defenses: ['armour, evasion', 'armour', 'evasion', 'energy shield'],
   max: ['maximum'], min: ['minion', 'minimum'],
   // Searches that found nothing (2026-12-28).
@@ -187,11 +187,13 @@ const UNSAID = new Set(['maximum', 'items', 'found', 'rate', 'recovery', 'hit', 
 /** Where "maximum" makes a modifier of its own ("+#% to Maximum Fire Resistance" beside "+#% to Fire Resistance"), it has to be said. */
 const OWN_MAXIMUM = /maximum .*(?:Resistances?|Block chance)$/i;
 
-/** Always a share, so its number needs no "%": "fire res 40", "30 movement speed", "35 armour also applies to elemental damage". */
-const ALWAYS_SHARE = /(?:Resistances?|Speed|also applies to Elemental Damage)$/;
+/** Always a share, so its number needs no "%": "fire res 40", "30 movement speed", "52 more spell damage", "35 armour also applies to elemental damage". */
+const ALWAYS_SHARE = /(?:Resistances?|Speed|also applies to Elemental Damage|more Spell Damage)$/;
 /** What "add cold" and "increased phys" stand for: the "Damage" (and a glove's "to Attacks") may be left out, beside "add" or "increased" alone. */
 const ADDS_DAMAGE = /^Adds .* (?:Physical|Fire|Cold|Lightning|Chaos) Damage(?: to Attacks)?$/i;
 const INCREASED_DAMAGE = /increased (?:Physical|Fire|Cold|Lightning|Chaos|Elemental|Spell) Damage$/i;
+/** "57% more spell": of a spell only its damage is ever "more". */
+const MORE_SPELL = /^#% more Spell Damage$/i;
 /** The game leeches from Physical Damage only, so "mana leech" says it all. */
 const LEECH = /^Leech(?:es)? #% of Physical (?:Attack )?Damage as (?:Life|Mana)$/i;
 
@@ -227,6 +229,7 @@ export function textMeant(texts: readonly string[], line: string, print: (text: 
   const increase = all.some((w) => w.startsWith('increase'));
   // "69 increase armour": an increase is a share, its "%" said or not.
   const share = /%/.test(line) || (increase && !flat);
+  const more = all.includes('more');
   const leech = words.some((w) => w.startsWith('leech'));
   // A site's list prints "#" where the number goes: "+# to Armour" is the flat one.
   const numbered = /[\d#]/.test(line);
@@ -240,7 +243,7 @@ export function textMeant(texts: readonly string[], line: string, print: (text: 
     if ((share || numbered) && isShare !== share && !(isShare && (ALWAYS_SHARE.test(t) || LEECH.test(t)))) return false;
     if (increase && !/increased/i.test(t)) return false;
     const said = new Set(typed.flat().flatMap((a) => a.split(/[ ,]+/)));
-    const unsaid = (adds && ADDS_DAMAGE.test(t)) || (increase && INCREASED_DAMAGE.test(t)) ? ['damage', 'attacks'] : leech && LEECH.test(t) ? ['physical', 'attack', 'damage'] : [];
+    const unsaid = (adds && ADDS_DAMAGE.test(t)) || (increase && INCREASED_DAMAGE.test(t)) ? ['damage', 'attacks'] : more && MORE_SPELL.test(t) ? ['damage'] : leech && LEECH.test(t) ? ['physical', 'attack', 'damage'] : [];
     // Never the damage type itself: "add damage" could be any.
     return wordsIn(t).every((w) => FILLER.has(w) || unsaid.includes(w) || (UNSAID.has(w) && !(w === 'maximum' && OWN_MAXIMUM.test(t))) || (w === 'spell' && TYPED_SPELLS.test(t)) || said.has(w) || (w === 'elemental' && said.has('all')) || [...said].some((x) => x.length > 3 && w.startsWith(x)));
   });

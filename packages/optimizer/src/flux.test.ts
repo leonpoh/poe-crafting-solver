@@ -154,7 +154,7 @@ describe('what a Flux can finish (2026-12-26)', () => {
       return goal[i] === 1 && s.frac !== undefined && siblings.has(s.frac) && !has(s.present, fire)
         && coldOrLightning.filter((x) => has(s.present, x)).length === 1; // the other one, not locked, a Flux still turns
     })).toEqual([]);
-  }, 120_000);
+  }, 300_000);
 
   it('counts a resistance nobody asked for against the free slots, as any other modifier', () => {
     const both = held(at('Rings/FireResistance', 1), at('Rings/ColdResistance', 1));

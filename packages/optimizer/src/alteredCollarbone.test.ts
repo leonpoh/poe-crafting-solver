@@ -8,7 +8,7 @@ import { markovFromItem } from './markovFromItem.ts';
 import { optimizeFromItem } from './fromItem.ts';
 
 // THE ALTERED COLLARBONE, PLANNED. Its otherworldly mods (pools.altered) are drawn only by it, at an ASSUMED
-// weight (ALTERED_ASSUMED_WEIGHT, apply_altered.mjs: 1,350, about one bone in four offering one on a ring),
+// weight (ALTERED_ASSUMED_WEIGHT, apply_altered.mjs: 1,700, about one bone in four offering one on a ring),
 // and it is priced as its own bone (`collarbone_altered` → `desecrate_altered`).
 
 const data = loadShippedPatch('data/patches/0.5.0');
@@ -32,7 +32,7 @@ const withAltered = (price: number | undefined): Prices => {
 describe('the Altered Collarbone', () => {
   it('carries its otherworldly mods at the assumed weight', () => {
     for (const id of [...data.bases.get('Rings')!.pools.altered!.prefixes, ...data.bases.get('Rings')!.pools.altered!.suffixes]) {
-      expect(data.mods.get(id)!.tiers.map((t) => t.weight)).toEqual([1350]);
+      expect(data.mods.get(id)!.tiers.map((t) => t.weight)).toEqual([1700]);
     }
   });
 
@@ -52,12 +52,12 @@ describe('the Altered Collarbone', () => {
     expect(altered).toBeGreaterThan(0.002);
     expect(altered).toBeLessThan(0.05);
     expect(stepProbability(data, item, { currency: 'desecrate', add: WANTED })).toBe(0);
-    // An ordinary carved mod is still drawn by it, a little less often than by a Preserved bone.
+    // An ordinary desecrated mod comes as often as by a Preserved bone: the otherworldly ones are among the other offers.
     const carved = 'Rings/Desecrated_CooldownRecovery';
     const plain = stepProbability(data, item, { currency: 'desecrate', add: carved });
     const viaAltered = stepProbability(data, item, { currency: 'desecrate', add: carved, altered: true });
     expect(viaAltered).toBeGreaterThan(0);
-    expect(viaAltered).toBeLessThan(plain);
+    expect(viaAltered).toBeCloseTo(plain, 12);
     // Not on a base it cannot desecrate.
     const wand: ItemState = { base: data.bases.get('Wands')!, level: 82, rarity: 'rare', prefixes: [], suffixes: [] };
     expect(stepProbability(data, wand, { currency: 'desecrate', add: 'Wands/IncreasedCastSpeed', altered: true })).toBe(0);

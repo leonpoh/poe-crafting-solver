@@ -9,7 +9,7 @@ import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type
 import { flushSync } from 'react-dom';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import type { Level, WalkStep } from './words.ts';
-import { aimsIn, besideBone, chanceWords, effectOf, isStartOver, lockEffect, modWords, wrongLock } from './words.ts';
+import { besideBone, chanceWords, effectOf, isStartOver, lockEffect, modWords, wrongLock } from './words.ts';
 import { capOn, cardOf, cardOfLines, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
 import { ItemCard } from './ItemCard.tsx';
 import { useI18n } from './I18n.tsx';
@@ -20,30 +20,29 @@ import { boneNote, canCome, gainedOf, neverKept, boneResultWords, junkHere, rero
 import { LockGroup, canMeet, lockHeads, omensOff, type Move } from './lockGroups.tsx';
 import { againSaid, CatalystSteps, catalystsOf, moveName, nextBestName, wantedCount } from './cardWords.tsx';
 import { MiniCard, type MiniLine } from './MiniCard.tsx';
-import { keepsLowRolls } from './keyLevels.ts';
 import type { FractureChecks } from './useFracture.ts';
 import { alikeIn, keptAfter, keptOn, neverLost, NONE, ownAt, ownInText, ownLook, walkKept, type Kept, type KeptRules, type OwnPath } from './ownKept.ts';
 import { orbLostAfter, type FractureVerdict } from './fracture.ts';
 import { jumpTo } from './jump.ts';
 import { LateCard } from './LateCard.tsx';
 import { Why, touchOnly } from './Why.tsx';
-import { chanceWhy, finishTitle, moveWhy, toFinish, type PartName } from './why.ts';
+import { chanceWhy, moveWhy, toFinish, type PartName } from './why.ts';
 import { actionWords } from './words.ts';
 import { PLAN_GOTO, inOverlay, type LockPlace, type PlanGoto } from '../overlay/overlayEvents.ts';
 import { OverlayStep, changedLines, toneOf } from '../overlay/OverlayStep.tsx';
 
-import { bySide, cardReader, eitherNames, linesReader, onOwn, shownWords, type LevelFacts, type Result } from './cardResults.ts';
+import { bySide, onOwn, shownWords, type Result } from './cardResults.ts';
 import type { CardRow as Row } from './cardRows.ts';
 import { PART_ENTER, asNamed, asOkay, goalOf, holding, lessTwins, type PartEnter } from './partEnter.ts';
 import { AND, type Junk } from './carry.ts';
 import { landsLow, swappedSide, type After } from './cardFacts.ts';
-import { ladderIndex, levelIndex } from './ladderIndex.ts';
+import { planView, type OwnItem, type PlanView } from './planView.ts';
 import { tickKey, useRecipe, type RecipeLevel } from './recipeContext.ts';
 import { LockInBand, lockCards, type LockItem } from './LockIn.tsx';
 import { STEP, visitSteps } from './visitSteps.ts';
 import type { FinishOf } from './realFinish.ts';
-import { aimWords, fillsSide, lineWords, lowLine } from './lowRoll.ts';
-import { aimsOf, keepNote, lacking } from './resultNotes.tsx';
+import { lineWords, lowLine } from './lowRoll.ts';
+import { keepNote } from './resultNotes.tsx';
 import { asMade, essenceMods, lostOf, stillHolding } from './essenceCarried.ts';
 import { ClearFirst, StartWhite, WholeKept } from './ladderContext.ts';
 
@@ -131,13 +130,12 @@ export function LevelLadder({ levels, steps, caps, look, icons, money, together 
   estimate: boolean;
 }) {
   const unwanted = useContext(UnwantedWords);
-  /** A mod as it reads with the numbers you asked for: "(75–89)% increased Spell Damage". */
-  const named = (words: readonly string[]): string => [...new Set(words.flatMap((w) => finishOf?.twins?.get(w) ?? [w]).map((w) => look.wanted(w).join(', ')))].join(' or ');
-  const { levelOfStep, spotOfStep, itemAt, stepAt, notedSpots, moveAt, twinOf, lastNo, lastRows } = ladderIndex(levels, steps, look, named);
-  // What the cards and their numbers count: an "any 1 of" group once.
-  const total = goal ? wantedCount(goal.present, look) : (levels.at(-1)?.have ?? 0) + 1;
   // The part this ladder draws, and the one after it, as their headings number them (stageSpec.ts `partOf`).
   const nextPart = look.nextPart ?? stage + 2;
+  const clears = useContext(ClearFirst) > 0;
+  // Every card, worked out once for all that draw one (planView.ts).
+  const view = planView({ levels, steps, goal, finishOf, look, caps, more, nextPart, lockIn: more && look.lockIn !== undefined, redo, redoFromFirst: !!redo && (stage > 0 || clears), unwanted });
+  const { named, linesOf: linesOfNode, total, spotOfStep, itemAt, stepAt, twinOf, lastNo, lastRows } = view;
   // One card at a time: the ladder opens on its first card, and a result clicked replaces the card with the one
   // it leads to. Every card visited is kept in order, once (`reach`), and Back and Forward walk that path;
   // a click on to a new card drops the cards ahead of it. The whole ladder, every card at once, is one button
@@ -170,8 +168,6 @@ export function LevelLadder({ levels, steps, caps, look, icons, money, together 
   const onEnd = (item?: EnginePolicyNode): void => { setEnded(item); setEndLines(undefined); };
   const box = useRef<HTMLOListElement>(null);
   // What an essence made on the item the part before finished (essenceCarried.ts), and which of it the path so far lost.
-  const keepsLow = useMemo(() => keepsLowRolls(steps.map((x) => x.node)), [steps]);
-  const linesOfNode = linesReader(look, named, nextPart, finishOf, goal, keepsLow);
   const [made, setMade] = useState<readonly MiniLine[]>([]);
   const [gone, setGone] = useState<readonly MiniLine[]>([]);
   const holders = useMemo(() => new Map(made.map((m) => [m, stillHolding(steps, m, (n) => linesOfNode(n, false))])),
@@ -425,8 +421,8 @@ export function LevelLadder({ levels, steps, caps, look, icons, money, together 
     <p className="mc-key"><span className="mc-prefix"><span className="mc-tag">P</span>Prefix</span><span className="mc-suffix"><span className="mc-tag">S</span>Suffix</span>{saysUnwanted(unwanted, undefined) && <span className="mc-junk-key">Unwanted = crossed out, or below your tier</span>}{!(unwanted.prefix && unwanted.suffix) && <span className="mc-junk-key">Junk = a mod you didn’t ask for</span>}<span className="mc-fractured">Gold = fractured (locked for good)</span><span className="mc-desecrated">Green = desecrated (one per item)</span></p>
     <ol className="lv" ref={box}>
       {levels.map((L, li) => (
-        <LevelBand key={L.have} goal={goal} madeOn={madeOn} ownOn={ownOn} rules={rules} part={stage} buy={plan === 0} idp={idPrefix} spots={spots} trail={trail} more={more} fracture={fracture} redo={redo} finishOf={finishOf} onEnd={onEnd} L={L} li={li} last={li === levels.length - 1} all={steps} total={total} named={named} lockIn={startLock} lockFirst={`${lastNo}.${lastRows + 1}`}
-          levelOfStep={levelOfStep} spotOfStep={spotOfStep} notedSpots={notedSpots} twinOf={twinOf} keepsLow={keepsLow} moveAt={moveAt} nextPart={nextPart} caps={caps} look={look} icons={icons} money={money} together={together} estimate={estimate} />
+        <LevelBand key={L.have} view={view} own={{ rules, madeOn, ownOn }} part={stage} buy={plan === 0} idp={idPrefix} spots={spots} trail={trail} more={more} fracture={fracture} redo={redo} finishOf={finishOf} onEnd={onEnd} L={L} li={li} last={li === levels.length - 1} all={steps} lockIn={startLock} lockFirst={`${lastNo}.${lastRows + 1}`}
+          nextPart={nextPart} caps={caps} look={look} icons={icons} money={money} together={together} estimate={estimate} />
       ))}
       {lockIn && locks.length > 0 && (
         <LockInBand cards={locks} spots={lockSpots} cur={cur ?? (levels.length === 0 ? lockSpots[0] : undefined)} whole={whole} no={lastNo} idp={idPrefix} look={look} caps={caps} icons={icons} part={stage} level={levels.length}
@@ -532,23 +528,20 @@ const anewWords = (from: EnginePolicyNode, to: EnginePolicyNode | undefined): st
 /** What to take for that start: a white base, or what the plan makes or buys again (`REDO_WORDS`, stageSpec.ts). */
 const againWords = (redo: string, base: string): string => (/^redo parts? 1/.test(redo) ? `Take a new white ${base}.` : `${redo.charAt(0).toUpperCase()}${redo.slice(1)}.`);
 
-function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onEnd, part, buy, idp, spots, trail, more, fracture, redo, L, li, last, all, total, named, levelOfStep, spotOfStep, notedSpots, twinOf, keepsLow, caps, look, icons, money, together, estimate, lockIn, lockFirst }: {
-  /** The mods an essence made in the part before that an item still holds (essenceCarried.ts). */
-  madeOn: (n: EnginePolicyNode) => MiniLine[]; ownOn: (n: EnginePolicyNode) => ReadonlySet<string>; rules: KeptRules;
-  moveAt: ReadonlyMap<string, string>; nextPart: number;
-  goal: EnginePolicyNode | undefined; finishOf: FinishOf | undefined; onEnd: (item: EnginePolicyNode | undefined) => void;
+function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots, trail, more, fracture, redo, L, li, last, all, caps, look, icons, money, together, estimate, lockIn, lockFirst }: {
+  view: PlanView; own: OwnItem; nextPart: number;
+  finishOf: FinishOf | undefined; onEnd: (item: EnginePolicyNode | undefined) => void;
   part: number; idp: string;
   /** The plan drawn is the stage's own solve (no case of it): its cards may offer "Buy this item instead" (BuyInstead.tsx). */
-  buy: boolean; spots: Map<string, Spot>; trail: Trail; more: boolean; fracture: FractureChecks | undefined; redo: string | undefined; L: Level; li: number; last: boolean; all: readonly WalkStep[]; total: number; named: (w: readonly string[]) => string;
+  buy: boolean; spots: Map<string, Spot>; trail: Trail; more: boolean; fracture: FractureChecks | undefined; redo: string | undefined; L: Level; li: number; last: boolean; all: readonly WalkStep[];
   /** Fracture first's step 0: a finish goes on to the lock-in's cards (LockIn.tsx), from the item it finished as. */
   lockIn?: ((item: LockItem) => void) | undefined; lockFirst?: string;
-  levelOfStep: (n: number) => number;
-  spotOfStep: ReadonlyMap<number, string>; notedSpots: ReadonlySet<string>; twinOf: (n: EnginePolicyNode) => WalkStep | undefined; keepsLow: boolean;
   caps: Caps; look: ItemLook; icons: (label: string) => ReactNode; money: (x: number) => string; together: (xs: readonly number[]) => readonly string[]; estimate: boolean;
 }) {
   const recipe = useRecipe();
   const unwanted = useContext(UnwantedWords);
-  const { byN, entry, held, N, rows, notesOn, notesTo, rowOf, sideOf } = levelIndex(L, li, all, look, notedSpots, goal);
+  const { named, total, moveAt, linesOf: plainLines } = view, { madeOn } = own;
+  const level = view.level(li, own), { facts, held, N, rows, notesOn } = level;
   /** The low rolls the plan meets anywhere: those that can land. */
   const metLow = new Map(all.flatMap((st) => st.node.blocked.map((x) => [`${x.type}|${x.text}`, x] as const)));
   // Every wanted mod, in one pass: only this level's were filled in, so a card named another as "+X to maximum Life".
@@ -604,54 +597,16 @@ function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onE
   const buyAgain = buy ? again : null;
   // An owned item's new white base is a plan of its own: the page opens it where it can.
   const startWhite = useContext(StartWhite);
-  const clears = useContext(ClearFirst) > 0;
   const firstWords = startWords(redo);
   const numOf = (r: number) => `${N(li)}.${r + 1}`;
-  const plainLines = linesReader(look, named, nextPart, finishOf, goal, keepsLow);
-  /** Each mod the solver can't tell from others (realFinish.ts `twins`): its own words, and the words of them all. */
-  const either = eitherNames(finishOf, look, named);
-  const facts: LevelFacts = {
-    goal, finishOf, look, caps, named, until: L.until, more, nextPart, lockIn: lockIn !== undefined, redo, redoFromFirst: !!redo && (part > 0 || clears),
-    rules, unwanted, madeOn, ownOn, li, N, levelOfStep, spotOfStep, rowOf, byN, sideOf, twinOf, notesTo, plainLines, either,
-  };
   // The moves a start over leads to on items without a card here are said apart from these cards' own.
   const triedIn = L.moves.reduce((a, mv) => a + mv.times, 0), after = Math.round(L.after ?? 0);
   const tries = Math.max(1, Math.round(after > 0 ? triedIn - (L.after ?? 0) : triedIn));
-  const wantNow = aimsIn(L.until, entry?.present, look.slotOf);
-  const wantHeld = Math.min(total, entry ? wantedCount(entry.present, look) : held);
-  // A level's own title goes by the item it opens with. Of two mods with the same words one may be on it already.
-  const open = entry && goal ? lacking(goal, entry, finishOf?.slots?.(entry.key)) : undefined;
+  const title = level.head().heading;
+  const one = trail.whole ? undefined : rows.findIndex((_, ri) => visible(ri));
+  const { heading, has, wantNow } = level.head(one === undefined || one < 0 ? undefined : one);
   /** This part's number, where another part follows: its cards finish that part, not the item. The roll before a Fracturing Orb finishes neither. */
   const ofPart: PartName | undefined = !more ? undefined : lockIn ? 'roll' : nextPart - 1;
-  const finishing = finishTitle(ofPart);
-  const goals = wantNow.length ? wantNow : (open ?? []).flat().map((x) => modWords(x.text)).filter((w) => look.bothSides?.(w));
-  const title = goals.length ? `Aims for ${aimWords(goals, open, look, named)}` : finishing;
-  const one = trail.whole ? undefined : rows.findIndex((_, ri) => visible(ri));
-  // One card on screen: its heading is about its own item. The level's was drawn over every card of it, so a card holding
-  // the Cold Resistance the level aims for said it aims for Cold, and "4 of 5" over an item with three (2026-12-29).
-  const at = one === undefined ? undefined : rows[one]?.states[0]?.node;
-  const lacks = at && goal ? lacking(goal, at, finishOf?.slots?.(at.key)) : undefined;
-  const has = lacks ? total - lacks.length : wantHeld;
-  const wants = lacks && at ? aimsOf(lacks, has < wantHeld ? [] : aimsIn(L.until, at.present, look.slotOf)) : wantNow;
-  // Only what this card's move can land: a bone on the suffixes once said it aims for a prefix. A move that lands none of
-  // them (an Annulment) makes room for one, so it keeps the list.
-  const lands = landsOf(one === undefined ? [] : rows[one]?.states ?? [], finishOf);
-  // And a mod it lacks that this move lands at least as often as those: an Exalted Orb on full suffixes said it aims for a
-  // resistance, and could only add the Life the item had lost; one that lands an okay prefix 60% of the time and Movement
-  // Speed 17% said it aims for Movement Speed (2026-12-29).
-  const hits = wants.filter((x) => lands.has(x));
-  const often = Math.max(0, ...hits.map((x) => lands.get(x)!));
-  const missed = lacks ? aimsOf(lacks, []).filter((x) => !hits.includes(x) && (lands.get(x) ?? 0) > 0 && lands.get(x)! >= often) : [];
-  const aims = hits.length || missed.length ? [...missed, ...hits] : wants;
-  const lead = one === undefined ? undefined : rows[one]?.states[0];
-  // One more of a group that has its mod already is none it lacks: with Fire Resistance held from "Fire or Cold", an Exalted Orb over a low Life could
-  // land Cold and never Life, and said it aims for Life (2026-12-30).
-  const none = [...lands.keys()].every((x) => { const s = look.slotOf?.(x); return s !== undefined && !lacks?.flat().some((l) => look.slotOf?.(modWords(l.text))?.slot === s.slot); });
-  const fills = lead && lacks && !hits.length && !missed.length ? fillsSide(lead.label, lead.node, [lead.nextNode, ...lead.otherwise.map((o) => o.node)], lacks, (none || /^Chaos/i.test(lead.label)) && lead.chance + lead.otherwise.reduce((a, o) => a + o.chance, 0) > 1 - 1e-9) : undefined;
-  // An essence makes one certain mod: that one, not the group's other mods.
-  const forced = one === undefined || !at ? undefined : finishOf?.forces?.(at.key);
-  const sure = forced !== undefined && lacks?.some((g) => g.length > 1 && g.some((x) => modWords(x.text) === forced)) === true;
-  const heading = one === undefined ? title : sure ? `Aims for ${look.wanted(forced).join(', ')}` : fills ? (fills === 'either' ? (/^Desecrat/i.test(lead!.label) ? 'Adds a random mod' : effectOf(lead!.label)) ?? finishing : `Fill ${fills} slots`) : aims.length ? `Aims for ${aimWords(aims, lacks, look, named)}` : finishing;
 
   // As a recipe: the cards on the likeliest way through first, the cards for a roll that goes wrong folded under them.
   const isMain = (row: Row): boolean => row.states.some((st) => st.onRoute);
@@ -686,7 +641,7 @@ function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onE
             results: rs, counted, unfilled, boneOnly, unlisted, locks,
             linesOf, inWords, owned, ownLeft, yours, wasOn, by, roomBy, spentBy, diffOf, outcome, toneIn, inRow,
             onWhite, anew, fromFirst, roomWhy, lowOn, finishedFrom, leftOf, thrownBy, boneEnd, mates, keeps, dest: leadsTo,
-          } = cardReader(facts, lead, ri);
+          } = level.card(ri);
           // A certain result is certain, however the other odds are worked out.
           const pct = (q: number) => `${q < 1 - 1e-9 && (estimate || row.states.length > 1) ? '≈' : ''}${chanceWords(q)}`;
           // On to the next part, at the card holding this result's item, redrawn from the state it finishes from; an
@@ -1078,24 +1033,6 @@ export type { MiniLine };
 export type { Result };
 export { MiniCard };
 
-/**
- * The wanted mods the results of these cards' move add, each with how often. A finish is read off the items it really leaves: the
- * plan draws them all as one, so an orb that finishes on a Cold or a Lightning Resistance aimed for Cold alone (2026-12-29).
- */
-function landsOf(states: readonly WalkStep[], finishOf: FinishOf | undefined): Map<string, number> {
-  const lands = new Map<string, number>();
-  const count = (n: EnginePolicyNode, text: string): number => n.present.filter((x) => x.text === text).length;
-  for (const st of states) {
-    const fins = finishOf?.(st.node.key) ?? [];
-    const ends = [{ node: st.nextNode, chance: st.chance }, ...st.otherwise].flatMap((o) => (o.node?.isGoal && fins.length ? fins.map((f) => ({ node: f.node, chance: o.chance * f.share })) : [o]));
-    // An okay mod has the words of every other one, so a second is told by how many the item holds. A resistance that counts for nothing
-    // there (`extra`) is no wanted mod landed: over a low Cold Resistance, which no Exalted Orb can put right, a card said it aims for Cold.
-    for (const { node: n, chance } of ends) if (n && !isStartOver(n)) for (const text of new Set(n.present.flatMap((x) => (x.extra ? [] : [x.text])))) {
-      if (count(n, text) > count(st.node, text)) lands.set(modWords(text), (lands.get(modWords(text)) ?? 0) + chance);
-    }
-  }
-  return lands;
-}
 /** The item a recipe row starts from, in a line: "Magic: 35% increased Movement Speed, Junk suffix". */
 const onWords = (rarity: EnginePolicyNode['rarity'], lines: readonly MiniLine[]): string =>
   `Your item: ${rarity === 'normal' ? 'white' : rarity}${lines.length ? `, ${lines.map(lineWords).join(', ')}` : ', no mods'}`;

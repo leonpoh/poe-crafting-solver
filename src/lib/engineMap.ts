@@ -591,6 +591,7 @@ function mapNode(data: PatchData, node: PolicyNode, tierOf: TierOf, flux?: FluxN
     const tier = okay ? undefined : tierOf(ids);
     const crafted = ids.every((id) => { const src = data.mods.get(id)?.source; return src === 'essence' || src === 'perfect_essence'; });
     return {
+      ...(ids.length > 0 ? { id: ids[0]! } : {}),
       text: label(ids),
       type: data.mods.get(ids[0]!)?.type ?? 'prefix',
       ...(tier === undefined ? {} : { tier }),
@@ -618,6 +619,8 @@ function mapNode(data: PatchData, node: PolicyNode, tierOf: TierOf, flux?: FluxN
     ...(nd.fracturedJunk ? { fracturedJunk: nd.fracturedJunk } : {}),
     ...(nd.fracturedTarget ? { fracturedTarget: label(nd.fracturedTarget), ...(bothSides(nd.fracturedTarget) ? { fracturedSide: position(nd.fracturedTarget).type } : {}), ...(position(nd.fracturedTarget).essence ? { fracturedMade: true as const } : {}) } : {}),
     ...(nd.fracturedAlso ? { fracturedAlso: nd.fracturedAlso.map(label) } : {}),
+    ...(nd.desecratedTarget?.[0] !== undefined ? { boneId: nd.desecratedTarget[0] } : {}),
+    ...(nd.fracturedTarget?.[0] !== undefined ? { lockedIds: [nd.fracturedTarget[0], ...(nd.fracturedAlso ?? []).flatMap((ids) => ids[0] ?? [])] } : {}),
     ...(nd.lowJunk ? { lowJunk: nd.lowJunk } : {}),
     isStart: nd.isStart,
     isGoal: nd.isGoal,
@@ -633,17 +636,24 @@ function mapNode(data: PatchData, node: PolicyNode, tierOf: TierOf, flux?: FluxN
     ...(nd.actionCost !== undefined ? { actionCost: nd.actionCost } : {}),
     ...(nd.action?.currency === 'desecrate' ? { keepsOne: true as const } : {}),
     ...(nd.rerollAbove !== undefined ? { rerollAbove: nd.rerollAbove } : {}),
+    ...(nd.rerollSuffix !== undefined ? { rerollSuffix: nd.rerollSuffix } : {}),
     ...(nd.action?.currency === 'lock' && nd.action.else ? { lockElse: actionLabel(data, nd.action.else) } : {}),
     ...(nd.lockUses ? { lockUses: nd.lockUses } : {}),
     ...(nd.nextBest ? { nextBest: { action: actionLabel(data, nd.nextBest.action), expectedCost: nd.nextBest.expectedCost } } : {}),
   };
 }
 
-const mapEdge = (data: PatchData, e: PolicyEdge): EnginePolicyEdge =>
-  ({
+function mapEdge(data: PatchData, e: PolicyEdge, flux?: FluxNames): EnginePolicyEdge {
+  // A resistance the plan's Flux never has to turn is junk on every item (`idleAsJunk`), so none lands here either.
+  const el = flux?.idle ? resistanceIn(flux.wanted) : undefined;
+  const named = (mods: readonly (readonly string[])[]): string[] =>
+    mods.filter((ids) => el === undefined || !ids.every((id) => flux!.members.includes(id) && resistanceIn(id) !== el)).map((ids) => positionLabel(data, ids));
+  return {
     from: e.from, to: e.to, action: actionLabel(data, e.action), prob: e.prob, regress: e.regress,
     ...(e.finishes ? { finishes: e.finishes } : {}),
-  });
+    ...(e.ends ? { ends: e.ends.map((x) => ({ landed: named(x.landed), gone: named(x.gone), prob: x.prob })) } : {}),
+  };
+}
 
 /** Same rule as the frontier's: only an unomened Desecration leans on the assumed spawn weight. */
 const leansOnAssumedOdds = (actions: Iterable<McAction>): boolean =>
@@ -702,7 +712,7 @@ export function mapMarkov(
     assumedOdds: poolAssumed || desecrateAssumed,
     ...(assumedFrom ? { assumedFrom } : {}),
     nodes: res.nodes.map((nd) => mapNode(data, nd, askedTierOf(targets), flux)),
-    edges: res.edges.map((e) => mapEdge(data, e)),
+    edges: res.edges.map((e) => mapEdge(data, e, flux)),
     ...(res.bareCost !== undefined ? { bareCost: res.bareCost } : {}),
     ...(res.whittled ? { whittled: true } : {}),
     ...(res.offTierUntracked ? { offTierUntracked: true } : {}),
@@ -780,7 +790,7 @@ export function mapRoute(
      * tier, which is the same honest gap as a caller who passed no targets.
      */
     nodes: route.nodes.map((nd) => mapNode(data, nd, tierOf, flux)),
-    edges: route.edges.map((e) => mapEdge(data, e)),
+    edges: route.edges.map((e) => mapEdge(data, e, flux)),
     ...(flux?.idle ? { fluxIdle: true as const } : {}),
     ...(from.restartCost !== undefined ? { restartCost: from.restartCost } : {}),
   };

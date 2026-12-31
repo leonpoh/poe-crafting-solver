@@ -46,14 +46,19 @@ export function contentHash(files) {
  *    kept asked for. The orbs' best-tier rule came with it (`floorFor`): it only makes a stronger orb worse, so a kept plan is
  *    either still the cheapest or plays odds the browser's check finds wrong, and is dropped and solved again.
  *  - 2026-12-30: a belt's flask charge tiers in hundredths (displayUnits.mjs). Ranges only: no odds, tier or id moved.
+ *  - 2026-12-31: weights found by POE2_HTC (known_weights.json, rune_weights.json, the Altered Collarbone's). Gloves, Crossbows
+ *    and swords start over (`MOVED`); a rune's or an Altered Collarbone's odds move only plans that play one. The rules of a
+ *    bone and of three essences changed with it: a plan that plays one has odds the browser's check finds wrong, and is
+ *    dropped and solved again; one that plays none (a first step never plays a bone) still costs what it says.
  */
-export const KEPT_AS = { 'f47949e71abd7f89': '397d280b11ac4851', 'b26a2b6b9e2c5426': '397d280b11ac4851', '2639376afaac11ea': '397d280b11ac4851', '872d8d71ed2fe743': '397d280b11ac4851', '15fae6ba5ab6903c': '397d280b11ac4851' };
+export const KEPT_AS = { 'f47949e71abd7f89': '397d280b11ac4851', 'b26a2b6b9e2c5426': '397d280b11ac4851', '2639376afaac11ea': '397d280b11ac4851', '872d8d71ed2fe743': '397d280b11ac4851', '15fae6ba5ab6903c': '397d280b11ac4851', 'b4ca334de16750d9': '397d280b11ac4851' };
 /** The bases whose odds changed under a kept hash (`KEPT_AS`), and when: their crafts are keyed apart from the ones kept before. */
 const JEWELLERY = [
   'Amulets', 'Amulets_1p5s', 'Amulets_2p2s', 'Amulets_2p3s', 'Amulets_2p4s', 'Amulets_3p2s', 'Amulets_4p2s', 'Amulets_5p1s',
   'Rings', 'Rings_1p5s', 'Rings_2p4s', 'Rings_4p2s', 'Rings_5p1s', 'Rings_genesis_caster', 'Rings_genesis_minion',
 ];
-const MOVED = { Daggers: '2026-12-30', ...Object.fromEntries([...JEWELLERY, 'Sceptres'].map((id) => [id, '1.0.1'])) };
+const REWEIGHED = ['Crossbows', 'Gloves_dex_int', 'Gloves_dex', 'Gloves_int', 'Gloves_str_dex', 'Gloves_str_int', 'Gloves_str', 'OneHand_Swords', 'TwoHand_Swords'];
+const MOVED = { Daggers: '2026-12-30', ...Object.fromEntries(REWEIGHED.map((id) => [id, '2026-12-31'])), ...Object.fromEntries([...JEWELLERY, 'Sceptres'].map((id) => [id, '1.0.1'])) };
 export const keptAs = (hash) => (Object.hasOwn(KEPT_AS, hash) ? KEPT_AS[hash] : hash);
 export const dataHash = () => keptAs(contentHash(DATA));
 export const priceHash = () => contentHash([PRICES]);

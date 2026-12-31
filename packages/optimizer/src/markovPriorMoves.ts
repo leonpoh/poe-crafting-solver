@@ -14,7 +14,7 @@
 
 import type { CopyIn, MoveIn, MoveStore } from './markovMoves.ts';
 import { HEAD_MASK, HEAD_SHIFT, I_LEN, I_PROB, I_PROB_CHUNK, I_STRIDE, LOCK_OFFER, MOVE_MASK, MOVE_SHIFT, OUT_MASK, OUT_SHIFT, R_HEAD, R_STRIDE, R_TO } from './markovMoves.ts';
-import { WEIGHTED_POOL } from './markovOffer.ts';
+import { blockLength, WEIGHTED_POOL } from './markovOffer.ts';
 import type { StateKey } from './markovState.ts';
 
 /** A finished build's moves, by state: what another build of the same craft may copy (`copyMoves`). */
@@ -56,16 +56,6 @@ export interface CopiedMoves extends CopyIn {
   readonly widest: number;
   /** The cheapest move's cost, restarts and free moves left out (`cheapestAction`); Infinity for none. */
   readonly cheapest: number;
-}
-
-/** How many floats a weighted offer's candidate block holds (`atomBlock`, markovOffer.ts), read from the block. */
-function blockLength(prob: Float64Array, at: number): number {
-  let j = at;
-  const atoms = prob[j++]!;
-  for (let a = 0; a < atoms; a++) { j++; const outs = prob[j++]!; j += 2 * outs; }
-  const scenarios = prob[j++]!;
-  for (let s = 0; s < scenarios; s++) { j++; const drops = prob[j++]!; j += drops + 3; }
-  return j - at;
 }
 
 /**

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Puts the site's source code in its public copy, which the footer's "Source code" link opens. The AGPL-3.0 asks for the
-# source of the version that is live, so run this after every merge to main.
+# source of the version that is live, so a scheduled task runs this after each of the site's updates.
 #
 #   sh scripts/publish-source.sh            # copies origin/main and pushes
 #   DRY_RUN=1 sh scripts/publish-source.sh  # makes the copy, checks it and prints where it is; pushes nothing

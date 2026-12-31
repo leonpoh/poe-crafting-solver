@@ -25,7 +25,7 @@ function reach(label: string): { adds: number; takes: number } | undefined {
   return undefined;
 }
 const count = (did: Did, on: 'lands' | 'removed'): number => did.changes.reduce((t, c) => {
-  const each = c.mods?.length ?? c.n ?? 1;
+  const each = c.either ? 1 : c.mods?.length ?? c.n ?? 1;
   // A swap is one off and one on.
   return t + (c.on === on || c.on === 'swapped' ? each : 0);
 }, 0);

@@ -3,8 +3,9 @@
 // (`Dest`). LevelLadder.tsx only draws what this says, so a test can read every card of a plan with no page (cardResults.test.ts).
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { changesBetween } from '../lib/policyPath.ts';
+import { barsFor } from '../lib/rerollBars.ts';
 import { isReforge } from '../lib/stateWords.ts';
-import { didNoWanted, didOfMods, goKey, landedTexts, landsOrLoses, removedTexts, rollWords, startsAnew, tradedSide, unlevelledDid, type Did, type End, type Go } from './cardFacts.ts';
+import { didNoWanted, didOfMods, goKey, landedTexts, landsOrLoses, removedTexts, rollWords, startsAnew, unlevelledDid, type Did, type End, type Go } from './cardFacts.ts';
 import { inWayOf, modsOf, ruinedAlike } from './cardRows.ts';
 import { moveName, onOwnItem, partWords, wantedCount } from './cardWords.tsx';
 import { asMade } from './essenceCarried.ts';
@@ -13,13 +14,14 @@ import { levelNotes, lowRollNotes } from './junkLevels.ts';
 import { junkLevelsOf } from './keyLevels.ts';
 import { lockMoves, type Move } from './lockGroups.tsx';
 import { blocksWanted, copiedBy, foldFinishes, inWayLine, isSpare, leftover, lowLine, namedOn, numberless, spareLine } from './lowRoll.ts';
-import { markAdded, removedLines, type MiniLine } from './MiniCard.tsx';
+import { changedLines } from './lineChanges.ts';
+import type { MiniLine } from './MiniCard.tsx';
 import { keptAfter, NONE, type KeptRules } from './ownKept.ts';
 import { alikeDrawn, perWanted, type FinishOf, type RealFinish } from './realFinish.ts';
 import { lacking } from './resultNotes.tsx';
 import { rowWords } from './rowWords.ts';
 import { allowedWords, capOn, craftedJunkWords, isCarved, isLocked, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
-import { copyKept, landedAgain, markedAlike } from './twinNames.ts';
+import { landedAgain, markedAlike } from './twinNames.ts';
 import { saysUnwanted, unwantedLine, type CrossedOut } from './unwantedWords.ts';
 import type { WhyResult } from './why.ts';
 import { isStartOver, MARK_LINE, marksOn, modWords, type WalkStep } from './words.ts';
@@ -77,14 +79,16 @@ export interface LevelFacts {
   /** Does the card a result leads to say how low its junk sits? */
   readonly notesTo: (r: Pick<Result, 'toRow' | 'toSpot'>) => boolean;
   readonly plainLines: (n: EnginePolicyNode, levels?: boolean) => MiniLine[];
-  /** Each mod the solver can't tell from others, by its `MiniLine.id`. */
+  /** The mods the solver can't tell apart, by their `MiniLine.id`. */
   readonly either: ReadonlyMap<string, EitherName>;
 }
 
-/** A mod the solver can't tell from others: its own words, and the words and `id` of them all. */
-export interface EitherName { readonly one: string; readonly all: string; readonly id: string }
+/** Mods the solver can't tell apart: each one's own words, and the words of them all. */
+export interface EitherName { readonly ones: readonly string[]; readonly all: string }
 export const eitherNames = (finishOf: FinishOf | undefined, look: ItemLook, named: LevelFacts['named']): ReadonlyMap<string, EitherName> =>
-  new Map([...finishOf?.twins ?? []].map(([w, both]) => [w, { one: look.wanted(w).join(', '), all: named([w]), id: both.join('|') }] as const).filter(([, x]) => x.one !== x.all));
+  new Map([...finishOf?.twins?.values() ?? []].map((both) => [classId(both), { ones: both.map((w) => look.wanted(w).join(', ')), all: named([both[0]!]) }] as const));
+/** The `MiniLine.id` of every mod of such a class. */
+const classId = (both: readonly string[]): string => `one of ${both.join('|')}`;
 
 /** Where a result's link, and a click on its item, takes you. */
 export type Dest =
@@ -269,7 +273,8 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
   /** A mod's words as the one line that stands for it and those it can't be told from ("Fire or Lightning"). */
   const eitherOf = (l: MiniLine): MiniLine => {
     const x = l.k === 'want' && l.id !== undefined ? either.get(l.id) : undefined;
-    return x && l.t.startsWith(x.one) ? { ...l, id: x.id, t: `${x.all}${l.t.slice(x.one.length)}` } : l;
+    const one = x && !l.t.startsWith(x.all) ? x.ones.find((w) => l.t.startsWith(w)) : undefined;
+    return one !== undefined ? { ...l, t: `${x!.all}${l.t.slice(one.length)}` } : l;
   };
   /** A mod that came off, in the words the card draws it in. */
   const yours = (t: string): string => { const was = linesOf(lead.node, false); return ownWords(inWords(was.map(eitherOf)), inWords(owned(was).map(eitherOf)))(t); };
@@ -292,12 +297,8 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     const alch = /^Alch/i.test(by(r).label), reforge = isReforge(by(r).label);
     const [was, now] = pairUp(linesOf(lead.node, false), o.lines, eitherOf);
     const lines = alch ? bySide([...now.map((l) => ({ ...l, added: true })), ...was.map((l) => ({ ...l, removed: true }))])
-      : bySide(copyKept([...newAtLevel(markAdded(was, now, true, reforge), saysLevel(lead) ? did : undefined), ...removedLines(was, now, true, reforge)], was, now));
+      : bySide(newAtLevel(changedLines(was, now, reforge), saysLevel(lead) ? did : undefined));
     if (!alch && !reforge && !lines.some((l) => l.added || l.removed)) {
-      // A mod in the way and plain junk are drawn alike, and the words say one came off and the other landed.
-      const traded = tradedSide(r.did), junk = (l: MiniLine): boolean => l.side === traded && l.k === 'junk' && !l.fractured && !l.crafted;
-      const [off, on] = [was, lines].map((ls) => ls.filter(junk).at(-1));
-      if (traded && off && on) return bySide([...lines.map((l) => (l === on ? { ...l, added: true } : l)), { ...off, removed: true }]);
       const swap = levelSwap(before, lines), to = r.item;
       // The two names the other way round, not a junk mod that landed at another level.
       const turned = (to.desecratedTarget !== lead.node.desecratedTarget || to.fracturedTarget !== lead.node.fracturedTarget);
@@ -310,7 +311,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
   const outcome = (r: Result): { rarity: EnginePolicyNode['rarity']; lines: MiniLine[]; base?: string } => {
     const o = outcomeOf(r);
     return desecratesBy(r) && !o.lines.some((l) => l.desecrated)
-      ? { ...o, lines: markAdded(before, o.lines).map(({ added, ...l }) => (added && l.k === 'want' ? { ...l, desecrated: true } : l)) }
+      ? { ...o, lines: changedLines(before, o.lines).flatMap(({ added, ...l }) => (l.removed ? [] : added && l.k === 'want' ? { ...l, desecrated: true } : l)) }
       : o;
   };
   /** The item as a roll leaves it, read from the roll's words: the item before, plus what landed, minus what came off. */
@@ -428,7 +429,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     const to = r.item;
     const done = r.kind === 'done' && !r.then;
     const cost = done ? r.fin?.node.expectedCost ?? 0 : to.expectedCost;
-    const at = lead.node.rerollAbove !== undefined ? [lead.node.rerollAbove] : lines?.get(done ? r.fin?.key ?? '' : to.key);
+    const at = lead.node.rerollAbove !== undefined ? barsFor(lead.node, done ? r.fin?.node ?? to : to) : lines?.get(done ? r.fin?.key ?? '' : to.key);
     if (cost === undefined || !at?.length) return undefined;
     const over = new Set(at.map((x) => cost > x));
     return over.size === 1 ? [...over][0] : undefined;
@@ -475,8 +476,8 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
  * once both are. A roll that lands or takes the second read as three changes, so both items name them the first way there.
  */
 const pairUp = (was: MiniLine[], now: MiniLine[], eitherOf: (l: MiniLine) => MiniLine): [MiniLine[], MiniLine[]] => {
-  const count = (ls: readonly MiniLine[], id: string | undefined) => ls.filter((l) => l.k === 'want' && l.id === id).length;
-  const as = (ls: MiniLine[], other: readonly MiniLine[]) => ls.map((l) => { const x = eitherOf(l); return x !== l && count(other, x.id) > 0 ? x : l; });
+  const asOne = (ls: readonly MiniLine[], id: string | undefined) => ls.some((l) => l.k === 'want' && l.id === id && eitherOf(l) === l);
+  const as = (ls: MiniLine[], other: readonly MiniLine[]) => ls.map((l) => { const x = eitherOf(l); return x !== l && asOne(other, l.id) ? x : l; });
   return [as(was, now), as(now, was)];
 };
 
@@ -532,21 +533,22 @@ export function linesReader(look: ItemLook, named: (w: readonly string[]) => str
     const both = look.bothSides?.(modWords(x.text)) ? look.wanted(modWords(x.text), x.type).join(', ') : named([modWords(x.text)]);
     return twins?.has(modWords(x.text)) && !eitherIn(n, x) ? look.wanted(modWords(x.text)).join(', ') : both;
   };
-  /** Which mod it is, as far as the solver tells: two it keeps as one are one, and an essence's is never the rolled one beside it. */
-  const idIn = (n: EnginePolicyNode, x: PolicyMod): string => {
-    if (x.essence) return `made ${essenceWords(x).join('|')}`;
-    const w = modWords(x.text), both = twins?.get(w);
-    return `${n.craftedTarget?.text === x.text ? 'crafted ' : ''}${both && eitherIn(n, x) ? both.join('|') : w}`;
+  /**
+   * Which mod it is: the solver's own (`PolicyMod.id`; by its words in a plan saved before it had one), where it keeps two as one either
+   * of them, and an emotion's apart from the same mod rolled. A low roll is another mod than a good one, whatever takes its place.
+   */
+  const idOf = (x: PolicyMod, low = false): string => {
+    const w = modWords(x.text), both = x.essence ? undefined : twins?.get(w);
+    return `${low ? 'low ' : ''}${both ? classId(both) : x.id ?? (x.essence ? `made ${w}` : w)}`;
   };
   const essenceWords = (x: PolicyMod): readonly string[] => finishOf?.essences?.get(modWords(x.text)) ?? [modWords(x.text)];
-  const lowId = (x: PolicyMod): string => (twins?.get(modWords(x.text)) ?? [modWords(x.text)]).join('|');
   // `levels`: say where each junk mod sits against the Whittling line. Off only where the card stands for
   // several states the solver tells apart by junk level, or for an item drawn from another state's lines.
   /** The mod that a mod in the way is a second copy of (`copiedBy`), by name. */
   const copyName = (n: EnginePolicyNode, x: PolicyMod): string | undefined => { const of = copiedBy(n, x); return of && nameIn(n, of); };
   return (n: EnginePolicyNode, levels = true): MiniLine[] => { const lacks = n.blocked.length && goal ? lacking(goal, n, finishOf?.slots?.(n.key)) : undefined; return bySide([
-    ...n.present.map((x): MiniLine => isSpare(n, x, look, essenceWords(x)) ? { t: spareLine(nameIn(n, x), n.present.some((y) => !y.essence && y.type === x.type && numberless(y.text) === numberless(essenceWords(x)[0]!) && eitherIn(n, y))), k: 'junk', side: x.type, spare: nameIn(n, x),
-      ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) ? { fractured: true } : {}) } : ({ id: idIn(n, x), t: `${nameIn(n, x)}${n.craftedTarget?.text === x.text ? ' (crafted)' : x.essence ? madeBy(look, x) : ''}`, k: 'want' as const, side: x.type,
+    ...n.present.map((x): MiniLine => isSpare(n, x, look, essenceWords(x)) ? { id: idOf(x), t: spareLine(nameIn(n, x), n.present.some((y) => !y.essence && y.type === x.type && numberless(y.text) === numberless(essenceWords(x)[0]!) && eitherIn(n, y))), k: 'junk', side: x.type, spare: nameIn(n, x),
+      ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) ? { fractured: true } : {}) } : ({ id: `${n.craftedTarget?.text === x.text ? 'crafted ' : ''}${idOf(x)}`, t: `${nameIn(n, x)}${n.craftedTarget?.text === x.text ? ' (crafted)' : x.essence ? madeBy(look, x) : ''}`, k: 'want' as const, side: x.type,
       // An essence's mod prints like the rolled one it may sit beside: tagged by where it came from, never by the
       // rolled mod's tier ("S1" on a Greater Essence's Cold Resistance beside a rolled tier 3 one, 2026-12-10).
       ...(x.essence ? { tier: 'essence' as const, ...(finishOf?.essences?.has(modWords(x.text)) ? { stands: look.wanted(modWords(x.text)).join(', ') } : {}) } : x.tier !== undefined ? { tier: look.tier?.(modWords(x.text), x.tier, x.type) ?? x.tier } : {}), ...(x.extra ? { extra: true } : {}),
@@ -554,9 +556,9 @@ export function linesReader(look: ItemLook, named: (w: readonly string[]) => str
       ...(isLocked(n, x) || n.fracturedAlso?.includes(x.text) === true || look.fractured?.(modWords(x.text), x.type) ? { fractured: true } : {}) })),
     // A Desecration can land a wanted mod below its tier: that low roll is the item's desecrated mod (green),
     // and the reason a plan reaches for the Omen of Light (a player's report, 2026-11-20).
-    ...n.blocked.map((x, i) => ({ id: lowId(x), t: lowLine(look, modWords(x.text), named, x.type), k: 'low' as const, side: x.type, ...(!look.anyTier?.(modWords(x.text), x.type) && (blocksWanted(x, lacks, look.families) || finishOf?.blocks?.(n.key, x.text) === true) ? { blocks: true } : {}), ...(levels ? { note: lowRollNotes(n, look, keepsLow)[i] } : {}), ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) || n.fracturedAlso?.includes(x.text) ? { fractured: true } : {}) })),
-    ...junkLines(n, 'prefix', levels ? levelNotes(n, 'prefix', look) : [], look.later === 'prefix' ? nextPart : 0, copyName, finishOf?.wayOf),
-    ...junkLines(n, 'suffix', levels ? levelNotes(n, 'suffix', look) : [], look.later === 'suffix' ? nextPart : 0, copyName, finishOf?.wayOf),
+    ...n.blocked.map((x, i) => ({ id: idOf(x, true), t: lowLine(look, modWords(x.text), named, x.type), k: 'low' as const, side: x.type, ...(!look.anyTier?.(modWords(x.text), x.type) && (blocksWanted(x, lacks, look.families) || finishOf?.blocks?.(n.key, x.text) === true) ? { blocks: true } : {}), ...(levels ? { note: lowRollNotes(n, look, keepsLow)[i] } : {}), ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) || n.fracturedAlso?.includes(x.text) ? { fractured: true } : {}) })),
+    ...junkLines(n, 'prefix', levels ? levelNotes(n, 'prefix', look) : [], look.later === 'prefix' ? nextPart : 0, copyName, idOf, finishOf?.wayOf),
+    ...junkLines(n, 'suffix', levels ? levelNotes(n, 'suffix', look) : [], look.later === 'suffix' ? nextPart : 0, copyName, idOf, finishOf?.wayOf),
     ...lockedOn(n, look),
     // A jewel's crafted mod from Potent Liquid Contempt: it takes a slot on its side and opens one on the other,
     // and it comes fractured (comesFractured.ts): nothing takes it off, so it is drawn locked.
@@ -568,14 +570,14 @@ export function linesReader(look: ItemLook, named: (w: readonly string[]) => str
 }
 
 /** One side's junk lines: the mods in the way first, by name, then plain junk, each with its level note. */
-function junkLines(n: EnginePolicyNode, side: 'prefix' | 'suffix', notes: readonly string[], later = 0, copyName: (n: EnginePolicyNode, x: PolicyMod) => string | undefined = () => undefined, wayOf?: FinishOf['wayOf']): MiniLine[] {
+function junkLines(n: EnginePolicyNode, side: 'prefix' | 'suffix', notes: readonly string[], later: number, copyName: (n: EnginePolicyNode, x: PolicyMod) => string | undefined, idOf: (x: PolicyMod) => string, wayOf?: FinishOf['wayOf']): MiniLine[] {
   // A split craft's first step aims for one side only: a mod on the other side may be one you want, and the next
   // step works on that side. Calling it junk read as if a fire resistance you asked for were thrown away (2026-12-09).
   const word = later ? partWords(side, later) : side === 'prefix' ? 'Junk prefix' : 'Junk suffix';
   const inWay = (n.obstacles ?? []).filter((x) => x.type === side);
   const obstacles = inWay.length;
   // A Fracturing Orb can lock a mod in the way too: the solver names that one, where plain junk is only a side.
-  const locked = (i: number): boolean => { const x = inWay[i]?.text; return x !== undefined && (n.fracturedTarget === x || n.fracturedAlso?.includes(x) === true); };
+  const locked = (i: number): boolean => { const x = inWay[i]; return x !== undefined && isLocked(n, x); };
   const all = obstacles + (side === 'prefix' ? n.junkPrefixes : n.junkSuffixes);
   const facts = inWay.map((x) => wayOf?.(n.key, x));
   // The bone's junk is the one in the way where the plan says so, else the last plain one.
@@ -586,7 +588,7 @@ function junkLines(n: EnginePolicyNode, side: 'prefix' | 'suffix', notes: readon
     const copy = i < obstacles ? copyName(n, inWay[i]!) : undefined, way = i < obstacles && copy === undefined ? inWay[i]! : undefined;
     return {
       t: copy !== undefined ? spareLine(copy) : way ? inWayLine(way.text) : note && !later ? `${word} (${note})` : word, k: 'junk' as const, side,
-      ...(copy !== undefined ? { spare: copy } : {}), ...(way ? { id: `in the way ${way.text}`, inWay: true, ...(facts[i]?.blocks ? { blocks: true } : {}) } : {}),
+      ...(i < obstacles ? { id: idOf(copy !== undefined && inWay[i]!.id === undefined ? { ...inWay[i]!, essence: true } : inWay[i]!) } : {}), ...(copy !== undefined ? { spare: copy } : {}), ...(way ? { inWay: true, ...(facts[i]?.blocks ? { blocks: true } : {}) } : {}),
       ...(later && i >= obstacles ? { later: true } : {}), ...(note && later ? { note } : {}),
       ...(n.desecratedJunk === side && i === carved ? { desecrated: true } : {}),
       ...((n.fracturedJunk === side && i === obstacles) || locked(i) ? { fractured: true } : {}),

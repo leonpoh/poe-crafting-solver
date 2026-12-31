@@ -7,6 +7,8 @@ import type { EngineMarkovResult } from '../lib/engineTypes.ts';
 import type { Level, WalkStep } from './words.ts';
 import { chanceWords } from './words.ts';
 import { markedUse } from './cardWords.tsx';
+import { planView } from './planView.ts';
+import type { FinishOf } from './realFinish.ts';
 import { withNumbers } from './withNumbers.ts';
 import type { Caps, ItemLook } from './StateStrip.tsx';
 import { Shape } from './LevelLadder.tsx';
@@ -103,7 +105,7 @@ function whereWords(r: MapResult, done: string): string {
   return r.via ? `${r.via}, then ${r.far ? 'more moves, then ' : ''}${to}` : to;
 }
 
-export function PlanMap({ part = false, more = false, lockIn = false, m, levels, steps, caps, look, icons, money, together = (xs) => xs.map(money), estimate, cost, onOpen, onClose }: {
+export function PlanMap({ part = false, more = false, lockIn = false, m, levels, steps, finishOf, caps, look, icons, money, together = (xs) => xs.map(money), estimate, cost, onOpen, onClose }: {
   /** One step of a craft made of several: the map, its costs and its last card are this step's. */
   part?: boolean;
   /** Another step follows: the last card is this step done, not the item finished. */
@@ -112,6 +114,8 @@ export function PlanMap({ part = false, more = false, lockIn = false, m, levels,
   levels: readonly Level[];
   /** The walkthrough the step cards draw (every card, `LADDER_CARDS`). */
   steps: readonly WalkStep[];
+  /** The item each finishing move really leaves (realFinish.ts), as the step cards have it. */
+  finishOf?: FinishOf | undefined;
   caps: Caps;
   look: ItemLook;
   icons: (label: string) => ReactNode;
@@ -128,7 +132,9 @@ export function PlanMap({ part = false, more = false, lockIn = false, m, levels,
   onOpen: (key: string) => void;
   onClose: () => void;
 }) {
-  const data = useMemo(() => planMap(m, levels, steps, look.slotOf), [m, levels, steps, look.slotOf]);
+  const data = useMemo(() => planMap(m, planView({ levels, steps, goal: m.nodes.find((n) => n.isGoal), finishOf, look, caps, more, lockIn, ...(look.nextPart === undefined ? {} : { nextPart: look.nextPart }) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `look` and `caps` are fresh each draw and say the same: every card is read once
+    [m, levels, steps, finishOf, look.slotOf]);
   // Levels opened past their main steps, or every level ('all': "Show every step").
   const [open, setOpenLevels] = useState<ReadonlySet<number> | 'all'>(() => new Set());
   const f = useMemo(() => foldMap(data, open), [data, open]);
@@ -496,7 +502,7 @@ function CardDetail({ card, data, icons, words, moveOf, estimate, done, onPick, 
           return (
             <li key={i} className={`pm-r pm-r-${kindOf(r)}`}>
               <span className="pm-r-p">{approx}{pct(r.p)}</span>
-              <span className="pm-r-what">{pieces(words(r.what))}</span>
+              <span className="pm-r-what">{pieces(r.what)}</span>
               {to.kind === 'card'
                 ? <button type="button" className="sc-link pm-r-to" onClick={() => onPick(to.id)}>→ {whereWords(r, done)}</button>
                 : <span className="pm-r-to">→ {whereWords(r, done)}</span>}

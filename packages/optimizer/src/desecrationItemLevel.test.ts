@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { whiteItem } from '../../engine/src/index.ts';
 import { loadShippedPatch } from '../../engine/src/loadPatch.ts';
-import { desecrationBossAnySideProbability, desecrationBossProbability } from '../../engine/src/probability.ts';
+import { desecrationOfferChance } from '../../engine/src/bone.ts';
+import { desecrationBossProbability } from '../../engine/src/probability.ts';
 import { loadFrozenPrices } from './frozenPrices.ts';
 import { markovFromItem } from './markovFromItem.ts';
 
@@ -19,9 +20,9 @@ describe('a boss omen never draws a mod above the item level', () => {
     expect(data.mods.get(CARVED)!.tiers.every((t) => t.ilvl === 65)).toBe(true);
     const rare = (level: number) => ({ ...whiteItem(wands, level), rarity: 'rare' as const });
     expect(desecrationBossProbability(data, rare(82), CARVED, { omen: 'sovereign' })).toBeGreaterThan(0);
-    expect(desecrationBossAnySideProbability(data, rare(82), CARVED, { omen: 'sovereign' })).toBeGreaterThan(0);
+    expect(desecrationOfferChance(data, rare(82), CARVED, { boss: 'sovereign' })).toBeGreaterThan(0);
     expect(desecrationBossProbability(data, rare(60), CARVED, { omen: 'sovereign' })).toBe(0);
-    expect(desecrationBossAnySideProbability(data, rare(60), CARVED, { omen: 'sovereign' })).toBe(0);
+    expect(desecrationOfferChance(data, rare(60), CARVED, { boss: 'sovereign' })).toBe(0);
   });
 
   it('the true cost refuses it as a target, naming the item level', () => {

@@ -6,6 +6,7 @@ import {
   addDraws, bare, boneLandings, desecrationCandidates, doubleExaltChances, floorOf, moveCheck, moveOutcomes, offerChances, rollBone, rollMove, rollOffers, takeOffer,
   type EmuAdded, type EmuMove, type EmuOutcome,
 } from '../../packages/engine/src/emulate.ts';
+import { boneAllIn } from '../../packages/engine/src/bone.ts';
 import { bossOmenAllowed, desecrationBoneFor, GNAWED_BONE_MAX_ITEM_LEVEL } from '../../packages/engine/src/probability.ts';
 import { limitsOf, magicLimits } from '../../packages/engine/src/item.ts';
 import { floorFor } from '../../packages/engine/src/pool.ts';
@@ -531,21 +532,12 @@ export function oddsOf(data: PatchData, item: ItemState, move: EmuMove, starred:
         return c.tiers.map((t) => ({ p: (p * t.w) / sum, item: left, added: { modId: c.mod.id, side: c.side, tierName: t.name } }));
       });
     });
-    const weights = new Map(lands.flatMap((l) => l.cands.map((c) => [c.mod.id, c.w] as const)));
+    const weights = new Map(lands.flatMap((l) => l.cands.flatMap((c) => (c.carved ? [] : [[c.mod.id, c.w] as const]))));
     let starChance: number | undefined;
     if (starred.size > 0) starChance = lands.reduce((sum, { p: at, cands }) => {
-      // P(at least one starred mod among the three offers), exact: one minus the chance that every draw misses them.
-      const W = cands.reduce((s, c) => s + c.w, 0);
-      const out = cands.filter((c) => !starred.has(c.mod.id) || had.has(c.mod.id));
-      const wOut = out.reduce((s, c) => s + c.w, 0);
-      if (cands.length <= 3) return sum + (out.length === cands.length ? 0 : at);
-      let none = 0;
-      for (const a of out) for (const b of out) {
-        if (a === b) continue;
-        const left = W - a.w - b.w;
-        none += (a.w / W) * (b.w / (W - a.w)) * (left > 0 ? (wOut - a.w - b.w) / left : 0);
-      }
-      return sum + at * (1 - none);
+      // P(at least one starred mod among the three offers): one minus the chance that all three miss them.
+      const misses = boneAllIn(cands, cands.map((c) => (!starred.has(c.mod.id) || had.has(c.mod.id) ? 1 : 0)));
+      return sum + at * (1 - misses);
     }, 0);
     const comesOff = lands.some((l) => l.removed) ? `${move.side ? `The ${move.side}es are` : 'The item is'} full, so the bone takes a random ${move.side ?? 'modifier'} off first. ` : '';
     return withEstimates(data, item, {

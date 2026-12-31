@@ -24,6 +24,8 @@ describe('family siblings — crafts that have none are untouched', () => {
   // offered the essence (`perfectEssenceOutcomes`), which moved the bare item's cost by 5 parts in 100 million.
   // All re-recorded 2026-12-30: a modifier's best tier now lands under a stronger orb's floor (the game's Minimum Modifier
   // Level), which was meant to move them. With that rule alone switched off, every one still matched its old recording.
+  // All but the desecrated target's re-recorded 2026-12-31: a bone settles its side first and offers one desecrated
+  // modifier for certain (bone.ts), which was meant to move them. With bones left out, every one cost the same before and after.
   // On the sheet it was recorded on: the frozen sheet without the prices added 2026-12-03.
   const asRecorded = loadFrozenPricesAsRecorded();
 

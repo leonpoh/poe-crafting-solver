@@ -61,6 +61,8 @@ node "$ROOT/tools/refresh/apply_patch_notes.mjs" "$CACHE"
 # The rune pools ("Can roll <X> modifiers"): rebuilt from RePoE each run like the normal pools (apply_runes.mjs).
 npx tsx "$ROOT/tools/refresh/apply_runes.mjs"
 node "$ROOT/tools/refresh/apply_tablets.mjs" "$CACHE"
+# Weights the sources above leave to a guess, each with where it comes from
+node "$ROOT/tools/refresh/apply_known_weights.mjs"
 node "$ROOT/tools/refresh/apply_jewels.mjs" "$CACHE"
 node "$ROOT/tools/refresh/apply_radius_leads.mjs"
 node "$ROOT/tools/refresh/apply_altered.mjs" "$CACHE"

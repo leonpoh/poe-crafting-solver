@@ -26,8 +26,6 @@ export const G_NONE = 0;
 export const G_OPEN2 = 1;
 /** A Whittled Chaos: offered where Whittling can read levels, and below what it is worth (`whittle.worth`). */
 export const G_WHITTLE = 2;
-/** Essence of the Abyss: no desecrated mod and no crafted mod on the item. */
-export const G_ABYSS = 3;
 /** A liquid emotion: no crafted mod on the item. */
 export const G_NO_EXTRA = 4;
 /** A Forgemark or Bloodvial on `on`: nothing fractured, and that mod on the item. */
@@ -155,8 +153,8 @@ export function describeDefs(defs: readonly ActionDef[], index: (a: McAction) =>
     if (d.lock !== undefined) parts.push(`lock=${bits(d.lock)}`);
     parts.push(`dist=${distLine(d.dist, bits)}`);
     if (d.atoms) {
-      parts.push(`atoms=${d.atoms.atoms.map((a) => `${bits(a.m)}[${a.outs.map(([k, q]) => `${k}@${bits(q)}`).join(',')}]`).join(';')}`);
-      parts.push(`scen=${d.atoms.scenarios.map((s) => `${bits(s.p)}/${s.drop.join('.')}`).join(';')}`);
+      parts.push(`atoms=${d.atoms.atoms.map((a) => `${bits(a.m)}/${a.side + (a.carved ? 2 : 0)}[${a.outs.map(([k, q]) => `${k}@${bits(q)}`).join(',')}]`).join(';')}`);
+      parts.push(`scen=${d.atoms.scenarios.map((s) => `${bits(s.p)}/${s.side}/${s.drop.join('.')}`).join(';')}`);
     }
     lines.push(parts.join(' '));
   }
@@ -342,7 +340,7 @@ export function buildProgram(x: ProgramInputs): Program {
   if (x.abyssMark !== undefined && x.desecratable) {
     for (const sd of [undefined, 'prefix', 'suffix'] as const) {
       if (sd && !x.crystallisationOk(sd)) continue;
-      entry(R, { currency: 'perfect-essence', target: x.abyssMark, ...(sd ? { side: sd } : {}) }, 12, [side(sd)], { gate: G_ABYSS });
+      entry(R, { currency: 'perfect-essence', target: x.abyssMark, ...(sd ? { side: sd } : {}) }, 12, [side(sd)]);
     }
   }
   for (const i of x.perfectTargets) {

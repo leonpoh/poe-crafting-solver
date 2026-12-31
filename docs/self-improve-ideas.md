@@ -117,15 +117,6 @@ UI and copy ideas the loop found but does not build: each waits for a mockup and
   offered is a design question. (The other gap logged with it, a Chaos Orb that rolls back the mod it removed keeping
   the old numbers, was fixed 2026-12-21: `withRolls` rolls every mod the move added afresh.)
 
-- **The three Essence of the Infinite modifiers can't be told apart on screen (found 2026-12-21, not changed).** The
-  data words Strength's, Dexterity's and Intelligence's alike, "+# to Strength, Dexterity or Intelligence", so the
-  modifier picker lists the same line two or three times, and the simulator draws "+26 to Strength, Dexterity or
-  Intelligence" on the item where the game prints one attribute. (Reading a pasted item was fixed the same day,
-  `matcher` in resolveMods.ts. The simulator names the one attribute since 2026-12-29, `itemWords`; the planner's
-  picker still does not.) Two things to settle first: the label, and whether the player chooses the attribute or
-  the essence picks it at random. The planner takes the picked one as certain, which nothing in the repo traces; if it is
-  random, those steps read too cheap.
-
 - **With the Omen of Whittling almost free, a plan can read too cheap (found 2026-12-23, not changed).** Random crafts
   were solved and played out on the game emulator (`auditCraft`). With the omen at 0.5 ex and the stronger Chaos Orbs at 2 to
   3 ex, a few plans cost more played than stated (white Gloves_dex_int, 1,451 ex stated against about 2,340 played), and
@@ -189,6 +180,6 @@ UI and copy ideas the loop found but does not build: each waits for a mockup and
 - **2026-12-31 — Tablets, "Why this plan" when it mostly rolls straight up.** The sentence lists "(Transmute, Augment, Regal, Exalt)"
   (`why.direct`, `src/simple/TabletPlan.tsx`), and such a plan can also use an Orb of Alchemy. New words on the page, so it waits.
 
-- **2026-12-31 — An item level too low for a Perfect Essence is not said before the solve.** `levelFor` (`src/simple/impossible.ts`) asks no
-  item level of a Perfect Essence's modifier, but the data gives each one a level (5 to 72) and the solver offers no essence below it. The
-  page could say so beside the modifier, as it does for a rolled one. Not measured on the page yet.
+- **2026-12-31 — "Pick a lower tier" for a modifier with one tier.** An item level too low for a Perfect Essence's modifier is now said
+  before the solve, in the words used for a rolled one (`cant.level`), which also say "Pick a lower tier". These modifiers have only one, so
+  words of their own ("Pick a higher item level.") would fit better. New words in nine languages, so it waits for a go-ahead.

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes.ts';
 import { levelsOf, walkthrough, LADDER_CARDS } from './words.ts';
+import { planView } from './planView.ts';
 import { foldId, foldMap, planMap, MAIN_MAX } from './planMap.ts';
 import { layoutOf } from './PlanMap.tsx';
 
@@ -12,7 +13,7 @@ const edge = (from: string, to: string, prob: number, action = 'x'): EnginePolic
 const life = { text: '+# to maximum Life', tier: 1, type: 'prefix' } as never;
 const plan = (nodes: EnginePolicyNode[], edges: EnginePolicyEdge[]) =>
   ({ applicable: true, feasible: true, expectedCost: 5, bound: 'exact', nodes, edges }) as unknown as EngineMarkovResult;
-const mapOf = (m: EngineMarkovResult) => planMap(m, levelsOf(m), walkthrough(m, (n) => n.key, LADDER_CARDS));
+const mapOf = (m: EngineMarkovResult, cap = LADDER_CARDS) => planMap(m, planView({ levels: levelsOf(m), steps: walkthrough(m, (n) => n.key, cap), goal: m.nodes.find((n) => n.isGoal), finishOf: undefined, look: { base: 'Item', wanted: (t) => [t] }, caps: { prefixes: 3, suffixes: 3 } }));
 
 // The same small plan as LevelLadder.test.tsx: Transmute (1.1) → Augment (1.2) → Regal (1.3), the Regal's miss a new base.
 const small = plan([
@@ -46,7 +47,7 @@ describe('the plan as a map', () => {
       node('B', { rarity: 'rare', junkPrefixes: 1, action: 'Exalt + Omen of Dextral Exaltation' }), node('C', { rarity: 'rare', junkPrefixes: 1, junkSuffixes: 1, action: 'Annul' }),
       node('A2', { rarity: 'rare', junkSuffixes: 1, action: 'Chaos Orb' }), node('G', { isGoal: true, rarity: 'rare', present: [life] }),
     ], [edge('S', 'A', 0.7), edge('S', 'B', 0.2), edge('S', 'A2', 0.1), edge('A', 'S', 0.5), edge('A', 'G', 0.5), edge('B', 'C', 1), edge('C', 'A', 1), edge('A2', 'S', 0.5), edge('A2', 'G', 0.5)]);
-    const d = planMap(far, levelsOf(far), walkthrough(far, (n) => n.key, 2));
+    const d = mapOf(far, 2);
     const on = d.byId.get('1-1')!.results;
     const past = on.find((r) => r.via)!;
     expect(past.via).toMatch(/Exalted Orb.*Omen of Dextral Exaltation/);
@@ -59,7 +60,7 @@ describe('the plan as a map', () => {
   it('folds a level\'s rarely reached cards into one chip, and arrows into them go into the chip', () => {
     // One Chaos Orb from the start: the goal 10%, one common junk state (60%) and 30 rare ones (1% each),
     // each of which takes the same Chaos again. Kept apart by their junk counts, so none fold into one card.
-    const rare = Array.from({ length: 30 }, (_, i) => node(`R${i}`, { junkPrefixes: 1 + (i % 3), junkSuffixes: Math.floor(i / 3), rarity: 'rare', action: `Chaos Orb ${i}`, actionCost: 1 }));
+    const rare = Array.from({ length: 30 }, (_, i) => node(`R${i}`, { junkPrefixes: 1 + (i % 3), junkSuffixes: 1 + Math.floor(i / 3), rarity: 'rare', action: `Chaos Orb ${i}`, actionCost: 1 }));
     const nodes = [
       node('S', { isStart: true, rarity: 'rare', action: 'Chaos Orb', actionCost: 1 }),
       node('C', { junkPrefixes: 3, rarity: 'rare', action: 'Chaos Orb', actionCost: 1 }),

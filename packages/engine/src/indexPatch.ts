@@ -2,6 +2,7 @@
 // loadPatch.ts (which touches node:fs) so the browser/worker can build a snapshot without pulling any
 // Node builtins into the bundle.
 
+import { namedForItsAttribute } from './attributeWords.ts';
 import type { ItemBase, Mod, PatchData } from './types.ts';
 
 export interface ModsFile { readonly patch: string; readonly mods: Mod[]; }
@@ -13,7 +14,7 @@ export function indexPatch(modsFile: ModsFile, basesFile: BasesFile): PatchData 
     throw new Error(`mixed-patch data: mods=${modsFile.patch} bases=${basesFile.patch}`);
   }
   const mods = new Map<string, Mod>();
-  for (const m of modsFile.mods) mods.set(m.id, m);
+  for (const m of modsFile.mods) mods.set(m.id, namedForItsAttribute(m));
   const bases = new Map<string, ItemBase>();
   for (const b of basesFile.items) bases.set(b.id, b);
   return { patch: modsFile.patch, mods, bases };

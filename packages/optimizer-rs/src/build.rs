@@ -4,6 +4,7 @@
 //! offer's candidate mods (markovOffer.ts `atomBlock`) after its odds.
 
 use crate::actions::{Def, Program, WEIGHTED_POOL};
+use crate::desecrate::{carved_counts, Offer};
 use crate::space::{Host, Space, ANY_SIDE};
 use crate::state::{locked_targets, State, FRAC_MULTI_DEAD};
 
@@ -52,41 +53,49 @@ fn sums(m: &[f64], f: &[f64]) -> (f64, f64, f64) {
     (g, q, r)
 }
 
-/// `atomBlock`: atoms (outcomes by their place in the move's outcomes, -1 for none), then each scenario's sums.
-fn atom_block(atoms: &[(f64, Vec<(i64, f64)>)], scenarios: &[(f64, Vec<u32>)], b: &mut Vec<f64>) {
+/// `atomBlock`: atoms (outcomes by their place in the move's outcomes, -1 for none), then each scenario with its sums.
+fn atom_block(o: &Offer, place: &dyn Fn(&State) -> f64, b: &mut Vec<f64>) {
+    let (atoms, scenarios) = (&o.atoms, &o.scenarios);
     b.push(atoms.len() as f64);
-    for (m, outs) in atoms {
-        b.push(*m);
-        b.push(outs.len() as f64);
-        for (j, f) in outs {
-            b.push(*j as f64);
+    b.push(if scenarios.iter().any(|s| s.side != scenarios[0].side) { 2.0 } else { 1.0 });
+    for a in atoms {
+        b.push(a.m);
+        b.push(f64::from(a.side + if a.carved { 2 } else { 0 }));
+        b.push(a.outs.len() as f64);
+        for (k, f) in &a.outs {
+            b.push(place(k));
             b.push(*f);
         }
     }
     b.push(scenarios.len() as f64);
     let n = atoms.len();
     let mut m = vec![0.0; n];
-    let mut ff = vec![0.0; n];
-    for (p, drop) in scenarios {
-        let mut mass = 0.0;
-        for a in 0..n {
-            m[a] = if drop.contains(&(a as u32)) { 0.0 } else { atoms[a].0 };
-            mass += m[a];
-            let mut x = 0.0;
-            for (_, f) in &atoms[a].1 {
-                x += f;
+    let ff: Vec<f64> = atoms.iter().map(|a| a.outs.iter().fold(0.0, |x, (_, f)| x + f)).collect();
+    for sc in scenarios {
+        let (mut mass, mut carved, mut plain) = (0.0, 0usize, 0usize);
+        for (a, x) in atoms.iter().enumerate() {
+            let live = x.side == sc.side && x.m > 0.0 && !sc.drop.contains(&(a as u32));
+            m[a] = if live && !x.carved { x.m } else { 0.0 };
+            if live {
+                if x.carved { carved += 1 } else { plain += 1 }
             }
-            ff[a] = x;
+            mass += m[a];
         }
         if mass > 0.0 {
             for v in m.iter_mut() {
                 *v /= mass;
             }
         }
-        let (g, q, r) = sums(&m, &ff);
-        b.push(*p);
-        b.push(drop.len() as f64);
-        for d in drop {
+        let c = carved_counts(carved, plain);
+        let n = carved as f64;
+        let (g, q, r) = if carved == 0 { sums(&m, &ff) } else { (m.iter().zip(&ff).fold(0.0, |x, (y, f)| x + y * f), 0.0, 0.0) };
+        b.push(sc.p);
+        b.push(f64::from(sc.side));
+        b.push(if c[1] > 0.0 { c[1] / n } else { 0.0 });
+        b.push(if c[2] > 0.0 { c[2] / (n * (n - 1.0)) } else { 0.0 });
+        b.push(if c[3] > 0.0 { c[3] / (n * (n - 1.0) * (n - 2.0)) } else { 0.0 });
+        b.push(sc.drop.len() as f64);
+        for d in &sc.drop {
             b.push(*d as f64);
         }
         b.push(g);
@@ -172,10 +181,9 @@ impl Space {
             let weighted = d.pool == Some(WEIGHTED_POOL) && offer > 1 && offer <= 3 && d.atoms.is_some();
             if weighted {
                 let o = d.atoms.as_ref().unwrap();
-                let place = |k: &State| -> i64 { d.dist.keys.iter().position(|x| x == k).map_or(-1, |j| j as i64) };
-                let atoms: Vec<(f64, Vec<(i64, f64)>)> = o.atoms.iter().map(|(m, outs)| (*m, outs.iter().map(|(k, f)| (place(k), *f)).collect())).collect();
+                let place = |k: &State| -> f64 { d.dist.keys.iter().position(|x| x == k).map_or(-1.0, |j| j as f64) };
                 let mut block = Vec::new();
-                atom_block(&atoms, &o.scenarios, &mut block);
+                atom_block(o, &place, &mut block);
                 if block.iter().any(|&v| v == -1.0) {
                     return Err(());
                 }

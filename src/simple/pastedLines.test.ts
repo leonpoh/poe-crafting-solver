@@ -186,4 +186,19 @@ describe('lines players pasted', () => {
     expect(read('+100 to maximum Life\n(Recently refers to the past 4 seconds)', 'Rings')).toEqual({ mods: ['IncreasedLife'], unread: [] });
     expect(read('+3 level of spell skill. +70% spell damage', 'Wands')).toEqual({ mods: ['GlobalIncreaseSpellSkillGemLevelWeapon', 'WandMoreSpellDamage'], unread: [] });
   });
+
+  it('reads a sceptre’s damage for allies from a list, "x to y" or "# to #" for its numbers (2026-12-31)', () => {
+    const list = (n: string) => `3. Allies in your Presence deal ${n} added Attack Physical Damage\n4. Allies in your Presence deal ${n} added Attack Lightning Damage`;
+    for (const n of ['# to #', 'x to y']) expect(read(list(n), 'Sceptres'), n).toEqual({ mods: ['AlliesInPresenceAddedPhysicalDamage', 'AlliesInPresenceAddedLightningDamage'], unread: [] });
+    // A wand has none of them.
+    expect(read('Allies in your Presence deal # to # added Attack Fire Damage', 'Wands').unread).toHaveLength(1);
+  });
+
+  it('reads "more spell" without its "%" or "damage", and "fractured" behind a line without its brackets (2026-12-31)', () => {
+    for (const l of ['- 52 more spell damage', '57% more spell']) expect(read(l, 'Wands'), l).toEqual({ mods: ['WandMoreSpellDamage'], unread: [] });
+    // Nothing says it is the damage.
+    expect(read('57% spell', 'Wands').unread).toEqual(['57% spell']);
+    expect(read('+61 to spirit fractured', 'Body_Armours_str')).toEqual(read('+61 to spirit (fractured)', 'Body_Armours_str'));
+    expect(read('+61 to spirit fractured', 'Body_Armours_str')).toEqual({ mods: ['BaseSpirit'], unread: [] });
+  });
 });

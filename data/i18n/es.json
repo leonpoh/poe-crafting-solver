@@ -1010,7 +1010,6 @@
   "cant.level": "«{mod}» en grado {tier} necesita nivel de objeto {needs}, y este objeto es de nivel {level}. Elige un grado más bajo o un nivel de objeto más alto.",
   "cant.levelGroup": "Para tener {need} de los modificadores del grupo en los grados pedidos hace falta nivel de objeto {needs}, y este objeto es de nivel {level}. Elige grados más bajos o un nivel de objeto más alto.",
   "cant.pair": "Un objeto no puede tener «{a}» y «{b}» a la vez. Quita uno o agrúpalos si te vale cualquiera.",
-  "cant.pairPlanner": "Este planificador no puede planear «{a}» y «{b}» en un mismo objeto. Quita uno o agrúpalos si te vale cualquiera.",
   "run.hereShort": "Deja esta pestaña abierta. Puedes pulsar Detener en cualquier momento.",
   "run.hereMore": "Qué pasa con el plan",
   "open.library": "Abierto desde la biblioteca de crafteos.",

@@ -12,11 +12,12 @@
 // ordinary offer or comes beside it. So the model is the plainest one the item text allows: an Altered
 // Collarbone draws exactly as a Preserved Collarbone does (the base's normal and desecrated pools, three
 // offers) with these mods ADDED to the draw, each at ALTERED_ASSUMED_WEIGHT, set so about ONE BONE IN FOUR
-// offers any otherworldly mod on a ring: 1,350 each. It is a JUDGEMENT, not data: the maintainer's call
+// offers any otherworldly mod on a ring: 1,700 each (1,350 until 2026-12-31, when a bone began to offer one desecrated
+// modifier for certain, bone.ts: 1,350 would then give 21%). It is a JUDGEMENT, not data: the maintainer's call
 // (2026-12-01) was to suggest a weight, and after trying 2,500 (an ordinary desecrated mod's
 // DESECRATED_ASSUMED_WEIGHT, apply_pools.mjs: 40% on a ring, too high), 25% on a ring was chosen; not labelled on
-// screen. What it gives at item level 82, per bone of three offers: any otherworldly mod ~25% on a ring, ~30%
-// on a belt, ~6% on an amulet (4 mods only); one given mod ~1.7% on a ring, ~2.1% on a belt, ~1.6% on an
+// screen. What it gives at item level 82, per bone of three offers: any otherworldly mod ~25% on a ring, ~32%
+// on a belt, ~7% on an amulet (4 mods only); one given mod ~1.7% on a ring, ~2.1% on a belt, ~1.6% on an
 // amulet. Replace it once anyone measures the bone in game.
 // Only the Altered Collarbone reaches these mods (`pools.altered`, which no other bone reads).
 //
@@ -42,7 +43,7 @@ export const ALTERED_TAG = 'breach_desecration';
  * The tier weight each otherworldly mod is drawn at: ASSUMED, set so about one Altered Collarbone in four offers
  * one on a ring. See the header for why, and what it gives. Not data — replace it with a measurement when one exists.
  */
-export const ALTERED_ASSUMED_WEIGHT = 1350;
+export const ALTERED_ASSUMED_WEIGHT = 1700;
 export const ALTERED_CATEGORIES = new Set(['Amulets', 'Rings', 'Belts']);
 
 /** The spawn weight a base gives a mod: the first entry whose tag the base carries (the game's rule). */

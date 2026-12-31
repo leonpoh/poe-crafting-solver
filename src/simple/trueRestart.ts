@@ -241,7 +241,7 @@ export function withTrueRestart(t: RouteTable, known: Float64Array, by: number, 
   const over = known.map((p) => (Number.isNaN(p) ? 0 : p));
   const value = t.value.map((v, i) => v + over[i]! * by);
   // A bone's reroll line stays between the mods the plan keeps and the ones it throws back, so it still says the same ones.
-  const rerollAbove = t.rerollAbove.map((bar, i) => {
+  const moved = (bar: number, i: number): number => {
     if (!Number.isFinite(bar)) return bar;
     let keep = -Infinity, back = Infinity;
     for (let j = t.outStart[i]!; j < t.outStart[i + 1]!; j++) {
@@ -250,7 +250,9 @@ export function withTrueRestart(t: RouteTable, known: Float64Array, by: number, 
     }
     const line = bar + over[i]! * by;
     return keep < back ? Math.max(keep, Math.min(line, keep + (back - keep) / 2)) : line;
-  });
+  };
+  const rerollAbove = t.rerollAbove.map(moved);
+  const rerollSuffix = t.rerollSuffix?.map(moved);
   // The next best move, played once: a start over's cost is known. Any other's own chance of one is not in the table, only that
   // its cost is off by between nothing and all of `by`: shown as if it had this state's chance, where that can't be far out.
   const nextValue = t.nextValue?.map((v, i) => {
@@ -263,7 +265,7 @@ export function withTrueRestart(t: RouteTable, known: Float64Array, by: number, 
     return Math.abs(by) * Math.max(over[i]!, 1 - over[i]!) <= NEXT_WITHIN * as ? Math.max(as, value[i]!) : NaN;
   });
   const actCost = redo === 0 ? t.actCost : t.actCost.map((c, i) => (t.act[i]! >= 0 && t.actions[t.act[i]!]!.currency === 'restart' ? c + redo : c));
-  return { ...t, value, rerollAbove, actCost, ...(nextValue ? { nextValue } : {}) };
+  return { ...t, value, rerollAbove, ...(rerollSuffix ? { rerollSuffix } : {}), actCost, ...(nextValue ? { nextValue } : {}) };
 }
 
 /** Crafts played at most, how many moves between them, and the fewest that say how costs spread. */

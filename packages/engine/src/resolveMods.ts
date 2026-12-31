@@ -5,6 +5,7 @@ import { CRAFTED_SOURCES, resolveMod } from './pool.ts';
 // the two can never disagree about which tier a roll came from.
 import { couldPrint, fitsTier, SANCTIFY_HIGH, SANCTIFY_LOW, type TierFit } from './tierFit.ts';
 import { raisedFit, raisedRange, type RaisedBy } from './raisedRoll.ts';
+import { ANY_ATTRIBUTE, attributeOf, fromTheInfinite } from './attributeWords.ts';
 import { sameSign, signedPlaces, textBelow } from './signWords.ts';
 
 /**
@@ -243,15 +244,6 @@ const countedNoun = (escaped: string): string =>
   escaped.replace(/[A-Za-z]{3,}/g, (w) => (w.endsWith('ss') ? w : w.endsWith('s') ? `${w}?` : `${w}s?`));
 
 /**
- * The words an Essence of the Infinite's mods share, a list of what the essence can give, and the attribute that ONE
- * of them gives: each of the three is its own mod (`Essence_Strength`, family Strength), and the item prints that
- * attribute alone, "+26 to Strength" (the trade site's stats list no other wording: `gear_trade_stats.mjs` reads the
- * same mods the same way).
- */
-const ANY_ATTRIBUTE = 'Strength, Dexterity or Intelligence';
-const attributeOf = (mod: Mod): string | undefined => /(Strength|Dexterity|Intelligence)$/.exec(mod.family)?.[1];
-
-/**
  * The words an Essence of Enhancement's mod shares, and what the item prints: only the defences it has, as the rolled mod
  * does. "70% increased Energy Shield (crafted)" on an Ancestral Tiara (real items, 2026-12-30) matched no crafted mod, so it
  * was read as the rolled one and the item's one crafted place seemed free.
@@ -263,16 +255,13 @@ const DEFENCES: Readonly<Record<string, string>> = {
 const defenceOf = (mod: Mod): string | undefined =>
   (/\/Essence_DefencesPercent$/.test(mod.id) ? DEFENCES[/^[A-Z][a-z]+(?:_[A-Z][a-z]+)*_([a-z_]+)\//.exec(mod.id)?.[1] ?? ''] : undefined);
 
-/** The words a mod's text lists for several bases or attributes, and the ones its own item prints. */
+/** The words a mod's text lists for several bases, and the ones its own item prints. */
 const ownWords = (mod: Mod): readonly [string, string] | undefined => {
-  const text = mod.text ?? '';
-  const attribute = text.includes(ANY_ATTRIBUTE) ? attributeOf(mod) : undefined;
-  if (attribute !== undefined) return [ANY_ATTRIBUTE, attribute];
-  const defence = text.includes(ANY_DEFENCE) ? defenceOf(mod) : undefined;
+  const defence = (mod.text ?? '').includes(ANY_DEFENCE) ? defenceOf(mod) : undefined;
   return defence === undefined ? undefined : [ANY_DEFENCE, defence];
 };
 
-/** The words the ITEM prints for a mod: an Essence of the Infinite's names the one attribute it gives. */
+/** The words the ITEM prints for a mod: an Essence of Enhancement's names the defences the base has. */
 export const itemWords = (mod: Mod): string => {
   const text = mod.text ?? mod.id;
   const own = ownWords(mod);
@@ -292,11 +281,13 @@ export const itemWords = (mod: Mod): string => {
  */
 function matcher(mod: Mod): RegExp {
   const text = mod.text ?? '';
-  const own = ownWords(mod);
+  const attribute = fromTheInfinite(mod) ? attributeOf(mod) : undefined;
+  const own = ownWords(mod) ?? (attribute === undefined ? undefined : [ANY_ATTRIBUTE, attribute] as const);
   if (own) {
-    // One capture list either way, so the choice sits on the words alone.
-    const at = text.indexOf(own[0]);
-    const [before, listed, printed, after] = [text.slice(0, at), ...own, text.slice(at + own[0].length)].map((w) => compileWords(w).source.slice(1, -1));
+    // One capture list either way, so the choice sits on the words alone. The data holds the listed words or the printed.
+    const inText = text.includes(own[0]) ? own[0] : own[1];
+    const at = text.lastIndexOf(inText);
+    const [before, listed, printed, after] = [text.slice(0, at), ...own, text.slice(at + inText.length)].map((w) => compileWords(w).source.slice(1, -1));
     return new RegExp(`^${before}(?:${printed}|${listed})${after}$`, 'i');
   }
   const re = compileWords(text);

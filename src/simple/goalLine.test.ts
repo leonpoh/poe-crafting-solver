@@ -105,9 +105,12 @@ describe('a real two-step ring (Life + Fire Resistance)', () => {
   // The second: a walk past the page's limit is finished from the pace it leaves at. It was given up until 2026-12-30, and the list left as it was.
   it.each([['walked to its end', undefined], ['cut short', 1]])('what "What to buy" is off by, from those endings, costs what the step’s cost is off by: %s', (_, most) => {
     const shift = playsShift(t, ends, at, 0, most)!;
-    const costOf = new Map<string, number>();
-    for (let i = 0; i < t.keys.length; i++) if (t.act[i]! >= 0) costOf.set(actionLabel(eng.data, t.actions[t.act[i]!]!), t.actCost[i]!);
-    const spent = shift.reduce((a, x) => a + x.count * costOf.get(actionLabel(eng.data, x.action))!, 0);
+    // The middle one of a move's costs over the items it is played on: a bone on the Mark costs 25 to 26 ex on ten items and 44 on
+    // one, where nearly every offer is thrown back (2026-12-31).
+    const costs = new Map<string, number[]>();
+    for (let i = 0; i < t.keys.length; i++) if (t.act[i]! >= 0) { const l = actionLabel(eng.data, t.actions[t.act[i]!]!); costs.set(l, [...(costs.get(l) ?? []), t.actCost[i]!]); }
+    const costOf = (l: string): number => { const c = [...costs.get(l)!].sort((x, y) => x - y); return c[c.length >> 1]!; };
+    const spent = shift.reduce((a, x) => a + x.count * costOf(actionLabel(eng.data, x.action)), 0);
     const off = ends.reduce((a, e, k) => a + e.prob * t.value[at[k]!]!, 0) - t.value[t.restartIdx]!;
     expect(Math.abs(off)).toBeGreaterThan(0.01);
     // A move's own cost differs a little between items (an offer thrown back more or less often).

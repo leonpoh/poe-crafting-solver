@@ -126,7 +126,8 @@ describe('a held item with a fractured modifier nobody asked for', () => {
 describe('a held item with a wanted modifier already fractured', () => {
   const cheapOrb = { ...eng, prices: { ...eng.prices, currency: { ...eng.prices.currency, fracturing: 20 } } };
   const fire = 'Rings/FireResistance';
-  const both = [fire, 'Rings/ColdResistance'].map((modId) => ({ modId, tierDisplay: 1 }));
+  // Chaos beside it: a wanted Cold is cheaper to go on with than to start over for since the bone's offers changed (2026-12-31).
+  const both = [{ modId: fire, tierDisplay: 1 }, { modId: 'Rings/ChaosResistance', tierDisplay: 2 }];
   /** A Rare ring with the wanted Fire locked, both other suffixes junk, and these junk prefixes. */
   const ring = (junk: readonly string[]) => ({ baseId: 'Rings', level: 82, rarity: 'rare' as const,
     prefixes: junk.map((m) => ({ modId: `Rings/${m}`, tierDisplay: 1 })),
@@ -154,7 +155,7 @@ describe('a held item with a wanted modifier already fractured', () => {
   }, 300_000);
 
   it('is set aside at once where the plan plays no Fracturing Orb, as that plan has no such item', () => {
-    const plan = runSolve(cheapOrb, ask([], false, { orFresh: true })).markov;
+    const plan = runSolve(cheapOrb, ask([], false, { orFresh: true, targets: both.map((t) => ({ ...t, tierDisplay: 1 })) })).markov;
     expect(plan.setAside).toBe(true);
     expect(plan.nodes.find((n) => n.isStart)?.action).toBe(START_OVER);
   }, 300_000);
@@ -235,13 +236,14 @@ describe('a held Rare with a crafted resistance the craft wants', () => {
 
     // No Flux was weighed for such an item, nor in the new base's plan it was read in: 952 ex where 611 will do (2026-12-30).
     // Both keep a place for the crafted mod beside the resistances a Flux turns.
-    it.each([['its own plan', 5280], ['the new base\'s', 700]])(`weighs a Flux for it, ${name}, in %s`, (_plan, baseCost) => {
+    // Beside a rolled one it is set aside at once where a new base pays (`sharesFamily`, 2026-12-31).
+    it.each([['its own plan', 5280], ['the new base\'s', more.length ? 150 : 700]])(`weighs a Flux for it, ${name}, in %s`, (_plan, baseCost) => {
       const item = { baseId: 'Gloves_str', level: 74, rarity: 'rare' as const, prefixes: [{ modId: 'Gloves_str/IncreasedAccuracy', tierDisplay: 4 }], suffixes: [...more, crafted] };
       const req = { ...ask, baseCost, from: { item }, orFresh: true, playOut: true };
       const answer = runSolve(flux, req);
       const m = answer.markov;
       const without = runSolve(flux, { ...req, playOut: false, excluded: ['flux:cold'] }).markov;
-      expect(m.freshFallback === true).toBe(baseCost === 700);
+      expect(m.freshFallback === true).toBe(baseCost !== 5280);
       expect(m.flux?.kept).toEqual(['Gloves_str/Essence_ColdResistance']);
       expect(m.expectedCost).toBeLessThan(0.95 * without.expectedCost);
       expect(m.nodes.find((n) => n.isStart)!.present.map((x) => x.text).join()).toMatch(/Cold/);
@@ -249,11 +251,30 @@ describe('a held Rare with a crafted resistance the craft wants', () => {
       // Within what 20,000 crafts of it can tell: 262.3, 256.0, 261.2, 254.7 and 258.3 over five seeds, where it says 256.8 (2026-12-30).
       expect(m.replay!.meanCost).toBeLessThan(m.expectedCost + 3 * m.replay!.stdErr);
       expect(m.replay!.meanCost).toBeGreaterThan(0.85 * m.expectedCost);
-      expect(checkAnswer(flux, req, answer)).toMatchObject({ ok: true });
+      // An item set aside at once is no state of the new base's plan, so its answer is solved here and never checked.
+      expect(checkAnswer(flux, req, answer)).toMatchObject(m.setAside ? { ok: false, inconclusive: true } : { ok: true });
       const crafts = playFinishes(flux, playStep(req, m)!)!;
       expect(crafts.every((c) => c.some((x) => /ColdResistance/.test(x.modId)) && c.some((x) => /Life/.test(x.modId)))).toBe(true);
     }, 300_000);
   }
+});
+
+// A rolled Cold Resistance beside an Essence's: a Flux makes such an item, and no plan from a white base does, so that plan has no
+// state for it. These gloves kept their own plan at 258 ex, beside 107 for a new base and its whole craft (2026-12-31).
+describe('a held item with two modifiers of one family', () => {
+  it('is set aside at once where a new base costs less', () => {
+    const cold = (essence: string, tierDisplay: number) => ({ modId: `Gloves_str/${essence}ColdResistance`, tierDisplay });
+    const life = (essence: string, tierDisplay: number) => ({ modId: `Gloves_str/${essence}IncreasedLife`, tierDisplay });
+    const ask = { kind: 'lab' as const, effort: { ...effort, fractureOrb: false }, spare: { prefixes: 2, suffixes: 2 }, baseCost: 50,
+      targets: [...[cold('', 5), cold('Essence_', 2)].map((t) => ({ ...t, slot: 1 })), ...[life('', 4), life('Essence_', 2)].map((t) => ({ ...t, slot: 2 }))] };
+    const item = { baseId: 'Gloves_str', level: 74, rarity: 'rare' as const, prefixes: [], suffixes: [cold('', 4), cold('Essence_', 1)] };
+    const white = runSolve(eng, { ...ask, from: { baseId: 'Gloves_str', level: 74 } }).markov;
+    const own = runSolve(eng, { ...ask, from: { item } }).markov;
+    const either = runSolve(eng, { ...ask, from: { item }, orFresh: true }).markov;
+    expect(own.expectedCost).toBeGreaterThan(white.expectedCost + 50);
+    expect(either.setAside).toBe(true);
+    expect(either.expectedCost).toBeCloseTo(white.expectedCost + 50, 6);
+  }, 300_000);
 });
 
 // With the Omen of Whittling in a plan, an item's state says how many of its unwanted mods sit under the omen's level

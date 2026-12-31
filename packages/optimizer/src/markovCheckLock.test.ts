@@ -128,7 +128,7 @@ describe("a Lock row's arithmetic, read as the game's (lockRealized)", () => {
   const row = (fallback: McAction | undefined, used: ReadonlySet<string> = new Set(['g'])) => lockRealized({
     want: { currency: 'lock', orb, ...(fallback ? { else: fallback } : {}) } as Extract<McAction, { currency: 'lock' }>,
     find: (a) => (a.currency === 'lock' ? { def: lockDef, exact: true } : { def: { ...fbDef, action: a }, exact: true }),
-    realize: (def) => ({ dist: def.dist, cost: def.cost, bar: NaN }),
+    realize: (def) => ({ dist: def.dist, cost: def.cost, rerolls: false}),
     used: used as ReadonlySet<StateKey>,
   });
 

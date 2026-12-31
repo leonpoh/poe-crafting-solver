@@ -133,8 +133,10 @@ describe('a low roll beside the modifier that fills its slot', () => {
       expect(p.ends.length).toBe(c.runs);
       const seen = p.ends.map((e) => read(c, e));
       expect(seen.filter((x) => !x.wanted || x.extraP > c.spare.prefixes || x.extraS > c.spare.suffixes)).toEqual([]);
-      // Some of them keep the low roll: the endings the plan never took before.
-      expect(seen.filter((x) => x.low > 0).length).toBeGreaterThan(0);
+      // With a Flux some of them keep the low roll: the endings the plan never took before. An essence's own copy never
+      // sits beside one (its family is taken), so the other two never do.
+      if (c.flux) expect(seen.filter((x) => x.low > 0).length).toBeGreaterThan(0);
+      else expect(seen.filter((x) => x.low > 0)).toEqual([]);
       expect(Math.abs(p.z), `stated ${p.r.expectedCost}, played ${p.mean}`).toBeLessThan(4);
     }, 300_000);
   }

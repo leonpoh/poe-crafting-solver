@@ -7,7 +7,8 @@
 
 import type { EngineMod } from '../lib/engineTypes.ts';
 import type { PatchData } from '../../packages/engine/src/types.ts';
-import { desecrationOfferChance, transmuteProbability } from '../../packages/engine/src/probability.ts';
+import { desecrationOfferChance } from '../../packages/engine/src/bone.ts';
+import { transmuteProbability } from '../../packages/engine/src/probability.ts';
 import { usesAssumedPool, withRunes } from '../../packages/engine/src/runes.ts';
 import { whiteItem } from '../../packages/engine/src/item.ts';
 import { EN_T, type Msg, type Translator } from '../lib/i18n.ts';

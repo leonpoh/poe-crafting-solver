@@ -9,7 +9,8 @@ import { heldMods } from './positions.ts';
 
 // WHERE A STEP 1 MAY LEAVE THE ITEM, READ KIND BY KIND (2026-12-30). `carryRoots` runs once for every solve of a split's
 // whole plan, over the whole table; it describes one state of each kind (all but the junk's levels) and answers for the rest.
-// The numbers below were recorded from the code that described every state.
+// The numbers below were recorded from the code that described every state; the Whittling one again on 2026-12-31, when a bone's
+// offers changed and its table's order with them (that code reads the new table the same).
 const eng = { data: loadPatch(FROZEN_PATCH_DIR), prices: loadFrozenPrices() };
 const t = (base: string, tier: number) => (id: string) => ({ modId: `${base}/${id}`, tierDisplay: tier });
 const hash = (a: readonly number[]): number => a.reduce((h, i) => Math.imul(h ^ i, 16777619) >>> 0, 2166136261);
@@ -27,7 +28,7 @@ describe('carryRoots, read kind by kind', () => {
     // The craft this is about: many roots are another's twin but for the levels, and some hold the mod this step wants.
     expect(roots.filter(levels).length).toBeGreaterThan(roots.length / 2);
     expect(roots.some((i) => decodeState(table.keys[i]!).present === 3)).toBe(true);
-    expect([table.keys.length, roots.length, hash(roots)]).toEqual([3249, 470, 1096687109]);
+    expect([table.keys.length, roots.length, hash(roots)]).toEqual([3249, 470, 1281063697]);
   }, 60_000);
 
   it('a group ("any 2 of these three"), where the start names only some of what step 1 may land', () => {

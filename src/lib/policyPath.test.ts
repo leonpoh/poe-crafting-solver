@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mainLine } from './policyPath.ts';
+import { changesBetween, mainLine } from './policyPath.ts';
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from './engineTypes.ts';
 
 // `mainLine` is the answer to "what do I actually do", pulled out of a graph that answers "what states
@@ -260,6 +260,12 @@ describe('mainLine — what each step moves', () => {
     expect(c.lost).toEqual(['Cold Damage']);
     expect(c.blocked).toEqual(['Spell Damage']);
     expect(c.junk).toEqual({ prefixes: -3, suffixes: 0 });
+  });
+
+  it('says the low roll came off where the good one lands beside the Essence\'s copy', () => {
+    const cold = { id: 'cold', text: '+#% to Cold Resistance', type: 'suffix' as const }, made = { ...cold, id: 'made', essence: true as const };
+    const moved = changesBetween(node('a', 2, { present: [made], blocked: [cold] }), node('b', 1, { present: [cold], obstacles: [made] }));
+    expect(moved).toMatchObject({ gained: [], unblocked: [cold.text], inWay: { landed: [cold], removed: [] } });
   });
 
   it('reports nothing moved when nothing moved', () => {

@@ -257,7 +257,7 @@ describe('a bone’s offer beside two junk suffixes', () => {
     const a = actionsOf(decodeState(encodeState(0, 0, 0, 2, FLAG_NONE, 'rare'))).find((x) => x.action.currency === 'desecrate' && x.action.side === 'suffix')!;
     const keys = [...a.dist.keys()];
     const hit = keys.findIndex((k) => decodeState(k).present === 1);
-    const block = atomBlock(a.atoms!.atoms.map((x) => ({ m: x.m, outs: x.outs.map(([k, f]) => [keys.indexOf(k), f] as const) })), a.atoms!.scenarios);
+    const block = atomBlock(a.atoms!.atoms.map((x) => ({ ...x, outs: x.outs.map(([k, f]) => [keys.indexOf(k), f] as const) })), a.atoms!.scenarios);
     const w = keys.map(() => 0);
     exactKeep(block, 0, keys.length, 3, (r) => (r === 0 ? hit : keys.map((_, i) => i).filter((i) => i !== hit)[r - 1]!), w);
     // One junk mod drawn by weight, then another of what its family leaves.

@@ -64,7 +64,8 @@ describe('the action space never offers two spellings of one move', () => {
           for (const a of acts) {
             // Restart is deliberately excluded from the fold; see the `isRestart` note on `signatureOf`.
             if (a.action.currency === 'restart') continue;
-            const k = `${a.offer ?? 1}|${a.reroll ? 1 : 0}|${distKey(a.dist)}`;
+            // Two bones can land the same results as often from different modifiers, and an offer is read from its modifiers.
+            const k = `${a.offer ?? 1}|${a.reroll ? 1 : 0}|${distKey(a.dist)}|${a.atoms ? JSON.stringify(a.atoms) : ''}`;
             const prev = seen.get(k);
             expect(prev, `${JSON.stringify(a.action)} duplicates ${JSON.stringify(prev?.action)} at `
               + `present=${present} jp=${jp} js=${js}`).toBeUndefined();

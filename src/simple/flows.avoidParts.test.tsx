@@ -59,7 +59,7 @@ describe('from part 1 to part 2', () => {
     // Prefixes first costs next to nothing, so three unwanted suffixes on the item it made are not worth taking off. The page said
     // only that it had "no plan drawn" from it, over the card of a cleaner item.
     const user = await belt('p');
-    act(() => gotoCard({ stage: 0, plan: 0, key: '12:0:0:3:0:2', goal: false }));
+    act(() => gotoCard({ stage: 0, plan: 0, key: '6:0:0:3:0:2', goal: false }));
     const done = [...cards()[0]!.querySelectorAll<HTMLElement>('li.fl-out')].find((x) => /Go on to part 2/.test(x.textContent))!;
     await user.click(within(done).getByRole('button', { name: 'Go on to part 2' }));
     // Part 2 is solved a second time, now able to start over: the answer that throws the item away may land after the click.

@@ -80,14 +80,12 @@ describe('whyNotAdd — adding a NEW slot', () => {
   });
 
   /**
-   * …but a CRAFTED modifier is not in that family for exclusion purposes. Real items carry a rolled
-   * and a crafted modifier of one family together — Steelmage's jacket holds two Lightning Resistances,
-   * one of each (poe.ninja, 2026-09-15) — so the picker has to allow the pair. `modFamilies` gives a
-   * crafted mod its own namespace, which is what both tabs decide through.
+   * A CRAFTED modifier is in that family like any other: "they otherwise behave identically to other Modifiers" (the game's
+   * glossary, 2026-12-31). The picker offered the pair until then, on real items holding both, which a Flux makes.
    */
-  it('allows a crafted modifier beside a rolled one of the same family', () => {
-    expect(whyNotAdd(COLD_ALLOY, [t('fire')], modById)).toBeNull();
-    expect(whyNotAdd(FIRE, [t('coldAlloy')], modById)).toBeNull();
+  it('refuses a crafted modifier beside a rolled one of the same family', () => {
+    expect(whyNotAdd(COLD_ALLOY, [t('fire')], modById)).toMatch(/WeaponDamageTypePrefix/);
+    expect(whyNotAdd(FIRE, [t('coldAlloy')], modById)).toMatch(/WeaponDamageTypePrefix/);
   });
 
   it('still refuses a second crafted modifier of that family', () => {

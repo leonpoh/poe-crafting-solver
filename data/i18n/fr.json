@@ -1010,7 +1010,6 @@
   "cant.level": "« {mod} » au palier {tier} demande le niveau d'objet {needs}, et cet objet est de niveau {level}. Choisissez un palier plus bas ou un niveau d'objet plus élevé.",
   "cant.levelGroup": "Pour avoir {need} des modificateurs du groupe aux paliers demandés, il faut le niveau d'objet {needs}, et cet objet est de niveau {level}. Choisissez des paliers plus bas ou un niveau d'objet plus élevé.",
   "cant.pair": "Un objet ne peut pas avoir à la fois « {a} » et « {b} ». Retirez-en un, ou groupez-les si l'un des deux suffit.",
-  "cant.pairPlanner": "Ce planificateur ne sait pas prévoir « {a} » et « {b} » sur un même objet. Retirez-en un, ou groupez-les si l'un des deux suffit.",
   "run.hereShort": "Gardez cet onglet ouvert. Vous pouvez appuyer sur Arrêter à tout moment.",
   "run.hereMore": "Ce qu'il advient du plan",
   "open.library": "Ouvert depuis la bibliothèque de crafts.",

@@ -23,19 +23,20 @@
 //     target's siblings become obstacles, as below. A craft whose item doesn't hold two keeps the bit: it
 //     can still roll the pair on the way, but that moved no measured cost by more than 0.03%, and the
 //     obstacles cost up to six times the states.
-//   - The OTHER side, or TWO targets blocked at once: `blocked` counts a slot on the target's side and
+//     Several positions of ONE family on that side ("rolled Cast Speed, or the Essence's") are one case too: it is
+//     `blocked` on the rolled one (`oneBlock`), and the family they share keeps the rest off the item.
+//   - The OTHER side, or two targets of DIFFERENT families blocked at once: `blocked` counts a slot on the target's side and
 //     marks one target, so it cannot say this. The sibling becomes a position of its own, an OBSTACLE:
 //     in no slot, never wanted, tracked like a target and conflicting with whatever it blocks.
 //     `isAccepting` treats one on the item as junk.
-//   - An unwanted CRAFTED mod the item already holds is an obstacle too, though it blocks no rolled mod: that is the
-//     point. A crafted mod's family is its own (`familiesOf`), and junk is read as taking a rolled family out of the
-//     pool, so counted as junk it made the wanted mods likelier than they are (2026-12-26).
+//   - An unwanted CRAFTED mod the item already holds is an obstacle too: the plan has to know when the item's one
+//     crafted slot is free again, and which family is out of the pool until then.
 //
 // Crafts whose targets share a family with nothing the base can roll get no siblings and no obstacles,
 // and every number they produce is unchanged — `siblings.test.ts` holds that to the byte.
 
 import type { ItemBase, Mod, PatchData } from '../../engine/src/types.ts';
-import { familiesOf, resolveMod } from '../../engine/src/pool.ts';
+import { CRAFTED_SOURCES, familiesOf, resolveMod } from '../../engine/src/pool.ts';
 import type { McTarget, ObstacleMasks } from './markovState.ts';
 import { bit, representative } from './markovState.ts';
 
@@ -82,11 +83,21 @@ export function resolveSiblings(
     ...(desecratable ? [...pools.desecrated.prefixes, ...pools.desecrated.suffixes] : []),
     ...(altered ? [...pools.altered.prefixes, ...pools.altered.suffixes] : []),
   ])];
+  /**
+   * The one position to write a block on when every position it hits is one family on one side ("rolled Cast Speed, or
+   * the Essence's"), else -1. The rolled one: the family they share keeps the rest off, and a crafted one stays unblocked.
+   */
+  const oneBlock = (hit: readonly number[]): number => {
+    const key = (i: number): string => `${targets[i]!.type}|${[...famsOf[i]!].sort().join('+')}`;
+    if (hit.length === 0 || hit.some((i) => key(i) !== key(hit[0]!))) return -1;
+    return hit.find((i) => !CRAFTED_SOURCES.has(representative(targets[i]!).source)) ?? hit[0]!;
+  };
   const found = rollable.filter((id) => !members.has(id) && !crafted.includes(id)).map((id) => {
     const mod = resolveMod(data, id);
     const fams = familiesOf(mod);
     const hit = famsOf.flatMap((f, i) => (f.some((x) => fams.includes(x)) ? [i] : []));
-    const only = hit.length === 1 && mod.type === targets[hit[0]!]!.type ? hit[0]! : -1;
+    const at = oneBlock(hit);
+    const only = at >= 0 && mod.type === targets[at]!.type ? at : -1;
     return { id, mod, fams, hit, only };
   }).filter((x) => x.hit.length > 0);
   // The targets the starting item blocks twice over: `blocked` would count the two mods as one.

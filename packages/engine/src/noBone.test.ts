@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { desecrationBoneFor, desecrationOfferChance, desecrationProbability, stepProbability } from './index.ts';
+import { desecrationBoneFor, desecrationOfferChance, stepProbability } from './index.ts';
 import { loadShippedPatch } from './loadPatch.ts';
 import type { ItemState } from './types.ts';
 
@@ -23,8 +23,7 @@ describe('a base no bone desecrates', () => {
       const item = rare(base.id);
       const pool = [...base.pools.normal.prefixes, ...base.pools.normal.suffixes, ...base.pools.desecrated.prefixes, ...base.pools.desecrated.suffixes];
       expect(pool.length).toBeGreaterThan(0);
-      const scored = pool.filter((id) => desecrationProbability(data, item, id) > 0
-        || desecrationOfferChance(data, item, id) > 0
+      const scored = pool.filter((id) => desecrationOfferChance(data, item, id) > 0
         || stepProbability(data, item, { currency: 'desecrate', add: id }) > 0);
       expect(scored).toEqual([]);
     });
@@ -33,7 +32,7 @@ describe('a base no bone desecrates', () => {
   it('a base with a bone still desecrates (the guard is by category, not a blanket 0)', () => {
     const boots = rare('Boots_dex_int');
     const id = boots.base.pools.normal.prefixes[0]!;
-    expect(desecrationProbability(data, boots, id)).toBeGreaterThan(0);
+    expect(desecrationOfferChance(data, boots, id)).toBeGreaterThan(0);
     expect(stepProbability(data, boots, { currency: 'desecrate', add: id })).toBeGreaterThan(0);
   });
 

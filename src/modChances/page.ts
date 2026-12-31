@@ -136,7 +136,7 @@ function desSection(ds: Dataset): string {
   const list = (side: 'prefix' | 'suffix'): string => ds.des.filter((r) => r.side === side).map(li).join('');
   return `<section class="dsec" id="desecrated-${ds.pool}"><h2>Desecrated modifiers <span class="est">estimate</span></h2>
 <p class="big1"${same ? '' : ' hidden'}>Each one: <b class="dall">${nb(oneIn(at[0] ?? 0))}</b> to be <b>offered</b> by one Desecration.</p>
-<p>A Desecration (an Abyssal bone) shows three modifiers and you keep one. It draws them from the ordinary modifiers above as well as from these, so the chance here is that this one is among the three. The game doesn't publish desecrated weights, so every one is assumed equal (2,500) and these chances are estimates. No weights or tiers are listed for that reason.</p>
+<p>A Desecration (an Abyssal bone) shows three modifiers and you keep one. One of the three is always from this list, and each of the other two is about 8% of the time (players counted 200 bones); the rest are ordinary modifiers. The chance here is that this one is among the three. The game publishes none of this, so prefix and suffix are taken as even, every desecrated modifier as equally likely, and these chances are estimates. No weights or tiers are listed for that reason.</p>
 ${TAG_NOTE}
 <div class="dcols"><div><h3>Prefixes</h3><ul class="dl">${list('prefix')}</ul></div><div><h3>Suffixes</h3><ul class="dl">${list('suffix')}</ul></div></div></section>`;
 }

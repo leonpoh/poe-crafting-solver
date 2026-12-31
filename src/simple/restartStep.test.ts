@@ -162,8 +162,10 @@ describe('the plan offered from a white base', () => {
     // really shuts out (2.1% and 1.1% cheaper; docs/validation.md has seventeen other plans played out).
     // 66,901.5 and 54,845.8 until later that day, when a Greater or Perfect orb began to leave every mod its best tier
     // (`floorFor`, the game's rule: 0.8% and 6.8% dearer; with that line switched off both are as before).
-    expect(pre!.again!.expectedCost).toBeCloseTo(67_434.1, 0);
-    expect(suf!.again!.expectedCost).toBeCloseTo(58_557.8, 0);
+    // 67,434.1 and 58,557.8 until 2026-12-31, when a bone began to settle its side first and to offer one desecrated mod for
+    // certain (bone.ts), and an Essence's mod to keep to its family.
+    expect(pre!.again!.expectedCost).toBeCloseTo(68_549.9, 0);
+    expect(suf!.again!.expectedCost).toBeCloseTo(58_524.3, 0);
     expect(pre!.again!.expectedCost).toBeLessThan(pre!.held);
     expect(suf!.again!.expectedCost).toBeLessThan(suf!.held);
   }, 300_000);

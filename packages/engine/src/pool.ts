@@ -76,16 +76,11 @@ export function poolTotalWeight(
 export const CRAFTED_SOURCES: ReadonlySet<Mod['source']> = new Set(['essence', 'perfect_essence']);
 
 export function familiesOf(mod: Mod): readonly string[] {
-  const own = mod.families && mod.families.length > 0 ? mod.families : mod.family ? [mod.family] : [];
-  // A CRAFTED modifier — Essence, Perfect Essence or Alloy — excludes only other crafted modifiers.
-  // Real items carry a rolled and a crafted modifier of one family side by side: Steelmage's jacket
-  // holds +28% Lightning Resistance rolled beside +34% crafted, his sandals two Fire Resistances, and
-  // xthefarmerx's ring another pair (poe.ninja, 2026-09-15; none of the three corrupted).
-  //
-  // Namespacing the GROUP is what makes that legal everywhere at once, because every exclusion in the
-  // engine is decided through this function: pool denominators, the lattice's blocked bits, both
-  // pickers. Two crafted mods of one family still collide — untraced, so it stays refused.
-  return CRAFTED_SOURCES.has(mod.source) ? own.map((f) => `crafted:${f}`) : own;
+  // Whatever put it there. The game's own glossary (client 1.0.1, "Crafted Modifiers"): "An item can only have one
+  // Crafted Modifier, but they otherwise behave identically to other Modifiers." From 2026-09-16 to 2026-12-31 a crafted
+  // mod had groups of its own, on three real items holding a rolled and a crafted resistance of one kind; a Flux, which
+  // turns one resistance into another, makes such a pair without breaking the rule (docs/engineering-notes.md).
+  return mod.families && mod.families.length > 0 ? mod.families : mod.family ? [mod.family] : [];
 }
 
 /** A modifier's exclusion groups as one key: two mods with the same key never share an item. A mod of no family has its own. */

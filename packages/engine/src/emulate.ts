@@ -14,11 +14,12 @@
 
 import type { AffixType, CurrencyTier, ItemState, Mod, PlacedMod, Rarity } from './types.ts';
 import { CURRENCY_FLOOR, TABLET_CATEGORY } from './types.ts';
+import { boneOffers, dealBone, type BoneCard } from './bone.ts';
 import { comesFractured } from './comesFractured.ts';
 import { CRAFTED_SOURCES, excluded, floorFor, itemFamilies, resolveMod } from './pool.ts';
 import { limitsOf, sideCap } from './item.ts';
 import {
-  ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, DESECRATION_OFFER_COUNT, GNAWED_BONE_MAX_ITEM_LEVEL, GREATER_EXALT_MOD_COUNT,
+  ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, GNAWED_BONE_MAX_ITEM_LEVEL, GREATER_EXALT_MOD_COUNT,
   annulProbability, bossOmenAllowed, chaosRemovalProbability, desecrationBoneFor, desecrationOmenForMod, perfectEssenceProbability,
   type AnnulOmen, type ChaosOmen, type DesecrationBossOmen, type EssenceOmen, type NormalAddCurrency,
 } from './probability.ts';
@@ -445,11 +446,9 @@ export function doubleExaltChances(data: PatchData, item: ItemState, move: Extra
 
 // ── Desecration ──────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A mod a Desecration can offer, its weight for one draw, and the tiers it can come at. */
-export interface BoneCandidate {
+/** A mod a Desecration can offer, whether it is a desecrated one, its weight among the ordinary ones, and the tiers it can come at. */
+export interface BoneCandidate extends BoneCard {
   readonly mod: Mod;
-  readonly side: AffixType;
-  readonly w: number;
   readonly tiers: readonly { readonly name: string; readonly w: number }[];
 }
 
@@ -504,10 +503,10 @@ function boneBlock(data: PatchData, item: ItemState, move: Extract<EmuMove, { ki
 }
 
 /**
- * Every mod one of a Desecration's offers can be, with its weight for one draw: the base's ordinary and desecrated
+ * Every mod one of a Desecration's offers can be (`offerChances` says how often): the base's ordinary and desecrated
  * pools on the open sides (one side under a Necromancy omen), families on the item out, tiers at or under the item
- * level and at or over the bone's floor. A full item has none: ask for each item the bone can land on (`boneLandings`). Under a boss omen, that boss's desecrated mods only, each counted once
- * (count-uniform, as `desecrationBossProbability` reads them), at the best tier the item level allows.
+ * level and at or over the bone's floor. A full item has none: ask for each item the bone can land on (`boneLandings`). Under a boss omen, that boss's desecrated mods only, at the best
+ * tier the item level allows.
  */
 export function desecrationCandidates(data: PatchData, item: ItemState, move: Extract<EmuMove, { kind: 'desecrate' }>): BoneCandidate[] {
   const floor = move.grade === 'ancient' ? ANCIENT_BONE_FLOOR : 0;
@@ -524,61 +523,29 @@ export function desecrationCandidates(data: PatchData, item: ItemState, move: Ex
       if (move.boss) {
         if (mod.source !== 'desecrated' || desecrationOmenForMod(mod) !== move.boss) continue;
         const best = mod.tiers.filter((t) => t.ilvl <= item.level).at(-1);
-        if (best) out.push({ mod, side, w: 1, tiers: [{ name: best.name, w: 1 }] });
+        if (best) out.push({ mod, side, carved: true, w: 1, tiers: [{ name: best.name, w: 1 }] });
         continue;
       }
       const from = floorFor(mod, floor, item.level);
       const tiers = mod.tiers.filter((t) => t.ilvl >= from && t.ilvl <= item.level && t.weight > 0).map((t) => ({ name: t.name, w: t.weight }));
       const w = tiers.reduce((s, t) => s + t.w, 0);
-      if (w > 0) out.push({ mod, side, w, tiers });
+      if (w > 0) out.push({ mod, side, carved: mod.source === 'desecrated', w, tiers });
     }
   }
   return out;
 }
 
-/**
- * The chance each candidate is among a Desecration's offers: DESECRATION_OFFER_COUNT draws by weight, never the same
- * mod twice (as the audit's emulator plays it, `distinctWeightedOffers`). Exact: it sums every order of the draws.
- */
+/** The chance each candidate is among a Desecration's offers (bone.ts). */
 export function offerChances(cands: readonly BoneCandidate[]): Map<string, number> {
-  const out = new Map<string, number>();
-  const n = cands.length;
-  if (n <= DESECRATION_OFFER_COUNT) { for (const c of cands) out.set(c.mod.id, 1); return out; }
-  const W = cands.reduce((s, c) => s + c.w, 0);
-  for (let m = 0; m < n; m++) {
-    const wm = cands[m]!.w;
-    // P(m is not drawn in three draws without replacement).
-    let miss = 0;
-    for (let a = 0; a < n; a++) {
-      if (a === m) continue;
-      const wa = cands[a]!.w;
-      const pa = wa / W;
-      let inner = 0;
-      for (let b = 0; b < n; b++) {
-        if (b === m || b === a) continue;
-        const wb = cands[b]!.w;
-        const rest = W - wa - wb;
-        inner += (wb / (W - wa)) * (rest > 0 ? (rest - wm) / rest : 0);
-      }
-      miss += pa * inner;
-    }
-    out.set(cands[m]!.mod.id, 1 - miss);
-  }
-  return out;
+  const p = boneOffers(cands);
+  return new Map(cands.map((c, i) => [c.mod.id, p[i]!]));
 }
 
-/** One Desecration's offers on an item with room (`rollBone` makes it on a full one): up to DESECRATION_OFFER_COUNT different mods, each at a tier drawn by weight. */
+/** One Desecration's offers on an item with room (`rollBone` makes it on a full one): up to three different mods of one side, each at a tier drawn by weight. */
 export function rollOffers(data: PatchData, item: ItemState, move: Extract<EmuMove, { kind: 'desecrate' }>, rng: () => number): EmuAdded[] {
   if (boneBlock(data, item, move)) return [];
-  let left = desecrationCandidates(data, item, move);
-  const shown: EmuAdded[] = [];
-  for (let k = 0; k < DESECRATION_OFFER_COUNT; k++) {
-    const c = pick(left, rng);
-    if (!c) break;
-    left = left.filter((x) => x.mod.id !== c.mod.id);
-    shown.push({ modId: c.mod.id, side: c.side, tierName: pick(c.tiers, rng)!.name });
-  }
-  return shown;
+  const cands = desecrationCandidates(data, item, move);
+  return dealBone(cands, rng).map((i) => { const c = cands[i]!; return { modId: c.mod.id, side: c.side, tierName: pick(c.tiers, rng)!.name }; });
 }
 
 /** The item once the player keeps one offer: the mod placed, marked as the bone's. */

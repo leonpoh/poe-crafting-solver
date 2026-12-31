@@ -69,19 +69,19 @@ describe('Essence of the Abyss, then a bone (hand-computed)', () => {
     for (const level of [45, 82]) expect(reachableFloors(level)).toContain(abyssMarkFloor(level));
   });
 
-  it('marks the junk prefix and desecrates over it: E = essence 2 + omen 0.5 + bone 1 + Blackblooded 1', () => {
-    // Sinistral Crystallisation: the essence takes JP (the only prefix), P = 1. The Blackblooded draw is
-    // count-uniform over the kurgal pool, which is DP1 alone, so every offer is DP1, P = 1.
+  it('marks the junk prefix and desecrates over it: E = essence 2 + omen 0.5 + bone 1', () => {
+    // Sinistral Crystallisation: the essence takes JP (the only prefix), P = 1. One of a bone's three offers is a
+    // desecrated modifier for certain (engine/src/bone.ts), and DP1 is the only one, so no boss omen is needed.
     const r = markovFromItem(data, sheet(), start, [{ modId: 'NS1' }, { modId: 'DP1' }], EXACT);
     expect(r.feasible).toBe(true);
-    expect(r.expectedCost).toBeCloseTo(4.5, 9);
+    expect(r.expectedCost).toBeCloseTo(3.5, 9);
     const s0 = r.nodes.find((nd) => nd.isStart)!;
     expect(s0.action).toEqual({ currency: 'perfect-essence', target: 'W/Mark', side: 'prefix' });
     // The next state is the marked one, and from it the bone is played on the Mark.
     const marked = r.edges.find((e) => e.from === s0.key)!.to as StateKey;
     expect(decodeState(marked).mark).toBe(true);
     const m = r.nodes.find((nd) => nd.key === marked)!;
-    expect(m.action).toEqual({ currency: 'desecrate', boss: 'blackblooded', mark: true });
+    expect(m.action).toEqual({ currency: 'desecrate', mark: true });
   });
 
   it('cannot reach the craft at all without the essence on the sheet', () => {
@@ -94,8 +94,7 @@ describe('Essence of the Abyss, then a bone (hand-computed)', () => {
   it('draws the replacement at the floor: only the level-40 tier can land (E = 2 + 0.5 + 1)', () => {
     // A base with no carved pool, so a plain bone draws the normal prefix pool by weight: NP1-low 100, NP1-high 100.
     // At the Mark's floor of 40, NP1-low (level 1) is out, so every draw is NP1-high and E is exactly the three
-    // prices. Without the floor, a draw of NP1-low would leave a bone-placed mod nothing on this sheet can take off,
-    // and the craft could not be finished. (JP is left out of the pool: its only tier is its best, which no floor cuts.)
+    // prices. Without the floor, a draw of NP1-low would have to be marked over and drawn again. (JP is left out of the pool: its only tier is its best, which no floor cuts.)
     const plainBase: ItemBase = { ...base, pools: { ...base.pools, normal: { prefixes: ['NP1'], suffixes: ['NS1'] }, desecrated: { prefixes: [], suffixes: [] } } };
     const plainData: PatchData = { ...data, bases: new Map([['W', plainBase]]) };
     const r = markovFromItem(plainData, sheet(), { ...start, base: plainBase },
@@ -106,7 +105,7 @@ describe('Essence of the Abyss, then a bone (hand-computed)', () => {
 
   it('follows the item level: at 60 a level-24 tier can land, at 61 it cannot', () => {
     // As above, with the tier NOT wanted at level 24: exactly 40% of 60, and just under 40% of 61 (24.4, so 25). At 60
-    // it can land, on a mod nothing takes off, so the craft can't be finished; at 61 only the wanted tier can.
+    // it can land, and the essence has to take it off again; at 61 only the wanted tier can.
     const at24 = mk('NP1', 'prefix', 'Fp1', 'normal', [
       { name: 'low', ilvl: 24, weight: 100, ranges: [] }, { name: 'high', ilvl: 30, weight: 100, ranges: [] },
     ]);
@@ -118,15 +117,16 @@ describe('Essence of the Abyss, then a bone (hand-computed)', () => {
     expect(r.expectedCost).toBeCloseTo(3.5, 9);
     if (!r.replay?.ok) throw new Error(`no replay: ${r.replay ? r.replay.reason : 'absent'}`);
     expect(r.replay.meanCost).toBeCloseTo(3.5, 9);
-    expect(at(60).feasible).toBe(false);
+    // …and at 60 half the bones land it, to be marked over and drawn again: 3.5 a try, two tries.
+    expect(at(60).expectedCost).toBeCloseTo(7, 9);
   });
 
   it('plays out on real items at exactly the solved cost', () => {
     // The replay puts the Mark on the real item and the bone takes it off again, so every run is the same
-    // three moves: a mean of 4.5 with no spread.
+    // three moves: a mean of 3.5 with no spread.
     const r = markovFromItem(data, sheet(), start, [{ modId: 'NS1' }, { modId: 'DP1' }], { ...EXACT, replay: { runs: 200, seed: 3 } });
     if (!r.replay?.ok) throw new Error(`no replay: ${r.replay ? r.replay.reason : 'absent'}`);
-    expect(r.replay.meanCost).toBeCloseTo(4.5, 9);
+    expect(r.replay.meanCost).toBeCloseTo(3.5, 9);
   });
 
   it('keeps the bone on the Mark when an Omen of Abyssal Echoes is on the sheet', () => {
@@ -134,11 +134,11 @@ describe('Essence of the Abyss, then a bone (hand-computed)', () => {
     // DP1): the published bone must still say it goes on the Mark, or a sent plan and the replay lose it.
     const r = markovFromItem(data, sheet({}, { OmenofAbyssalEchoes: 5 }), start, [{ modId: 'NS1' }, { modId: 'DP1' }],
       { ...EXACT, replay: { runs: 200, seed: 3 } });
-    expect(r.expectedCost).toBeCloseTo(4.5, 9);
+    expect(r.expectedCost).toBeCloseTo(3.5, 9);
     const marked = [...r.policy].find(([k]) => { const s = decodeState(k as StateKey); return s.mark && s.pend === undefined; })!;
-    expect(marked[1]).toEqual({ currency: 'desecrate', boss: 'blackblooded', mark: true });
+    expect(marked[1]).toEqual({ currency: 'desecrate', mark: true });
     if (!r.replay?.ok) throw new Error(`no replay: ${r.replay ? r.replay.reason : 'absent'}`);
-    expect(r.replay.meanCost).toBeCloseTo(4.5, 9);
+    expect(r.replay.meanCost).toBeCloseTo(3.5, 9);
   });
 
   it('never names a side on the bone that replaces the Mark: the game refuses the omen', () => {
@@ -163,13 +163,22 @@ describe('Essence of the Abyss, then a bone (hand-computed)', () => {
     expect(bones.some((b) => !b.marked && b.side !== undefined)).toBe(true);
   }, 300_000);
 
-  it('never offers the essence on an item that already holds a desecrated modifier', () => {
-    // [DP1 (a bone placed it) | NS1]: the bone is spent, so the Mark could never be desecrated over.
-    const held: ItemState = {
-      ...start, prefixes: [{ modId: 'DP1', tierName: 't1', desecrated: true }],
-    };
-    const r = markovFromItem(data, sheet(), held, [{ modId: 'NS1' }, { modId: 'NP1' }], EXACT);
-    expect(r.nodes.some((nd) => nd.action?.currency === 'perfect-essence')).toBe(false);
+  it('takes a desecrated modifier off where the removal is sure to, and is not offered where one could stay', () => {
+    // [DP1 (a bone placed it) | NS1], and NP1 wanted where DP1 sits: the Sinistral omen makes the essence take DP1, so a
+    // bone can follow. Until 2026-12-31 the essence was refused on any item holding a desecrated modifier.
+    const held: ItemState = { ...start, prefixes: [{ modId: 'DP1', tierName: 't1', desecrated: true }] };
+    const plainBase: ItemBase = { ...base, pools: { ...base.pools, normal: { prefixes: ['NP1'], suffixes: ['NS1'] }, desecrated: { prefixes: [], suffixes: [] } } };
+    const plain: PatchData = { ...data, bases: new Map([['W', plainBase]]) };
+    const solve = (prices: Prices) => markovFromItem(plain, prices, { ...held, base: plainBase }, [{ modId: 'NS1' }, { modId: 'NP1' }],
+      { ...EXACT, replay: { runs: 200, seed: 3, emulator: new GameEmulator(plain).emulate } });
+    const r = solve(sheet());
+    expect(r.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'perfect-essence', target: 'W/Mark', side: 'prefix' });
+    expect(r.expectedCost).toBeCloseTo(3.5, 9);
+    if (!r.replay?.ok) throw new Error(`no replay: ${r.replay ? r.replay.reason : 'absent'}`);
+    expect(r.replay.meanCost).toBeCloseTo(3.5, 9);
+    // Without the omen the essence could take NS1 and leave DP1 on: no plan at all.
+    const { OmenofSinistralCrystallisation: _omen, ...omens } = sheet().omens;
+    expect(solve({ ...sheet(), omens }).feasible).toBe(false);
   });
 });
 
@@ -179,13 +188,13 @@ describe('an item that already bears the Mark (hand-computed)', () => {
   const solve = (held: ItemState, prices: Prices, targets = [{ modId: 'NS1' }, { modId: 'DP1' }]) =>
     markovFromItem(data, prices, held, targets, { ...EXACT, replay: { runs: 200, seed: 3, emulator: new GameEmulator(data).emulate } });
 
-  it('the bone replaces the Mark, though the item is full: E = bone 1 + Blackblooded 1', () => {
+  it('the bone replaces the Mark, though the item is full: E = bone 1', () => {
     // Until 2026-12-27 the Mark was one more unwanted mod: a bone on the full item took one of the two off at random.
     const r = solve(marked, sheet());
-    expect(r.expectedCost).toBeCloseTo(2, 9);
-    expect(r.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'desecrate', boss: 'blackblooded', mark: true });
+    expect(r.expectedCost).toBeCloseTo(1, 9);
+    expect(r.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'desecrate', mark: true });
     if (!r.replay?.ok) throw new Error(`no replay: ${r.replay ? r.replay.reason : 'absent'}`);
-    expect(r.replay.meanCost).toBeCloseTo(2, 9);
+    expect(r.replay.meanCost).toBeCloseTo(1, 9);
   });
 
   it('names no side on it, however cheap the Necromancy omens are', () => {

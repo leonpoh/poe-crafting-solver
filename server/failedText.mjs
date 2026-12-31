@@ -13,7 +13,7 @@ import { dayOf } from './returningVisitors.mjs';
 
 /** The day of the last change to what the page can read or find, with a letter after it for a second one that day. Change it
  *  here and in src/simple/failedText.ts with every such fix: the lists then start empty, so what they show is new. */
-export const FIXED = '2026-12-30c';
+export const FIXED = '2026-12-31';
 export const KEEP_DAYS = 45;
 export const PER_ADDRESS = 40;
 export const MAX_TEXTS = 20_000;

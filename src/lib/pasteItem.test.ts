@@ -184,6 +184,31 @@ describe('what it will not let you craft', () => {
     expect(r.problems.join(' ')).toMatch(/Corrupted/);
   });
 
+  it('says an Unmodifiable or twice corrupted item cannot be crafted on', () => {
+    expect(read(`${item('+219 to Armour')}\n--------\nUnmodifiable`)!.problems.join(' ')).toMatch(/Unmodifiable/);
+    expect(read(`${item('+219 to Armour')}\n--------\nTwice Corrupted`)!.problems.join(' ')).toMatch(/Corrupted/);
+  });
+
+  it('reads an item the character cannot use: the game says so above its name', () => {
+    const r = read([
+      'Item Class: Daggers', 'Rarity: Rare', 'You cannot use this item. Its stats will be ignored', '--------', 'Empyrean Scalpel', 'Storm Dagger',
+      '--------', 'Item Level: 81', '--------', '{ Suffix Modifier "of Celebration" (Tier: 1) — Attack, Speed }', '28(26-28)% increased Attack Speed',
+    ].join('\n'))!;
+    expect(r).toMatchObject({ baseId: 'Daggers', baseName: 'Storm Dagger', level: 81, problems: [], unresolved: [] });
+    expect(r.rows).toHaveLength(1);
+  });
+
+  it('reads a base whose name the patch dropped, also inside a Magic name', () => {
+    expect(read(item('+27 to Intelligence', 'Item Class: Sceptres\nRarity: Rare\nStorm Chant\nPious Sceptre'))).toMatchObject({ baseId: 'Sceptres', baseName: 'Pious Sceptre', problems: [] });
+    expect(read(item('+27 to Intelligence', 'Item Class: Sceptres\nRarity: Magic\nPious Sceptre of the Sage'))).toMatchObject({ baseId: 'Sceptres', baseName: 'Pious Sceptre', problems: [] });
+  });
+
+  it('refuses a wall of text at once', () => {
+    const t0 = performance.now();
+    for (const c of [' ', '1', '{ a ']) read(`Rarity: Rare\nX\n--------\n${c.repeat(60_000)}x`);
+    expect(performance.now() - t0).toBeLessThan(1000);
+  });
+
   // poe2db, Mirror of Kalandra (read 2026-11-24): "Mirrored copies cannot be modified." The game prints the
   // flag on a line of its own, as it does Corrupted; it was read past, so a mirrored copy got a plan.
   it('refuses a mirrored copy, which cannot be modified', () => {

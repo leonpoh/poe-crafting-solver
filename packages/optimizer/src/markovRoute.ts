@@ -110,6 +110,8 @@ export interface PolicyNode {
    * three costs more than this to finish from (`RouteTable.rerollAbove`). Absent everywhere else.
    */
   readonly rerollAbove?: number;
+  /** …and for three suffixes, where `rerollAbove` is for three prefixes (`RouteTable.rerollSuffix`). */
+  readonly rerollSuffix?: number;
   /**
    * For a Hinekora's Lock move (markovLock.ts): use the orb when its preview leaves the item worth at most this
    * to finish from (`RouteTable.lockBar`), and the outcomes that are (`lockUses`); else play `action.else`.
@@ -166,6 +168,18 @@ export interface PolicyEdge {
    * on the spare slots — a Regal that finishes a tablet puts its new modifier on one side or the other.
    */
   readonly finishes?: readonly GoalFinish[];
+  /**
+   * On that same edge: what the move did to the wanted mods in each way it can finish, likeliest first. The goal is drawn as one item,
+   * so comparing the two states says what the drawn one holds, not what landed.
+   */
+  readonly ends?: readonly GoalEnd[];
+}
+
+/** One way a move finishes the item: the positions that landed and came off, as `PolicyNode` names them, and how likely it is. */
+export interface GoalEnd {
+  readonly landed: readonly (readonly string[])[];
+  readonly gone: readonly (readonly string[])[];
+  readonly prob: number;
 }
 
 /** One finished item a step can land on: the junk it holds on each side, and how likely it is. */
@@ -216,6 +230,11 @@ export interface RouteTable {
    * this rule, so a player shown the odds needs the rule as well.
    */
   readonly rerollAbove: Float64Array;
+  /**
+   * …for three suffixes, where the bone can land on either side and `rerollAbove` is the line for three prefixes: a reroll
+   * stays on the side the bone settled on, so each has its own. NaN where one line serves; absent on a plan with none.
+   */
+  readonly rerollSuffix?: Float64Array;
   /**
    * Where the policy plays Hinekora's Lock: use the orb when its preview is worth at most this to finish from,
    * else the fallback (`McAction` `else`); NaN elsewhere. With it, per OUTCOME (parallel to `outTo`), 1 where the
@@ -429,6 +448,7 @@ function tableReader(t: RouteTable, endsAtRestart: boolean) {
       depth: depthOf(i), expectedCost: t.value[i] ?? Infinity,
       ...(action ? { action, actionCost: t.actCost[i]! + (halves?.cost ?? 0) } : {}),
       ...(action && Number.isFinite(reroll) ? { rerollAbove: reroll } : {}),
+      ...(action && Number.isFinite(t.rerollSuffix?.[i]) ? { rerollSuffix: t.rerollSuffix![i]! } : {}),
       ...(action?.currency === 'lock' && t.lockBar && Number.isFinite(t.lockBar[i]!) ? { lockBar: t.lockBar[i]! } : {}),
       ...(action?.currency === 'lock' && t.lockUsed ? { lockUses: lockUsesAt(i) } : {}),
       ...(action ? nextBestAt(i) : {}),
@@ -448,6 +468,9 @@ function tableReader(t: RouteTable, endsAtRestart: boolean) {
     const to: number[] = [];
     let goalEdge = -1;
     const finishes: { junkPrefixes: number; junkSuffixes: number; prob: number }[] = [];
+    const wantedOn = (present: number): number => present & ~(obstacleMask | secondCopies(present, t.copies ?? []));
+    const was = decodeState(key).present;
+    const ends: { landed: number; gone: number; prob: number }[] = [];
     const out = foldedOutcomes(t, i);
     for (let j = 0; j < out.to.length; j++) {
       const real = out.to[j]!;
@@ -458,6 +481,10 @@ function tableReader(t: RouteTable, endsAtRestart: boolean) {
         const same = finishes.find((f) => f.junkPrefixes === fin.jp && f.junkSuffixes === fin.js);
         if (same) same.prob += prob;
         else finishes.push({ junkPrefixes: fin.jp, junkSuffixes: fin.js, prob });
+        const [landed, gone] = [wantedOn(fin.present) & ~was, wantedOn(was) & ~fin.present];
+        const like = ends.find((f) => f.landed === landed && f.gone === gone);
+        if (like) like.prob += prob;
+        else ends.push({ landed, gone, prob });
         if (goalEdge >= 0) { edges[goalEdge] = { ...edges[goalEdge]!, prob: edges[goalEdge]!.prob + prob }; continue; }
         goalEdge = edges.length;
       }
@@ -466,6 +493,12 @@ function tableReader(t: RouteTable, endsAtRestart: boolean) {
     }
     if (finishes.some((f) => f.junkPrefixes + f.junkSuffixes > 0)) {
       edges[goalEdge] = { ...edges[goalEdge]!, finishes: finishes.sort((x, y) => y.prob - x.prob) };
+    }
+    if (goalEdge >= 0) {
+      edges[goalEdge] = {
+        ...edges[goalEdge]!,
+        ends: ends.sort((x, y) => y.prob - x.prob).map((f) => ({ landed: named(f.landed), gone: named(f.gone), prob: f.prob })),
+      };
     }
     return { edges, to };
   };
@@ -623,4 +656,12 @@ export function stepFrom(t: RouteTable, i: number): { nodes: PolicyNode[]; edges
     next.push({ ...read.nodeAt(j, false), visitRate: 0 });
   }
   return { nodes: [here, ...next], edges: out.edges };
+}
+
+/** The lines state `i`'s plan throws a bone's offer back over, by the side the bone settled on; undefined where it never does. */
+export function rerollLines(t: Pick<RouteTable, 'rerollAbove' | 'rerollSuffix'>, i: number): { readonly prefix: number; readonly suffix: number } | undefined {
+  const prefix = t.rerollAbove[i];
+  if (prefix === undefined || !Number.isFinite(prefix)) return undefined;
+  const suffix = t.rerollSuffix?.[i];
+  return { prefix, suffix: suffix !== undefined && Number.isFinite(suffix) ? suffix : prefix };
 }
