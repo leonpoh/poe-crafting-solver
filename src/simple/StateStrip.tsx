@@ -3,6 +3,7 @@
 // apart are merged, so the strip stays short.
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
+import { isCarved } from '../lib/itemMoves.ts';
 import type { WalkStep } from './words.ts';
 import { chanceWords, modWords, MARK_LINE } from './words.ts';
 import { ItemCard, type CardItem, type CardLine } from './ItemCard.tsx';
@@ -13,28 +14,6 @@ import { asMade } from './essenceCarried.ts';
 import { isSpare } from './lowRoll.ts';
 
 type Slot = { kind: 'want'; text: string; tier?: number; carved?: boolean } | { kind: 'low'; text: string } | { kind: 'junk'; carved?: boolean } | { kind: 'empty' };
-
-/**
- * Whether `x` is the mod a bone placed. The state names it by its words, which an essence's copy of the mod shares: a bone
- * never places that one, so it is the other copy, on the item at its tier or below it (`blocked`). A ring's Rarity of Items found
- * is a prefix and a suffix: the state says which side the bone's is on (the untouched suffix was drawn green, 2026-12-29).
- */
-export const isCarved = (n: EnginePolicyNode, x: PolicyMod): boolean => {
-  if (n.boneId !== undefined && x.id !== undefined) return x.id === n.boneId;
-  const it = (y: PolicyMod): boolean => y.text === n.desecratedTarget && (n.desecratedSide === undefined || y.type === n.desecratedSide);
-  return it(x) && x === ([...n.present, ...n.blocked].find((y) => it(y) && !y.essence) ?? n.present.find(it));
-};
-
-/**
- * Whether `x` is the mod an orb locked: by its side too, where the item holds these words on both, and by where it came from, where
- * it holds an Essence's copy and a rolled one. Both were drawn locked, and an Orb of Annulment that took the low rolled one off
- * showed nothing removed (2026-12-30).
- */
-export const isLocked = (n: EnginePolicyNode, x: PolicyMod): boolean => {
-  if (n.lockedIds !== undefined && x.id !== undefined) return n.lockedIds.includes(x.id);
-  const all = [...n.present, ...n.blocked, ...(n.obstacles ?? [])].filter((y) => y.text === n.fracturedTarget && (n.fracturedSide === undefined || y.type === n.fracturedSide));
-  return x === (all.find((y) => (y.essence !== undefined) === (n.fracturedMade === true)) ?? all[0]);
-};
 
 /** The slots of one side, wanted mods first, then mods below tier, then unwanted ones, then empty. */
 function slotsOf(n: EnginePolicyNode, side: 'prefix' | 'suffix', cap: number, slotOf?: ItemLook['slotOf']): Slot[] {

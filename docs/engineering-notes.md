@@ -497,7 +497,7 @@ Enforced in `packages/engine` (mostly `probability.ts`).
 - **An Essence of the Infinite picks its attribute at random** (2026-12-31, `essencePickChance`): three modifiers under one
   essence, one crafted slot, and no choice in the game's text. Taken as equally likely; no source says so outright. The planner
   sold it as the one asked for, at a third of its cost. The wrong attribute is an obstacle the plan takes off again
-  (`essenceRivals`, `siblingsWith`), by a Perfect Essence too: the crafted cap is now asked of the item the removal leaves.
+  (`essenceRivals`, `siblingsWith`), never by another essence (next entry).
   The simulator still lets the player pick, and says it isn't confirmed.
 - **A plan never sees two modifiers of one family on an item, and a pasted item can hold them** (a Flux makes the pair). A white
   base's plan has no state for it, so it is set aside at once where that is cheaper (`sharesFamily`, heldInFresh.ts): gloves
@@ -505,7 +505,14 @@ Enforced in `packages/engine` (mostly `probability.ts`).
 - **An okay Essence can meet its own family on the item** ("Anything except mods I don't want"). The averaged plan knows an okay
   mod by its side alone, so it may name an Essence of Flames on an item whose okay mod is a rolled Fire Resistance. The game
   refuses it; the player uses another okay essence. The play-outs do the same (`onRealItems`, okayPlay.ts).
-- **The Essence of the Abyss can take a desecrated modifier off** where the removal is sure to hit it (2026-12-31).
+- **No essence goes on an item at its crafted limit, not even one sure to take the crafted modifier off** (the maintainer, 2026-12-31, from
+  the game). The solver asked the limit of the item the removal leaves for some hours of 2026-12-31, after POE2_HTC, and the step routes
+  and the emulator always had. `craftedFull(s)`, `markOutcomes`, `craftedOn` (plan.ts), emulate.ts, gameEmulator.ts.
+- **The Essence of the Abyss is refused on an item holding a desecrated modifier**, even one the removal is sure to hit (the maintainer,
+  2026-12-31, from the game). POE2_HTC plays it there where the removal is sure, and so did this solver for some hours of 2026-12-31: a quiver
+  whose one prefix was desecrated was told to use it with a Sinistral Crystallisation omen. The rule holds for a Mark the player asked for too.
+  (On a desecrated modifier not yet revealed the game takes the essence, and the Mark is then stuck: no second bone can follow. A plan
+  always reveals first.) Don't bring their version in again.
 - **The desecrated spawn weight is MEASURED, not published.** poe2db reports a literal 1 for every row, so it cannot be read off the data. As of 2026-08-24 all 527 are set to `DESECRATED_ASSUMED_WEIGHT = 2500` in `tools/refresh/apply_pools.mjs`, from an in-game sample: 40 bones on an empty Rare `Helmets_dex_int` showing 120 modifiers, **22 of them carved**, inverted by `scripts/desecrate-weight.mts` (ML 2,512; range 1,995–3,981). Count MODIFIERS, not offers — reading that 22 as "offers holding one" overstates the weight by ~50% and did, once. It matters enormously — at poe2db's literal 1 a bone produced a desecrated mod about 1 in 121,510 on a Body Armour. Only the UNOMENED draw uses weights, so only it depends on this — the boss-omen path is count-uniform and stays exact. The UI must still say which, since one base is not every base: `assumedOdds` (engineMap) → `PriceBasisNote`'s `exactOdds`. See docs/validation.md D4.
 
 - **A boss omen's draw reads the item level too** (2026-11-25). It is count-uniform, so it never read tier
@@ -610,7 +617,7 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   estimate the cards disclose; with an Ancient bone the higher floor (40) wins. The state carries the Mark as a
   leading `!` on the key (`McState.mark`) and keeps the counts of the item without it, so the Mark's side is never
   tracked; from a marked state only bones and starting over are offered, which can only overstate a cost. The essence
-  is offered only while a bone can still follow (desecration in play, no desecrated mod on the item) and the item's
+  is offered only while desecration is in play and the item holds no desecrated mod (the game refuses it there) and the item's
   one crafted modifier is free; asked for as a modifier of the finished item, the Mark is an ordinary Perfect Essence
   target and the move is not offered. **A bone replaces that one too** (2026-12-29, `wantedMarkOf`): as a target like any
   other, a bone was planned as landing beside it, with a Necromancy omen if one paid, which the game refuses. Its
@@ -623,7 +630,10 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   `G_MARKED`/`G_UNMARKED` in the Rust). validation.md has the numbers. The emulator had been told by the solver which
   modifier was a Mark, so it agreed; it now goes by the family. Two places rebuilt a bone from its parts and dropped `mark`: the published
   action (`published`, where an unused Omen of Abyssal Echoes is stripped) and a sent plan's projection
-  (`projectPlan`); each has a test. Older guards that measure something else (the sibling recording, lattice-reduction
+  (`projectPlan`); each has a test. The step routes had neither rule until 2026-12-31: they landed a bone's
+  modifier beside the Mark and played the essence beside a desecrated one, so a craft asking for both got priced recipes while the solver said no policy
+  reaches it. `stepProbability` (plan.ts) scores both moves 0 now; a route takes the Mark off first, where the solver may let the bone replace it. Found by checking
+  every step of random routes against `moveCheck` and `moveOutcomes` (emulate.ts). Older guards that measure something else (the sibling recording, lattice-reduction
   anchors, the Ancient bone's saving, the junk-family yardstick) exclude the essence by policy, as they excluded
   Alchemy before; the loop-by-loop costing now sits 4.8e-11 from the dense one on the same plan, where it was 1e-12.
 
@@ -685,13 +695,9 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   "rolled, or from its essence" was refused; it counts the slots offering nothing else, as the solver does.
   **The step routes' Perfect Essence did not count the crafted modifier already on the item** until 2026-12-01:
   `stepProbability` (plan.ts) scored "remove any modifier, add the essence's" on an item holding `limits.crafted`
-  crafted mods, so a held-item route or a step card could plan an item with two. Now the essence scores only if
-  the item is under the cap once `step.remove` is gone (`craftedAfterRemoval`): removing the held crafted mod
-  itself still scores, as it did. Found by playing Perfect Essences in the route-vs-emulator audit; the MDP was
-  never affected (`craftedCap` and markovFromItem's stray refusal). Whether the game lets a Perfect Essence on
-  such an item at all, and whether a same-family crafted mod may be replaced by it, is untraced: the routes
-  still check the essence's family against the item BEFORE the removal, so swapping an Essence's Cast Speed
-  for the Perfect one scores 0.
+  crafted mods, so a held-item route or a step card could plan an item with two. Since 2026-12-31 the essence scores
+  0 whenever the item is at the cap, as the game refuses it there (`craftedOn`). Found by playing Perfect Essences in the
+  route-vs-emulator audit.
 
 - **SOME RINGS AND AMULETS HOLD A DIFFERENT NUMBER OF PREFIXES AND SUFFIXES, by their implicit** (2026-11-17).
   Thirteen released bases carry `local_maximum_prefixes_allowed_+` / `local_maximum_suffixes_allowed_+`
@@ -1166,6 +1172,10 @@ Enforced in `packages/engine` (mostly `probability.ts`).
     weaker than a tier the level allows, stronger than a Sanctified roll.
   - An Alloy's "increased Explicit Resistance Modifier magnitudes" is in every resistance the item prints, the fraction dropped.
   - An Essence of Enhancement's text lists all three defences; the item prints its own (`ownWords`).
+  - One sentence the game breaks over two lines ("…inflicts Corrupted Blood on / Hit equal to 24% of Damage Dealt") is one line on this site's
+    cards and in the simulator's copy (`unwrapped`), so `wordings` (resolveMods.ts) takes it both ways. Broken only until 2026-12-31: joining the
+    cards' line the day before had the planner lose the modifier of every item opened from the simulator. Found by clicking random items in the
+    simulator and reading them back.
   - Lines only a crafted or a desecrated modifier prints together, with no "(crafted)" or "(desecrated)" on them, are two rolled ones (`unmarkedRolled`).
   - Left: two modifiers of the same words and numbers can't be told apart, and an item with the same added damage twice
     (probably a rune turned one) has no place in our items.
@@ -2523,13 +2533,13 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   A cheaper plan can also be a longer one: the speed boots example's suffix-first step 2 went from 241 cards to 3,942, since
   repairing the item now beats starting over. "Show the whole plan" then takes about 4 s in Chromium (737,585 elements) and runs
   jsdom out of memory, so `flows.examples.test.tsx` 19 opens the caster wand's plan instead.
-- **A Perfect Essence or liquid emotion is offered wherever every removal leaves room for its mod** (2026-12-29,
-  `perfectEssenceOutcomesTs`, and `perfect_essence_outcomes` in space.rs). Both remove a random modifier, then add theirs. With
-  their side full they were offered only under a Crystallisation omen, which emotions don't take, so a jewel with two
-  prefixes and no suffix was never offered a prefix emotion. If nothing on the other side can come off, the removal is
-  on the full side for certain. Where a suffix could go instead, what the game does (refuse, or always take a prefix) is
-  **not traced**: one player guide says it takes from the full side. The move stays off there, as in the simulator
-  (`emulate.ts`). A Ruby wanting Attack Damage and the emotion's Life on Kill went from 46.76 to 9.31 ex. `GameEmulator` plays emotions now, except
+- **A Perfect Essence or liquid emotion whose own side is full takes one of THAT side's modifiers** (2026-12-31,
+  `perfectEssenceOutcomesTs`, `perfect_essence_outcomes` in space.rs, `perfectEssenceProbability`), each unfractured one as likely
+  as the next, whatever the other side holds. The maintainer tried it in game: a Perfect Essence of the Body on a Rare with three
+  prefixes and a suffix replaced a prefix. That was one try: it settles the side, and the even odds within it are the game's own
+  "random". Emotions carry the same text and were not tried. The other side's Crystallisation omen makes no room there, so that
+  stays off. Until then the move was offered only where every removal left room (2026-12-29), and before that a full side took an
+  omen, which emotions don't have. 24 random crafts with a Perfect Essence modifier: 23 cheaper, up to 24%, none dearer. A Ruby wanting Attack Damage and the emotion's Life on Kill went from 46.76 to 9.31 ex. `GameEmulator` plays emotions now, except
   Contempt and Ferocity. Tests for both: `audit/finishedItems.test.ts`, which reads each finished item by hand.
 
 ### The linear solves in Rust, beside the TypeScript (2026-12-15)
@@ -3684,6 +3694,29 @@ and the map draws the card's own results and links instead of naming the plan's 
 does alone is match a copied item to one (`matchItem.ts`), which no card can answer. Two counts of the wanted mods an item holds exist, one by words
 (`wantedCount`) and one by the slots the solver sees (`lacking`): on 145 solved plans they agreed on every item.
 
+**Parts are joined by one record (2026-12-31).** Each part is solved alone, the next from the item this one is asked to leave, so a wrong guess about
+that item was only seen on a card: part 2 of a ring set aside at once still held the ring's locked Strength. `handOver.ts` reads what a part leaves once
+(its ends as the next part reads them, for the cost, the note and the cards), and `partsFit` checks every plan before the page picks one: each mod the
+next part starts with is one this part was asked for or its own item holds, and a lock is never on an item this part throws away. In a test a misfit throws,
+so every page test that draws a plan in parts checks it. An end the next part has no state for is not a misfit: that part is then drawn from the clean item, as before.
+
+**Sentences are built, not found again (2026-12-31).** The other languages used to find a sentence's parts by looking for "and", "or", "lands" and "removed" in it,
+and a mod's own words hold those too: about fifteen of the last scans' bugs were a card half in English. `phrase` and `inRow` (`gameText.ts`) now keep how each sentence was made,
+and `say` reads that first; one that was not built that way (a page's fixed text, a saved name) is still found by its words. A sentence kept in the phrases files as `@…` is
+only ever said that way, because as a pattern it would swallow longer ones (`{junk} at modifier level {n} or above`). The test is every sentence of real cards in every
+language (`leftEnglish.ts`: `cardDice`, `cardResults`, and the texts drawn in `everyLink`), not a list of examples. What is left in English is what the game's own file gives
+in English (French has "#% more Spell Damage").
+
+**No spot goes back to the old ways (2026-12-31).** The scan after those four changes found thirteen bugs, and ten were spots nobody had moved: a mod told by
+"starts with", an "A or B" joined by hand, "Show every outcome" naming a result apart from its card. `src/test/oldWays.ts` reads the TypeScript program for them, by what
+a value is and not what it is called: the words of a plan's mod or a card's line compared or looked up, a result worked out outside `planView`, a part's end
+read outside `handOver`, a sentence joined from pieces. Of 210 spots about 70 moved; the rest are in `oldWaysAllowed.ts`, each with why its words are all there is to go by
+(the game's copied item, a table kept by words, a plan saved before ids). `oldWays.test.ts` fails on a new one, and on a listed one that is gone. A line says who
+made its mod in `MiniLine.mark`, and `nameOf` gives its name without that.
+The next scan (about 210 new crafts) found fifteen bugs: nine were spots still left, none came from the four changes, and six were something else (three in the plans of a bought
+base, which no scan had opened). Most of the nine were a mod's own words put straight into a sentence (`${m.text} is below …`), which the check did not
+look at and now does.
+
 A finished item is always the one the solved table says the move leaves (`finishReader`). The cards used to rebuild it from the plan's one
 merged finished item where a plan had no table, which only a plan stopped by its search budget lacks: on 179 real plans read both ways, 16,070 of
 17,610 finishes came out unlike the table's (some only in the order of the lines). Such a plan now brings the table of its own drawn states (`drawnTable`,
@@ -4066,6 +4099,19 @@ planner priced the ROLL of each mod, never a listing. `boughtBases.ts` (what can
   lost its prices and its "Go back" (caught by flows.findBases.test.tsx).
 - A price of 0, or orbs far cheaper than the base, makes throwing the item away the best move, so a test's plan has no cards to follow.
 
+### "Which mod should be fractured?" (2026-12-31)
+
+`FractureChoice.tsx`, on the bought bases' own plans and solves (`boughtPlans.ts`, `compareBases.ts`). It was a tab of the card above, and
+players looking for it could not find it.
+
+- **A mod fractured by the player is a start of its own** (`StartKind` `'self'`): part 0 is fracture first's, then the rest is solved both one side at
+  a time and whole. Whole only, or split only, would favour one of the two kinds: a bought fractured base is solved both ways too.
+- **`each`**: the bases card drops a way once it has cost more than the best. Here every start's cost is the answer, so only a cheaper way of the
+  same start drops one.
+- **A pasted item's other plans set it aside** (`StageSpec.aside`), so nothing on the page takes them for work on that item. A plan that throws the
+  pasted item away at once (cheap bases) is not said to use its fractured mod (`tossesHeld`).
+- Off-list fractured mods were designed, measured and turned down by the maintainer (2026-12-31).
+
 ### Buying an item: whose quality, whose rune; and what step 0's roll leaves (2026-12-29)
 
 - **A bought item takes bases out of the finish.** `finish` holds the quality of every white base the craft throws away, and went whole
@@ -4086,8 +4132,8 @@ planner priced the ROLL of each mod, never a listing. `boughtBases.ts` (what can
   did not, so two okay prefixes on a quiver came up 48% of the time for 42% played. Part 2 read too cheap: 475 ex for 518 played on
   a quiver, 91 for 100 on a belt, 1,919 for 1,996 on boots. With it: 500, 99 and 2,033 (played by the game emulator, +-1 to 2%).
 - **A Bloodvial's mod is bought already fractured** (2026-12-30). A dagger wanting Engulf In Darkness had no base with it on the list:
-  `buyableMods` took only mods that roll. It is on the "Already fractured" tab alone, which opens first, and the craft's other mods
-  leave that tab and lose "fracture it first": a vial takes no item with a fractured mod (`kindsOf`, `wantsForged`). For the same
+  `buyableMods` took only mods that roll. It is in "Which mod should be fractured?" alone (a tab of this card until 2026-12-31), and the craft's other mods
+  leave that list and lose "fracture it first": a vial takes no item with a fractured mod (`kindsOf`, `wantsForged`). For the same
   reason no fracture-first plan is tried for such a craft.
 - **A fractured base is solved whole too**, not only one side at a time (`already`). That day's prices, base at 0.5 div, the first base and the orbs that clear it included, in div:
 

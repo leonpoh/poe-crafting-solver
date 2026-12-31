@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { shippedEngine } from '../test/simplePage.tsx';
 import { runSolve } from '../lib/solve.ts';
-import { isCarved } from './StateStrip.tsx';
+import { isCarved } from '../lib/itemMoves.ts';
 
 // A ring's "increased Rarity of Items found" is a prefix and a suffix with the same words. A bone that placed the prefix had the
 // suffix drawn green, taken off and added again, two changes for one bone (a scan of every card, 2026-12-29).

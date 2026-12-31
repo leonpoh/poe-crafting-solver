@@ -33,6 +33,25 @@ describe('which mods a move moved', () => {
     expect(isCopy(rolled, node({ present: [made] }), both)).toBe(true);
     expect(isCopy(rolled, node({ obstacles: [made] }), both)).toBe(false);
   });
+  it('goes by what a group\'s Essence mod really is, not the name the solver keeps it under', () => {
+    const wears = { id: 'essence', text: '+30% to Lightning Resistance', type: 'suffix' as const, essence: true as const };
+    const roll = (id: string, name: string): PolicyMod => ({ id, text: `+#% to ${name} Resistance`, type: 'suffix' });
+    const [cold, lightning] = [roll('cold', 'Cold'), roll('lightning', 'Lightning')];
+    const really = (x: PolicyMod) => (x.essence ? ['+X% to Cold Resistance'] : undefined);
+    const copy = (x: PolicyMod): boolean => isCopy(x, node({ present: [wears] }), node({ present: [wears, x] }), really);
+    expect([copy(cold), copy(lightning)]).toEqual([true, false]);
+  });
+  it('one orb never lands two mods where the solver only calls a low roll by its twin\'s name', () => {
+    // A low "Fire or Lightning" is Fire's until one of the two is on the item, and Lightning's then.
+    const fire: PolicyMod = { id: 'fire', text: '+#% to Fire Resistance', type: 'suffix' };
+    const one = node({ blocked: [fire] }), two = node({ present: [fire], blocked: [rolled] });
+    const moves = (a: EnginePolicyNode, b: EnginePolicyNode, by: string) => { const m = countedMoves(a, b, by); return [m.landed.map((x) => `${x.part} ${x.mod.id}`), m.gone.map((x) => `${x.part} ${x.mod.id}`)]; };
+    for (const by of ['Exalt', 'Chaos (Greater)', 'Desecrate + Omen of Light']) expect(moves(one, two, by), by).toEqual([['want fire'], []]);
+    expect(moves(two, one, 'Chaos')).toEqual([[], ['want fire']]);
+    // A low roll that really took another's place, and a reforge, which rolls every mod anew.
+    expect(moves(one, node({ blocked: [rolled] }), 'Chaos')).toEqual([['low rolled'], ['low fire']]);
+    expect(moves(one, two, 'Undying Hide (on a junk suffix)')[0]).toEqual(['want fire', 'low rolled']);
+  });
   it('goes by the words in a plan saved before its mods had ids', () => {
     const bare = ({ id: _i, ...x }: PolicyMod): PolicyMod => x;
     expect(words(node({ present: [bare(made)] }), node({ present: [rolled, made] }))).toEqual(['+want rolled']);

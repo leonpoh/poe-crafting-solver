@@ -38,6 +38,11 @@ export function cardProblems(m: EngineMarkovResult, steps: readonly WalkStep[], 
   for (const e of m.edges) odds.set(e.from, (odds.get(e.from) ?? 0) + e.prob);
   for (const s of steps) {
     const bad = (what: string): void => { out.push(`card ${s.n} (${s.label}): ${what}`); };
+    // A Fracturing Orb takes a Rare with at least four mods and none fractured: never a Magic item.
+    if (/^Fracturing Orb/.test(s.label)) {
+      const has = sides(s.node), mods = has.prefix + has.suffix;
+      if (s.node.rarity !== 'rare' || mods < 4 || s.node.fracturedTarget || s.node.fracturedJunk) bad(`used on a ${s.node.rarity} item with ${mods} mods`);
+    }
     // The results on the card are all of the move's results.
     const said = s.chance + s.otherwise.reduce((t, o) => t + o.chance, 0);
     if (Math.abs(said - (odds.get(s.node.key) ?? 0)) > 1e-9) bad(`its chances add up to ${said}, the plan's to ${odds.get(s.node.key)}`);

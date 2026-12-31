@@ -51,7 +51,7 @@ describe('the step card item', () => {
   // A Diamond with Potent Liquid Contempt's mod and one prefix read "Prefixes 1 of 2": it has room for two more (2026-12-29).
   it('counts the slot a "+1 Prefix Modifier allowed" opens', () => {
     const facts = (l: Partial<MiniLine>, caps = { prefixes: 2, suffixes: 2 }) => render(<MiniCard rarity="rare" base="Diamond" caps={caps}
-      lines={[junkP, { t: '+1 Prefix Modifier allowed (crafted)', k: 'junk', side: 'suffix', crafted: true, fractured: true, ...l }]} />)
+      lines={[junkP, { t: '+1 Prefix Modifier allowed (crafted)', mark: ' (crafted)' as const, k: 'junk', side: 'suffix', crafted: true, fractured: true, ...l }]} />)
       .container.querySelector('.mc-facts')?.textContent;
     expect(facts({})).toBe('Prefixes 1 of 3 · Suffixes 1 of 2');
     // One the item was held with is in the caps already.

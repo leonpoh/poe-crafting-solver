@@ -9,7 +9,7 @@
 import type { AffixType, CurrencyTier, ItemBase, ItemState, PatchData, PlacedMod, Rarity, Throwaway } from './types.ts';
 import { desecrationOfferChance } from './bone.ts';
 import { comesFractured } from './comesFractured.ts';
-import { familyAvailable, resolveMod } from './pool.ts';
+import { familyAvailable, isAbyssMark, resolveMod } from './pool.ts';
 import { limitsOf, prefixesFull, sideCap, suffixesFull, whiteItem, withAffix } from './item.ts';
 import type { AnnulOmen, ChaosOmen, CurrencyOptions, DesecrationBossOmen, DrawTarget, EssenceOmen } from './probability.ts';
 import {
@@ -231,6 +231,9 @@ export function stepProbability(data: PatchData, state: ItemState, step: PlanSte
       // An item holds at most one desecration-placed mod, and a bone is refused while it carries one: the
       // MDP's `hasDesecrated` gate (markovActions.ts) and the Quick check's "already holds a desecrated mod".
       if (holdsDesecration(data, state)) return 0;
+      // A bone on the Mark of the Abyssal Lord replaces the Mark (markovAbyss.ts), and this step only adds beside what is
+      // there: the route has to take the Mark off first. A fractured Mark is part of the item, and no bone takes it.
+      if ([...state.prefixes, ...state.suffixes].some((p) => !p.throwaway && p.fractured !== true && isAbyssMark(resolveMod(data, p.modId)))) return 0;
       const mod = resolveMod(data, step.add);
       const sideFull = mod.type === 'prefix' ? prefixesFull(state) : suffixesFull(state);
       if (sideFull || !familyAvailable(data, state, mod)) return 0;
@@ -250,6 +253,8 @@ export function stepProbability(data: PatchData, state: ItemState, step: PlanSte
       if (state.rarity !== 'rare') return 0;
       const added = resolveMod(data, step.add);
       if (!familyAvailable(data, state, added)) return 0;
+      // An Essence of the Abyss is refused beside a desecrated modifier, even one it would take off (the maintainer, 2026-12-31).
+      if (isAbyssMark(added) && holdsDesecration(data, state)) return 0;
       // Item-level gate, mirroring essenceForcedProbability's `tier.ilvl > item.level`. It was missing
       // here, so below a mod's level the planner costed a step the game refuses. A perfect essence has
       // exactly one tier, so index 0 is it: ilvl 72 for the Perfect Essences, each line's own level for
@@ -258,10 +263,9 @@ export function stepProbability(data: PatchData, state: ItemState, step: PlanSte
       if (perfTier === undefined || perfTier.ilvl > state.level) return 0;
       if (state.prefixes.length + state.suffixes.length === 0) return essencePickChance(data, state, added);
       // An item holds `limits.crafted` crafted modifiers at a time (item.ts, 0.5.0: one, Essences, Perfect
-      // Essences and Alloys counted together; two with Astrid's Creativity). The essence lands only if the
-      // item is under that cap once `step.remove` is gone, so with the cap full only removing a crafted
-      // modifier lets it land. Without this a route planned an item holding two crafted modifiers.
-      if (craftedAfterRemoval(data, state, step.remove) >= limitsOf(state.base).crafted) return 0;
+      // Essences and Alloys counted together; two with Astrid's Creativity). With the cap full the game refuses the
+      // essence, even where it would take the crafted modifier off (the maintainer, 2026-12-31).
+      if (craftedOn(data, state) >= limitsOf(state.base).crafted) return 0;
       // The essence removes BEFORE it adds, so the add needs a free slot on its own side once
       // `step.remove` is gone — the removal only helps if it came off that same side. (Mirrors the
       // `sideFull` guard on 'desecrate' above; without it a 3-prefix item could take a 4th prefix by
@@ -288,10 +292,9 @@ function holdsDesecration(data: PatchData, state: ItemState): boolean {
     && (p.desecrated === true || data.mods.get(p.modId)?.source === 'desecrated'));
 }
 
-/** How many crafted modifiers (`isEssenceMod`) the item holds once `removed` is taken off. A throwaway is not counted. */
-function craftedAfterRemoval(data: PatchData, state: ItemState, removed: string): number {
-  const left = removeMod(state, removed);
-  return [...left.prefixes, ...left.suffixes].filter((p) => !p.throwaway && isEssenceMod(resolveMod(data, p.modId))).length;
+/** How many crafted modifiers (`isEssenceMod`) the item holds. A throwaway is not counted. */
+function craftedOn(data: PatchData, state: ItemState): number {
+  return [...state.prefixes, ...state.suffixes].filter((p) => !p.throwaway && isEssenceMod(resolveMod(data, p.modId))).length;
 }
 
 /** Remove the first placed mod matching `modId` from `state` (searches prefixes then suffixes). */

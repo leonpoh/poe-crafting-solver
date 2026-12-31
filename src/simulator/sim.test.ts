@@ -9,9 +9,10 @@ import type { ItemState } from '../../packages/engine/src/types.ts';
 import { loadPrices } from '../../packages/optimizer/src/loadPrices.ts';
 import { stepCost } from '../../packages/optimizer/src/cost.ts';
 import { GameEmulator } from '../../packages/optimizer/src/audit/gameEmulator.ts';
+import { unwrapped } from '../lib/modTemplate.ts';
 import { readPastedItem } from '../lib/pasteItem.ts';
 import {
-  ORBS, STRENGTH_WORDS, boneChoices, boneFor, cardOf, click, clickPrice, currencyArt, essenceAdds, essenceChoices, itemText, keepOffer, moveOf, oddsOf, omenChoices,
+  ORBS, STRENGTH_WORDS, boneChoices, boneFor, cardOf, click, clickPrice, currencyArt, essenceAdds, essenceChoices, itemText, keepOffer, modWords, moveOf, oddsOf, omenChoices,
   pricedStepOf, pricesFor, rollNumbers, whiteSim, type SimItem,
 } from './sim.ts';
 import { decodeSim, encodeSim } from './simShare.ts';
@@ -205,6 +206,20 @@ describe('clicks', () => {
       expect(read.rows.map((x) => x.modId)).toContain(e.modId);
     }
   });
+  it('a Perfect Essence works on a Rare with no modifiers, and its odds say nothing comes off', () => {
+    let it = rare(2);
+    const rng = seeded(5);
+    while (it.state.prefixes.length + it.state.suffixes.length > 0) it = click(data, it, { kind: 'annul' }, rng)!.item;
+    expect(it.state.rarity).toBe('rare');
+    const essence = essenceChoices(data, it.state).find((e) => e.level === 'perfect')!;
+    const move = moveOf({ kind: 'perfect-essence', essence }, 'base', 'none');
+    const odds = oddsOf(data, it.state, move, new Set());
+    expect(odds.rows).toEqual([]);
+    expect(odds.note).toBe('The item has no modifiers, so the essence removes nothing and adds its own for sure.');
+    const got = click(data, it, move, rng)!;
+    expect([...got.item.state.prefixes, ...got.item.state.suffixes].map((p) => p.modId)).toEqual([essence.modId]);
+    expect(got.said).not.toContain('removed');
+  });
   it('a bone’s offer chances add up to three, and the starred chance is at least the best starred offer', () => {
     const r: SimItem = { ...rare(3), state: { ...rare(3).state, prefixes: rare(3).state.prefixes.slice(0, 2) } };
     const move = moveOf({ kind: 'bone', grade: 'preserved', name: 'Preserved Collarbone' }, 'base', 'none');
@@ -297,6 +312,40 @@ describe('the item, carried to the planner and in a link', () => {
       const sim: SimItem = { ...ruby, state: { ...ruby.state, rarity: 'rare', prefixes: [{ modId: id, tierName, ...(crafted ? { crafted } : {}) }] } };
       expect(readPastedItem(data, itemText(data, sim))!.rows.map((x) => [x.modId, x.crafted])).toEqual([[id, crafted]]);
     }
+  });
+  // An Essence of the Sanguar's and a Bloodbound Essence's mod is one sentence the game breaks over two lines and the cards print
+  // on one. The item reader took only the broken one, so the planner opened the simulator's item without it (2026-12-31).
+  it('a one-sentence mod reads back on one line, as the simulator writes it, and broken over two, as the game does', () => {
+    let read = 0;
+    for (const base of data.bases.values()) {
+      const name = base.bases?.[0];
+      if (!name || base.genesis !== undefined) continue;
+      for (const side of ['prefixes', 'suffixes'] as const) {
+        for (const id of [...base.pools.essence[side], ...base.pools.desecrated[side]]) {
+          const mod = data.mods.get(id)!;
+          if (!mod.text || unwrapped(mod.text) === mod.text) continue;
+          const tier = mod.tiers.at(-1)!;
+          const rolls = rollNumbers(tier.ranges, () => 0.5);
+          const white = whiteSim(base, name, 82);
+          const sim: SimItem = { ...white, state: { ...white.state, rarity: 'rare', [side]: [{ modId: id, tierName: tier.name }] }, rolls: { [id]: rolls } };
+          const words = modWords(mod, tier.name, rolls).join('\n');
+          let i = 0;
+          const broken = mod.text.replace(/#/g, () => String(rolls[i++]));
+          expect(words).not.toBe(broken);
+          const text = itemText(data, sim);
+          for (const copy of [text, text.replace(words, broken)]) {
+            const plain = copy.split('\n').filter((l) => !l.startsWith('{')).join('\n');
+            for (const t of [copy, plain]) {
+              const r = readPastedItem(data, t)!;
+              expect(r.unresolved, t).toEqual([]);
+              expect(r.rows.map((x) => x.modId), t).toEqual([id]);
+              read += 1;
+            }
+          }
+        }
+      }
+    }
+    expect(read).toBeGreaterThan(80);
   });
   it('a share link decodes to the same item; a changed or foreign one decodes to nothing', () => {
     const r = rare(7);

@@ -43,15 +43,16 @@ function compile(phrases: Phrases): { exact: Map<string, string>; templates: Tem
     if (en.startsWith('@')) continue;
     if (!/\{\w+\}/.test(en)) { exact.set(en, to); continue; }
     const names: string[] = [];
-    const src = en.split(/(\{\w+\})/g).map((part) => {
+    const src = en.split(/(\{\w+\})/g).map((part, i, all) => {
       const m = /^\{(\w+)\}$/.exec(part);
       if (!m) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       names.push(m[1]!);
-      // A count is never the start of a sentence and its number: "Next: 3 Orbs of Annulment" is "Next:" and a move, not "{n} Orbs of
-      // Annulment", which Korean and Japanese write number last ("소멸의 오브 다음: 3개", "after the Orb of Annulment: 3", 2026-12-31).
-      return m[1] === 'n' ? '((?:(?!: ).)+?)' : '(.+?)';
+      // A sentence that starts with its count starts with a number, never with words before it: "Next: 3 Orbs of Annulment" is "Next:"
+      // and a move, and "1 in 685.7 million" is a chance. Korean and Japanese write the number elsewhere, so both read as another one:
+      // "after the Orb of Annulment: 3", "once in 685.7 … million" (2026-12-31).
+      return m[1] !== 'n' ? '(.+?)' : i === 1 && all[0] === '' ? '([^\\p{L}:]*?\\d[^\\p{L}:]*?)' : '((?:(?!: ).)+?)';
     }).join('');
-    templates.push({ re: new RegExp(`^${src}$`, 's'), names, to, fixed: en.replace(/\{\w+\}/g, '').length });
+    templates.push({ re: new RegExp(`^${src}$`, 'su'), names, to, fixed: en.replace(/\{\w+\}/g, '').length });
   }
   // The most specific sentence first: the one with the most fixed words.
   templates.sort((a, b) => b.fixed - a.fixed);
@@ -78,6 +79,31 @@ export const rememberLow = (short: string, line: string): void => {
   const said = unnumbered(line);
   if (LOW.get(short) !== said) { LOW.set(short, said); lowAt++; }
 };
+
+type Sep = (typeof LISTS)[number];
+/** How a sentence was put together: from the phrases file's own sentence and its parts, or from others in a row. */
+type Made = { readonly en: string; readonly parts: Readonly<Record<string, string>> } | { readonly list: readonly string[]; readonly sep: Sep };
+/**
+ * The page's sentences by how each was made. The languages used to find a sentence's parts again by its words, and a mod's own words cut
+ * it in the wrong place ("A or B lands", "Adds 1 to X … removed"): fifteen of the last scans' card bugs. Whoever builds one says so
+ * here (`phrase`, `inRow`), and its parts are said where they stand. The oldest go once there are too many: those are read by their words.
+ */
+const MADE = new Map<string, Made>();
+const MADE_MOST = 20_000;
+const made = (s: string, how: Made): string => {
+  if (MADE.delete(s) || MADE.size < MADE_MOST) MADE.set(s, how);
+  else { MADE.delete(MADE.keys().next().value!); MADE.set(s, how); }
+  return s;
+};
+/**
+ * A sentence of the phrases files (`data/i18n/phrases`), with its parts in: `phrase('Aims for {mods}', { mods })`. One kept there as `@…` is
+ * never looked for by its words: it would take a longer sentence as its part.
+ */
+export const phrase = (en: string, parts: Readonly<Record<string, string>>): string => made(en.replace(/\{(\w+)\}/g, (all, n: string) => parts[n] ?? all), { en, parts });
+/** Was `s` built from its parts here? */
+export const isMade = (s: string): boolean => MADE.has(s);
+/** Sentences or names in a row, each said on its own. */
+export const inRow = (list: readonly string[], sep: Sep): string => (list.length > 1 ? made(list.join(sep), { list: [...list], sep }) : list[0] ?? '');
 
 export interface TextTranslator {
   /** `s` in the language, or `s` itself when it cannot be said. Surrounding spaces are kept. */
@@ -166,6 +192,21 @@ export function makeTextTranslator(game: GameData | undefined, phrases: Phrases 
     return null;
   }
 
+  /** `to` with each part in its place, said in the language, and whether every one could be. */
+  function fill(to: string, parts: Readonly<Record<string, string>>, depth: number): { readonly out: string; readonly whole: boolean } {
+    let whole = true;
+    const out = to.replace(/\{(\w+)\}/g, (all, n: string) => {
+      const part = parts[n];
+      if (part === undefined) return all;
+      // A number, a cost or a step ("2.3", "1.7 div") reads the same in every language.
+      if (!/\p{L}/u.test(part.replace(/\b(?:div|ex|chaos)\b/g, ''))) return part;
+      const said = core(part, depth + 1);
+      if (said === null) whole = false;
+      return said ?? part;
+    });
+    return { out, whole };
+  }
+
   /** The core of `s` in the language, or null when no part of the site's words knows it. */
   function core(s: string, depth: number): string | null {
     if (s === '') return null;
@@ -180,6 +221,16 @@ export function makeTextTranslator(game: GameData | undefined, phrases: Phrases 
       const m = mod(s);
       if (m !== undefined) return m;
       if (depth >= DEPTH) return null;
+      // Said as it was made, where its maker told: no guess at where its parts begin.
+      const how = MADE.get(s);
+      if (how && 'list' in how) {
+        const said = all(how.list, depth);
+        if (said) return said.join(phrases?.[LIST_KEYS[how.sep]] ?? how.sep);
+      } else if (how) {
+        const to = phrases?.[how.en] ?? phrases?.[`@${how.en}`];
+        const { out, whole } = to === undefined ? { out: '', whole: false } : fill(to, how.parts, depth);
+        if (whole) return out;
+      }
       // The player's own item, whose roll the paste does not show: "+60 or more to maximum Life" is the line, or more.
       if (/\d%? or more\b/.test(s)) {
         const line = mod(s.replace(/(\d%?) or more\b/g, '$1'));
@@ -231,22 +282,8 @@ export function makeTextTranslator(game: GameData | undefined, phrases: Phrases 
       for (const tp of templates) {
         const got = tp.re.exec(s);
         if (!got) continue;
-        let ok = true;
-        const parts: Record<string, string> = {};
-        tp.names.forEach((n, i) => {
-          const part = got[i + 1]!;
-          parts[n] = part;
-        });
-        const out = tp.to.replace(/\{(\w+)\}/g, (all, n: string) => {
-          const part = parts[n];
-          if (part === undefined) return all;
-          // A number, a cost or a step ("2.3", "1.7 div") reads the same in every language.
-          if (!/\p{L}/u.test(part.replace(/\b(?:div|ex|chaos)\b/g, ''))) return part;
-          const said = core(part, depth + 1);
-          if (said === null) ok = false;
-          return said ?? part;
-        });
-        if (ok) return out;
+        const { out, whole } = fill(tp.to, Object.fromEntries(tp.names.map((n, i) => [n, got[i + 1]!])), depth);
+        if (whole) return out;
         partial ??= out;
       }
       // A mod of two lines ("increased Armour", "to Stun Threshold"): each line is a line of the game's.

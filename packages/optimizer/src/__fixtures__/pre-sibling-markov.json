@@ -58,10 +58,10 @@
   "wands, held rare, perfect essence": {
     "expectedCost": 90.73,
     "bound": "exact",
-    "bareCost": 273.1399162941345,
+    "bareCost": 531.4778156183296,
     "nodes": 2,
     "edges": 1,
-    "sha256": "b02502b9cbea7feb7375ef19bd32f5088fc02a128edd5cabb1864d79619267df"
+    "sha256": "21d894e607422a7b04ef99905625f10523b70a08b0cfffa075a5146395deac9a"
   },
   "boots, white, free suffix": {
     "expectedCost": 29.306005093207325,

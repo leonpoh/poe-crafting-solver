@@ -474,7 +474,7 @@ function Simulator({ eng }: { eng: Engine }) {
           <div className="sim-colh"><h2>Next click</h2></div>
           <div className="sim-tip">
             <b>{name}{omenName ? ` + ${omenName}` : ''}</b>
-            <span>{omenPick ? omenPick.effect : sel.kind === 'essence' ? 'Makes a Magic item Rare and adds its modifier for sure.' : sel.kind === 'perfect-essence' ? 'Removes a random modifier from a Rare item and adds its own for sure.' : sel.kind === 'bone' ? 'Desecrates a Rare item: shows 3 modifiers, you keep one.' : ORBS.find((o) => o.kind === sel.kind)!.effect}</span>
+            <span>{omenPick ? omenPick.effect : sel.kind === 'essence' ? 'Makes a Magic item Rare and adds its modifier for sure.' : sel.kind === 'perfect-essence' ? 'Removes a random modifier from a Rare item and adds its own for sure. If its side is full, it removes one from that side.' : sel.kind === 'bone' ? 'Desecrates a Rare item: shows 3 modifiers, you keep one.' : ORBS.find((o) => o.kind === sel.kind)!.effect}</span>
             {adds && <span>Adds this {adds.side}: <span className={adds.side === 'prefix' ? 'sim-px' : 'sim-sx'}>{adds.words}</span></span>}
             {'essence' in sel && sel.essence.attribute && <span className="sim-fine">Here this essence can give more than one attribute, and the simulator gives the one you pick. Whether the game lets you choose isn't confirmed.</span>}
             {!strengthOk && strength !== 'base' && <span className="sim-fine">This currency has no Greater or Perfect version.</span>}

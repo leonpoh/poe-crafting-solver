@@ -2,6 +2,7 @@
 // mouse on it or holds a finger on it. Every number here is the solver's own: a state's expected cost to
 // finish (V), and the next best move's (`nextBest`, Q of the cheapest move of another kind). Pure, so the
 // wording is tested without a page.
+import { phrase } from '../lib/gameText.ts';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { landedTexts, removedTexts, touchesJunk, type Did } from './cardFacts.ts';
 
@@ -140,7 +141,7 @@ export function chanceWhy(o: {
         const what = o.keep ? o.keep(x) : keptWords(x.what);
         if (x === r || c === undefined || x.kind === 'restart' || what === undefined || said.has(what)) continue;
         said.add(what);
-        rows.push({ label: x.kind === 'done' ? `Keep ${what}` : `Keep ${what}, ${toFinish(o.part)}`, cost: x.kind === 'done' ? 'finished' : c });
+        rows.push({ label: x.kind === 'done' ? phrase('Keep {what}', { what }) : `Keep ${what}, ${toFinish(o.part)}`, cost: x.kind === 'done' ? 'finished' : c });
         if (rows.length >= 3) break;
       }
     }

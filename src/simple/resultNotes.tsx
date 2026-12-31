@@ -1,9 +1,10 @@
 // What a step card says about its item and its results, worked out from the items themselves: which wanted mods an item
 // still lacks, and which of a Desecration's offers to keep. Kept apart from LevelLadder.tsx, which is past the size the
 // codebase keeps files under.
+import { inRow } from '../lib/gameText.ts';
 import type { ReactNode } from 'react';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
-import { drawnAs, leveled, withLast, PICK_FIRST, PickList, takesOf } from './fullBone.tsx';
+import { drawnAs, junkHere, leveled, withLast, PICK_FIRST, PickList, takesOf } from './fullBone.tsx';
 import type { MiniLine } from './MiniCard.tsx';
 import { modWords } from './words.ts';
 
@@ -51,7 +52,7 @@ const TIE = 1e-6;
 export function keepNote(offers: readonly Offer[], why?: string, last: readonly string[] = []): ReactNode {
   const plain = (o: Offer): string => {
     const got = o.lines.filter((l) => l.added);
-    return got.map((l) => (l.k === 'junk' && l.side && !l.inWay ? `any other ${l.side}` : l.t)).join(' and ') || o.what;
+    return inRow(got.map((l) => (l.k === 'junk' && l.side && !l.inWay ? `any other ${l.side}` : l.t)), ' and ') || o.what;
   };
   const name = leveled([offers], plain, (o) => o.lines.filter((l) => l.added));
   const tiers: { left: number; names: string[] }[] = [];
@@ -73,7 +74,7 @@ export function keepNote(offers: readonly Offer[], why?: string, last: readonly 
   });
   const junk = new Set(offers.flatMap((o) => o.lines).filter((l) => l.added && l.k === 'junk').map((l) => l.side));
   const drawn = drawnAs(offers.map((o) => o.lines.filter((l) => l.added)));
-  const names = withLast(tiers.map((t, i) => (i > 0 && i === tiers.length - 1 && t.names.length > 1 ? 'anything else, it costs the same' : t.names.map(drawn).join(' or '))), last, junk.size === 1 ? [...junk][0] ?? 'mod' : 'mod');
+  const names = withLast(tiers.map((t, i) => (i > 0 && i === tiers.length - 1 && t.names.length > 1 ? 'anything else, it costs the same' : inRow(t.names.map(drawn), ' or '))), last, junk.size === 1 ? [...junk][0] ?? 'mod' : 'mod');
   return (
     <>
       <div>{`It shows three mods and you keep one. ${PICK_FIRST}`}</div>
@@ -81,3 +82,11 @@ export function keepNote(offers: readonly Offer[], why?: string, last: readonly 
     </>
   );
 }
+
+/**
+ * The note of a bone whose one result is a junk mod, where it can offer wanted mods that count as junk too (`useless`): over "100% Junk
+ * prefix" the card said "keep the best of the three", and nothing of what a wanted mod among them is worth (2026-12-31).
+ */
+export const uselessNote = (useless: readonly string[], bone: readonly string[]): ReactNode => (useless.length === 0 ? null : (
+  <div className="fl-keep"><div>It shows three mods and you keep one. Keep any of them: it costs the same.</div><div>{junkHere(useless, bone)}</div></div>
+));

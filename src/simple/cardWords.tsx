@@ -1,6 +1,8 @@
 // What a step card says beside its item: the move's short name, the catalysts' steps in doing order, what a roll that
 // leaves you on the same card changed, and how many wanted mods the item holds. Split from LevelLadder.tsx, which is
 // past the size files keep under.
+import { inRow, phrase } from '../lib/gameText.ts';
+import { nameOf } from './lineChanges.ts';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { OKAY_TEXT } from '../lib/okayMods.ts';
 import { CATALYSING_OMEN_NAME, HINEKORA_LOCK, readCatalystPart } from '../lib/stateWords.ts';
@@ -80,7 +82,7 @@ export function CatalystSteps({ catalyst, quality, omens, orb, lock = false }: {
   return (
     <ol className="fl-do">
       <li>{`Raise the quality to ${quality}% with ${catalyst}s`}</li>
-      <li>{`Turn on ${omens.join(' and ')}`}</li>
+      <li>{phrase('Turn on {omens}', { omens: inRow(omens, ' and ') })}</li>
       {lock && <li>{`Put ${HINEKORA_LOCK} on the item`}</li>}
       <li>{lock ? `Look at what the ${orb} would do` : `Use the ${orb}`}</li>
     </ol>
@@ -144,16 +146,18 @@ export const orMore = (t: string): string => t.replace(/\((\d+(?:\.\d+)?)–\d+(
  */
 export function onOwnItem(lines: readonly MiniLine[], node: Pick<EnginePolicyNode, 'present'>, look: Pick<ItemLook, 'own'> & Partial<Pick<ItemLook, 'wanted'>>, named: (w: readonly string[]) => string): MiniLine[] {
   if (!look.own) return [...lines];
-  const held = node.present.map((x) => ({ asked: named([modWords(x.text)]), alone: look.wanted?.(modWords(x.text), x.type).join(', '), own: look.own!(modWords(x.text), x.type), side: x.type }));
+  const held = node.present.map((x) => ({ asked: named([modWords(x.text)]), alone: look.wanted?.(modWords(x.text), x.type).join(', '), own: look.own!(modWords(x.text), x.type), side: x.type, made: !!x.essence }));
+  // Beside an Essence's copy of the mod, each line is the one made as it was.
+  const other = (l: MiniLine, made: boolean): boolean => (l.tier === 'essence') !== made && lines.some((o) => o !== l && o.k === 'want' && o.side === l.side && nameOf(o) === nameOf(l) && (o.tier === 'essence') === made);
   // Two lines can read alike ("Fire or Lightning" twice, one of them green): each is one of the mods held.
   const used = new Set<(typeof held)[number]>();
   return lines.map((l) => {
     if (l.k !== 'want' || l.added) return l;
     // By its name alone where the card names it so: "Fire or Cold" is only said while one of the two is on the item.
-    for (const h of [...held.filter((x) => !used.has(x)), ...used].filter((x) => l.side === undefined || x.side === l.side)) for (const said of [h.asked, h.alone]) {
-      if (said === undefined || (l.t !== said && !l.t.startsWith(`${said} (`))) continue;
+    for (const h of [...held.filter((x) => !used.has(x)), ...used].filter((x) => (l.side === undefined || x.side === l.side) && !other(l, x.made))) for (const said of [h.asked, h.alone]) {
+      if (said === undefined || nameOf(l) !== said) continue;
       used.add(h);
-      const rest = l.t.slice(said.length);
+      const rest = l.mark ?? '';
       return h.own ? { ...l, t: `${h.own.t}${rest}`, own: true, ...(h.own.tier !== undefined ? { tier: h.own.tier } : {}) } : { ...l, t: `${orMore(said)}${rest}` };
     }
     return l;

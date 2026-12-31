@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { loadShippedPatch } from './loadPatch.ts';
 import { limitsOf, magicLimits, whiteItem } from './item.ts';
 import { addNormalAffixProbability, annulProbability, chaosProbability, perfectEssenceProbability, type ChaosOmen } from './probability.ts';
+import { stepProbability } from './plan.ts';
 import { familiesOf } from './pool.ts';
 import { boneLandings, desecrationCandidates, doubleExaltChances, moveCheck, moveOutcomes, offerChances, rollBone, rollMove, rollOffers, takeOffer, type EmuMove } from './emulate.ts';
 import type { ItemState, PlacedMod } from './types.ts';
@@ -335,9 +336,47 @@ describe('the simulator’s other moves', () => {
     }
   });
 
+  it('on a full side a Perfect Essence takes one of that side, and the other side\'s omen is refused', () => {
+    // Tried in game 2026-12-31: a full side makes its own room though the other side holds a modifier.
+    const third = base.pools.normal.suffixes.map((id) => data.mods.get(id)!).find((m) => !four.suffixes.some((p) => data.mods.get(p.modId)!.family === m.family) && m.family !== perfect.family)!;
+    const full: ItemState = { ...four, suffixes: [...four.suffixes, { modId: third.id, tierName: third.tiers[0]!.name }] };
+    const outs = moveOutcomes(data, full, { kind: 'perfect-essence', modId: perfect.id });
+    expect(outs.map((o) => o.removed!.modId).sort()).toEqual(full.suffixes.map((p) => p.modId).sort());
+    for (const o of outs) { expect(o.p).toBeCloseTo(1 / 3, 12); expect(o.item.prefixes).toEqual(full.prefixes); }
+    expect(moveCheck(data, full, { kind: 'perfect-essence', modId: perfect.id, omen: 'sinistral' })).toMatchObject({ ok: false, reason: expect.stringContaining('no free suffix slot') });
+  });
+
+  it('on a Rare with nothing on it a Perfect Essence just adds its own, as the plans count it', () => {
+    // An Annulment never lowers the rarity, so a cleared item is an empty Rare (the maintainer, 2026-07-05: 0 to 6 modifiers).
+    const empty: ItemState = { ...white, rarity: 'rare' };
+    for (const omen of ['none', 'sinistral', 'dextral'] as const) {
+      const move = { kind: 'perfect-essence', modId: perfect.id, omen } as const;
+      expect(moveCheck(data, empty, move), omen).toEqual({ ok: true });
+      const outs = moveOutcomes(data, empty, move);
+      expect(outs.map((o) => o.p), omen).toEqual([stepProbability(data, empty, { currency: 'perfect-essence', add: perfect.id, remove: 'NONE', omen })]);
+      expect(outs[0]!.removed).toBeUndefined();
+      expect([...outs[0]!.item.prefixes, ...outs[0]!.item.suffixes].map((p) => p.modId)).toEqual([perfect.id]);
+      expect(rollMove(data, empty, move, () => 0.5)?.added?.modId).toBe(perfect.id);
+    }
+    // Still refused: too low an item level, only fractured modifiers, and an omen whose side holds nothing.
+    const poor: ItemState = { ...empty, level: perfect.tiers[0]!.ilvl - 1 };
+    expect(moveCheck(data, poor, { kind: 'perfect-essence', modId: perfect.id }).ok).toBe(false);
+    expect(moveOutcomes(data, poor, { kind: 'perfect-essence', modId: perfect.id })).toEqual([]);
+    const locked: ItemState = { ...empty, prefixes: [{ ...top('Quarterstaves/LocalColdDamage'), fractured: true }] };
+    expect(moveCheck(data, locked, { kind: 'perfect-essence', modId: perfect.id })).toEqual({ ok: false, reason: 'Nothing on the item can be removed for it: fractured mods stay.' });
+    const onlyPrefix: ItemState = { ...empty, prefixes: [top('Quarterstaves/LocalColdDamage')] };
+    expect(moveCheck(data, onlyPrefix, { kind: 'perfect-essence', modId: perfect.id, omen: 'dextral' })).toEqual({ ok: false, reason: 'This omen has nothing on the item to remove.' });
+  });
+
   it('one essence mod per item: a second essence is refused', () => {
     const withEssence: ItemState = { ...four, suffixes: [...four.suffixes.slice(0, 1), { modId: regular.id, tierName: regular.tiers[0]!.name }] };
-    expect(moveCheck(data, withEssence, { kind: 'perfect-essence', modId: perfect.id, omen: 'dextral' }).ok).toBe(false);
+    // Refused though the omen leaves it nothing but the crafted modifier to take off (the maintainer, 2026-12-31).
+    const only: ItemState = { ...withEssence, suffixes: withEssence.suffixes.slice(-1) };
+    for (const item of [withEssence, only]) {
+      const move = { kind: 'perfect-essence', modId: perfect.id, omen: 'dextral' } as const;
+      expect(moveCheck(data, item, move)).toEqual({ ok: false, reason: 'The item already holds an essence modifier: one per item.' });
+      expect(moveOutcomes(data, item, move)).toEqual([]);
+    }
   });
 });
 

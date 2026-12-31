@@ -126,9 +126,9 @@ describe('evaluatePlan — hand-computed composition', () => {
   });
 
   it('…but is legal when the sacrifice comes off the full side itself', () => {
-    // Eating NP1 drops prefixes to 2, so GP fits. pf=3, sf=1 → the uniform removal is 1/4.
+    // Eating NP1 drops prefixes to 2, so GP fits. The full side makes its own room, so it is one of the three prefixes: 1/3.
     const r = evaluatePlanFrom(fullPrefixes, threeByOne, [{ currency: 'perfect-essence', remove: 'NP1', add: 'GP' }]);
-    expect(r.steps[0]!.prob).toBeCloseTo(1 / 4, 12);
+    expect(r.steps[0]!.prob).toBeCloseTo(1 / 3, 12);
   });
 
   it('an illegal step contributes 0 and collapses the total', () => {

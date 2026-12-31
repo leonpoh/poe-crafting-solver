@@ -494,8 +494,9 @@ export type EssenceOmen = 'none' | 'sinistral' | 'dextral';
  * component. Faithful port of `EssenceProbability.ComputePercentageEssence` (pf/sf = prefix/suffix
  * counts *before* the essence):
  *
- *   none      → 1/pf if the essence adds a prefix and the item has no suffixes (sf===0, pf!==0);
- *               1/sf symmetrically for a suffix essence with no prefixes; otherwise 1/(pf+sf)
+ *   none      → on a FULL side it makes room there: 1/pf over the prefixes for a prefix essence with every prefix
+ *               slot taken, 0 for a suffix (the maintainer, tried in game 2026-12-31), and the mirror for a suffix
+ *               essence; otherwise 1/(pf+sf). The Java port read a full side as 1/(pf+sf) too
  *   sinistral → 1/pf, but 0 unless the removed mod is a prefix
  *   dextral   → 1/sf, but 0 unless the removed mod is a suffix
  *
@@ -519,9 +520,10 @@ export function perfectEssenceProbability(
   const sf = item.suffixes.filter((p) => !p.fractured).length;
   switch (opts.omen ?? 'none') {
     case 'none': {
-      if (essenceType === 'prefix' && sf === 0 && pf !== 0) return 1 / pf;
-      if (essenceType === 'suffix' && pf === 0 && sf !== 0) return 1 / sf;
-      return pf + sf > 0 ? 1 / (pf + sf) : 0;
+      if (essenceType === 'prefix' ? prefixesFull(item) : suffixesFull(item)) {
+        return essenceType === 'prefix' ? (onPrefix ? 1 / pf : 0) : onSuffix ? 1 / sf : 0;
+      }
+      return 1 / (pf + sf);
     }
     case 'sinistral': return onPrefix && pf > 0 ? 1 / pf : 0;
     case 'dextral': return onSuffix && sf > 0 ? 1 / sf : 0;

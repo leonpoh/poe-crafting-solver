@@ -78,6 +78,13 @@ describe('saying the page in German', () => {
     expect(await said('ja')).toBe('次: 消去のオーブ3個');
     expect(await said('de')).toBe('Als Nächstes: 3 Sphären der Annullierung');
   });
+  // A rare result in the same three languages: "1 in 685.7" and a loose "million", a chance a million times too good (2026-12-31).
+  it('keeps the million of a chance with its number', async () => {
+    const said = async (l: 'ko' | 'ja' | 'zh-CN', s: string) => plain(makeTextTranslator(undefined, (await import(`../../data/i18n/phrases/${l}.json`) as { default: Phrases }).default).say(s));
+    expect(await said('ko', '1 in 685.7 million')).toBe('685.7 백만번 중 1번');
+    expect(await said('ja', '≈1 in 685.7 million')).toBe('約685.7 百万回に1回');
+    expect(await said('zh-CN', 'What ≈1 in 15.4 billion means')).toBe('约 15.4 十亿 次中 1 次 的意思');
+  });
   it('says the rarity of an item that holds only a low roll apart from the mod', async () => {
     const ja = makeTextTranslator((await import('../../data/i18n/game/ja.json') as { default: GameData }).default, (await import('../../data/i18n/phrases/ja.json') as { default: Phrases }).default);
     expect(plain(ja.say('go to step 6 (Magic · +(120–139) to maximum Life is below the tier you asked)'))).toBe('ステップ6へ(マジック · 「最大ライフ +(120–139)」は希望ティア未満)');
@@ -181,6 +188,14 @@ describe('saying the page in German', () => {
         expect(plain(tr2.say(w)), `${l}: ${w}`).not.toMatch(/Click|Junk|Wanted|Got this|maximum Life/);
       }
     }
+  });
+
+  // "salen Dos sufijos que no pediste": the English capital stayed in the middle of the sentence (2026-12-31).
+  it('starts a sentence with the capital, wherever its first English word stands', async () => {
+    const said = async (l: string, en: string) => plain(sayStart(makeTextTranslator(undefined, (await import(`../../data/i18n/phrases/${l}.json`) as { default: Phrases }).default), en));
+    expect(await said('es', 'Two suffixes you did not ask for land')).toBe('Salen dos sufijos que no pediste');
+    expect(await said('pt-BR', 'Two suffixes for part 2 land')).toBe('Vêm dois sufixos para a parte 2');
+    expect(await said('de', 'Two suffixes for part 2 land')).toBe('Zwei Suffixe für Teil 2 kommen');
   });
 
   it("a Fracturing Orb's results are said in every language (2026-12-29)", async () => {

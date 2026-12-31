@@ -8,8 +8,11 @@ import { toTierTargets } from '../lib/engineMap.ts';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { runSolve, type SolveRequest } from '../lib/solve.ts';
 import { cardsAgainstDice } from '../test/cardDice.ts';
+import { cardSentences, leftEnglish } from '../test/leftEnglish.ts';
 import { readCards } from '../test/readCards.ts';
 import { withPrices } from '../test/simplePage.tsx';
+import { desecrationBoneFor } from '../../packages/engine/src/probability.ts';
+import { setBoneKind } from './words.ts';
 import { landedTexts, removedTexts, type Did } from './cardFacts.ts';
 import { withTwins } from './essenceTwins.ts';
 import { withOrbOptions } from './orbOptions.ts';
@@ -119,9 +122,13 @@ describe('every result of a move with an omen, a bone, an essence or a mark is w
     const priced = withPrices(prices ?? {}), own = { ...priced, prices: { ...priced.prices, omens: { ...priced.prices.omens, ...omens } } };
     const full = withOrbOptions(req, { fracture: on?.fracture === true, whittle: on?.whittle === true });
     const m = runSolve(own, full).markov;
+    setBoneKind(desecrationBoneFor(own.data.bases.get((req.from as { baseId: string }).baseId)!.category));
     if (full.kind !== 'lab') throw new Error('not a craft from white');
-    const r = cardsAgainstDice(own, full, m, readCards(own, m, limitsOf(own.data.bases.get((req.from as { baseId: string }).baseId))).values(), { perMove: 2 });
+    const cards = [...readCards(own, m, limitsOf(own.data.bases.get((req.from as { baseId: string }).baseId))).values()];
+    const r = cardsAgainstDice(own, full, m, cards, { perMove: 2 });
     expect([...r.wrong, ...r.said]).toEqual([]);
+    // And no language leaves a word of them in English.
+    expect(leftEnglish(cardSentences(cards))).toEqual([]);
     for (const move of plays) expect([...r.byMove.keys()].some((k) => move.test(k)), `${move} among ${[...r.byMove.keys()].join(', ')}`).toBe(true);
   }, 300_000);
 });

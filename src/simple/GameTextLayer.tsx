@@ -13,7 +13,7 @@
 //
 // Not touched: anything inside `translate="no"` (the language picker), form fields, code, and the player's own words.
 import { useEffect, useState } from 'react';
-import { makeTextTranslator, setCurrentText, SAME, type Phrases, type TextTranslator } from '../lib/gameText.ts';
+import { isMade, makeTextTranslator, setCurrentText, SAME, type Phrases, type TextTranslator } from '../lib/gameText.ts';
 import type { Lang } from '../lib/i18n.ts';
 import { makeItemReader, setItemReader, type ItemGameData } from '../lib/itemTextLang.ts';
 import { useI18n } from './I18n.tsx';
@@ -70,12 +70,18 @@ function skipped(el: Element | null): boolean {
  * which the phrases files write as the planner does, in small letters: said that way when it has no wording of its own.
  */
 export function sayStart(tr: TextTranslator, s: string): string {
-  const said = tr.say(s);
   const small = s.replace(/^(\s*)(\p{Lu})(?=\p{Ll}|\s)/u, (_, w: string, c: string) => w + c.toLowerCase());
-  if (small === s || (said !== s && !said.trimStart().startsWith(s.trimStart().split(' ')[0]!))) return said;
+  const upper = (t: string): string => t.replace(/^(\s*)(\p{Ll})/u, (_, w: string, c: string) => w + c.toUpperCase());
+  // Built from its parts in small letters: with its capital it would be looked for by its words, and cut in the wrong place (2026-12-31).
+  if (small !== s && !isMade(s) && isMade(small)) return upper(tr.say(small));
+  const said = tr.say(s);
+  if (small === s) return said;
+  // The first English word can stand further on in the language: "Two suffixes … land" read "salen Dos sufijos" (2026-12-31).
+  if (said !== s && /^\s*\p{Ll}/u.test(said)) { const low = tr.say(small); if (low !== said && low.toLowerCase() === said.toLowerCase()) return upper(low); }
+  if (said !== s && !said.trimStart().startsWith(s.trimStart().split(' ')[0]!)) return said;
   const other = tr.say(small);
   if (other === small || other.trimStart().startsWith(small.trimStart().split(' ')[0]!)) return said;
-  return other.replace(/^(\s*)(\p{Ll})/u, (_, w: string, c: string) => w + c.toUpperCase());
+  return upper(other);
 }
 
 /** Applies `tr` to everything under `root`, and to whatever changes there, until the returned stop is called. */

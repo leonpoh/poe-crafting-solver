@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes.ts';
 import { levelsOf, walkthrough, LADDER_CARDS } from './words.ts';
 import { describeItem } from '../lib/stateWords.ts';
+import { leftEnglish } from '../test/leftEnglish.ts';
 import { PlanMap } from './PlanMap.tsx';
 import { makeTextTranslator } from '../lib/gameText.ts';
 import de from '../../data/i18n/game/de.json';
@@ -153,6 +154,16 @@ describe('the map of the whole plan', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Step 1\.1:/ }));
     const link = await screen.findByRole('button', { name: '→ Regal Orb, then more moves, then step 1.2' });
     expect(makeTextTranslator(de, dePhrases).say(link.lastChild!.nodeValue!)).toMatch(/Hoheitliche Sphäre, dann weitere Züge, dann Schritt 1\.2/);
+  });
+
+  // Joined by hand, a move that holds " on " itself was read by words up to the wrong one, and half of the label stayed English (2026-12-31).
+  it('says a step\'s label whole in the other languages where its move is a bone on the Mark', () => {
+    const bone = 'Desecrate (on the Mark)', marked = { ...m, nodes: [nodes[0]!, node('A', { rarity: 'rare', junkSuffixes: 1, abyssMark: true, action: bone, actionCost: 1 }), ...nodes.slice(2)] };
+    render(<PlanMap m={marked} levels={levelsOf(marked)} steps={walkthrough(marked, (n) => n.key, LADDER_CARDS)} caps={{ prefixes: 3, suffixes: 3 }} look={{ base: 'Bladed Shoes', wanted: (t) => [t] }}
+      icons={() => null} money={(x) => `${x} ex`} estimate={false} cost={{ avg: 5 }} onOpen={() => {}} onClose={() => {}} />);
+    const label = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? '').find((x) => x.includes('Desecrate'));
+    expect(label).toMatch(/^Step \d+\.\d+: Desecrate with a Preserved bone on the Mark of the Abyssal Lord on Rare · Mark of the Abyssal Lord, and one suffix/);
+    expect(leftEnglish([label!])).toEqual([]);
   });
 
   it('zooms with its buttons', async () => {

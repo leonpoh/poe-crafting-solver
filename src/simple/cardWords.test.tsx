@@ -2,7 +2,7 @@
 // results, what a roll back onto the same card changed, a group's mods counted once, and the player's own rolls.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes.ts';
+import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { againSaid, countedSlots, nextBestName, nextName, onOwnItem, orMore, shortUse, wantedCount } from './cardWords.tsx';
 import { LevelLadder } from './LevelLadder.tsx';
 import type { ItemLook } from './StateStrip.tsx';
@@ -45,6 +45,10 @@ describe('the words of a step card', () => {
     const lines = [{ t: named(['Life']), k: 'want' as const, tier: 4 }, { t: named(['Fire']), k: 'want' as const }];
     const own = (t: string) => (/Life/.test(t) ? { t: '+105 to maximum Life', tier: 2 } : undefined);
     expect(onOwnItem(lines, n, { own }, named).map((l) => [l.t, l.tier])).toEqual([['+105 to maximum Life', 2], ['+36% or more to Fire Resistance', undefined]]);
+    // Beside an Essence's copy of the mod, only the pasted one has the pasted roll.
+    const both = [lines[0]!, { ...lines[0]!, t: `${lines[0]!.t} (essence)`, mark: ' (essence)' as const, tier: 'essence' as const }];
+    expect(onOwnItem(both, { present: [life] }, { own }, named).map((l) => l.t)).toEqual(['+105 to maximum Life', '+(60–79) to maximum Life (essence)']);
+    expect(onOwnItem(both, { present: [{ ...(life as PolicyMod), essence: true }] }, { own }, named).map((l) => l.t)).toEqual(['+(60–79) to maximum Life', '+105 to maximum Life (essence)']);
     // What the move just added is not a roll of the player's.
     expect(onOwnItem([{ ...lines[0]!, added: true }], n, { own }, named)[0]!.t).toBe('+(60–79) to maximum Life');
   });

@@ -28,7 +28,7 @@ estimate label, "at most", "at least"). See [copy-audit.md](copy-audit.md).
 | **Forgemarks (1.0 Reforging Bench)** | The new mod's odds are the item's normal pool weights (the game publishes none). Several marks reforged together are all of one strength (the bench takes a mix), an item is given up on when the reforge locks any mod the craft can't use, an item holding a crafted or desecrated mod is never marked, and a mark goes only on an item holding none of the wanted mods yet (the maintainer's call, 2026-12-16), so a plan that would mark mid-step, where that is cheaper, is not found; and one mark per reforge (same call), never several at once. Weighed only with the top search effort, where the Fracturing Orb is | Plans that reforge | `markovForgemark.ts`; odds said on screen |
 | **1.0.1's changed odds** | The patch notes' change applied to the number published before it, as no source lists the new one yet. "Roughly 50% more often" (Fire, Cold, Lightning and Chaos Damage on rings) is read as exactly 50% and labelled an estimate; the sceptre's new Puppet Master mod is assumed 1000 | Those mods' odds | `data/weights/patch-1.0.1.json` |
 | **Boss omens on belts and quivers** | Allowed. The omens say "Weapon or Jewellery"; the game's glossary names amulets and rings as jewellery, not belts, and says nothing of quivers. Players' lists show boss mods on both | Plans that use one there | `bossOmenAllowed` (probability.ts) |
-| **A Perfect Essence or liquid emotion on a full side** | It takes the mod it removes from its own full side, even when the other side holds one (a guide's reading) | Crafts that finish with one | engineering-notes, "essences" |
+| **A liquid emotion on a full side** | It takes the mod it removes from its own full side, as a Perfect Essence does (that one was tried in game, 2026-12-31; an emotion, whose text is the same, was not) | Jewels that use one | engineering-notes, "The MDP solver" |
 | **The Mark of the Abyssal Lord's minimum level** | 40% of the item's level, from players' tests, and like any minimum level it keeps a mod's best tier | A bone on a Mark | `abyssMarkFloor` |
 | **Fracturing Orb** | Each mod on the item equally likely to be locked (the source says only "random") | Every plan that fractures | `markovFracture.ts`; shown on screen |
 | **Mods that come fractured (1.0)** | The Essence of the Breach's "+20% to Maximum Quality" and a jewel's "+1 Prefix/Suffix Modifier allowed" (Potent Liquid Contempt) are locked for good. No source says whether either can go on an item already holding a fractured mod; the planner allows it on a held one, and plans no Fracturing Orb, Forgemark or Bloodvial in a craft that wants the Breach mod | Those crafts | `comesFractured.ts`; engineering-notes, "essences" |
@@ -105,8 +105,6 @@ estimate label, "at most", "at least"). See [copy-audit.md](copy-audit.md).
 - **A bone on a full item** (it takes a random modifier off first) is played by the plan and the simulator, but not by the
   fixed recipes, which are lists of adds. Without a Necromancy omen it is played only when both sides are full: with one
   side full and the other open, the bone is taken to land on the open side and remove nothing (not checked in game).
-- **A Perfect Essence or liquid emotion whose own side is full** is planned only when nothing on the other side can be removed
-  (or an omen aims it). What the game does when either side could lose a modifier is not checked.
 - **Recombinators.** Not modelled anywhere.
 - **Greater and Perfect Chaos Orbs** are played only with the Omen of Whittling (measured to change no answer
   otherwise).
@@ -156,11 +154,14 @@ estimate label, "at most", "at least"). See [copy-audit.md](copy-audit.md).
 - **Fill in the price** (the price add-on): computers only. Listings are asking prices, and the cheapest five can hold a
   mispriced one. A listing in a currency the price sheet lacks is left out. GGG doesn't approve price
   tools, so the trade site could stop answering it.
-- **Start from a bought base?** assumes another base can be bought at the same price each time one fails. A base bought already
-  fractured is counted with three other mods to annul (an estimate; a listing can hold more). It is not offered on a shared
+- **Start from a bought base?** assumes another base can be bought at the same price each time one fails. It is not offered on a shared
   or library plan before it is worked out again, a craft by the mods you don't want, an item you hold, or a one-mod craft, nor for
   "any of" mods or mods that only an essence, a bone or an emotion gives. A shared link opens the plan from a white base. A big
-  craft (six mods) can take several minutes a base. How the trade site filters fractured mods is not checked on the live site.
+  craft (six mods) can take several minutes a base. 
+- **Which mod should be fractured?** compares only mods on the player's list. A base bought already fractured is counted with
+  three other mods to annul (an estimate; a listing can hold more). It is hidden until the plan is worked out, on a shared or
+  library plan drawn at another day's prices, on a craft by the mods you don't want, and with fewer than two mods. "Any of" mods
+  and mods that only an essence, a bone or an emotion gives are not on it. A shared link opens the plan the player had before.
 - **Profit crafts**: "Worn by N of the top M" counts characters on poe.ninja's build ladder on the day it was read
   (shown), wearing an item with all of the craft's mods on that exact base, at any tier. A craft worn with one more
   mod still counts; one worn on another base of the same kind does not. Items holding a mod the reader can't place, and

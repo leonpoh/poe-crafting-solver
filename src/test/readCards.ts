@@ -5,7 +5,7 @@ import type { EngineMarkovResult } from '../lib/engineTypes.ts';
 import type { CardHead } from '../simple/cardHead.ts';
 import type { CardReader, LevelFacts } from '../simple/cardResults.ts';
 import { planView, spotIn } from '../simple/planView.ts';
-import { finishReader } from '../simple/realFinish.ts';
+import { finishReader, realIn } from '../simple/realFinish.ts';
 import type { Caps, ItemLook } from '../simple/StateStrip.tsx';
 import { LADDER_CARDS, levelsOf, walkOf, type WalkStep } from '../simple/words.ts';
 
@@ -15,8 +15,9 @@ export interface ReadCard { readonly spot: string; readonly step: WalkStep; read
  *  cards the plan stops at: past it a result's item has no card, and says the move it needs first. */
 export function readCards(engine: Engine, m: EngineMarkovResult, caps: Caps, look: ItemLook = { base: 'Item', wanted: (t) => [t] },
   part: Partial<Pick<LevelFacts, 'more' | 'redo' | 'redoFromFirst' | 'lockIn' | 'unwanted'>> = {}, cap = LADDER_CARDS): Map<string, ReadCard> {
-  const steps = walkOf(m, () => '', cap).steps(), levels = levelsOf(m), goal = m.nodes.find((n) => n.isGoal);
-  const view = planView({ levels, steps, goal, finishOf: finishReader(engine, m), look, caps, ...part });
+  const finishOf = finishReader(engine, m), real = realIn(finishOf);
+  const steps = walkOf(m, () => '', cap, real).steps(), levels = levelsOf(m, undefined, undefined, real), goal = m.nodes.find((n) => n.isGoal);
+  const view = planView({ levels, steps, goal, finishOf, look, caps, ...part });
   const out = new Map<string, ReadCard>();
   levels.forEach((_, li) => {
     const L = view.level(li);

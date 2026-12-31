@@ -1,6 +1,7 @@
 // A wanted mod's family taken by a roll too low, as a step card draws it. Kept apart from LevelLadder.tsx, which is past the
 // size the codebase keeps files under.
-import { rememberLow } from '../lib/gameText.ts';
+import { alike, alikeWords } from '../lib/itemMoves.ts';
+import { inRow, phrase, rememberLow } from '../lib/gameText.ts';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import type { ItemLook } from './StateStrip.tsx';
 import type { MiniLine } from './MiniCard.tsx';
@@ -27,7 +28,7 @@ const lowWords = (named: string, how: 'low ' | 'second ' | '' = 'low ', percent 
   const what = shortWords(named, percent);
   // The other languages say it from the mod's own line: the short name is no line of the game's.
   rememberLow(what, named);
-  return `Junk: ${how}${what}`;
+  return phrase(`Junk: ${how}{mod}`, { mod: what });
 };
 
 /**
@@ -98,6 +99,13 @@ export const lowLine = (look: Pick<ItemLook, 'anyTier' | 'lowTwin'>, mod: string
 };
 
 /**
+ * Whether the mod you asked for still fits beside this low one: an Essence's copy keeps only another Essence's off (pool.ts `familiesOf`).
+ * A ring's low Fire Resistance from an Essence "blocks yours", and its next Exalted Orb landed the Fire Resistance beside it (2026-12-31).
+ */
+export const fitsBeside = (low: PolicyMod, lacks: readonly (readonly PolicyMod[])[]): boolean => low.essence === true
+  && lacks.some((g) => g.some((x) => x.essence !== true && alike(x, low)));
+
+/**
  * Whether a low roll keeps a mod you asked for off the item: one of its family (the engine's: an item holds one mod of each)
  * is still missing. Beside the mod itself, an essence's copy of it, or another mod that fills its place, it blocks nothing:
  * a ring with the Fire Resistance asked for said its low Cold Resistance "blocks yours" (2026-12-29).
@@ -105,6 +113,7 @@ export const lowLine = (look: Pick<ItemLook, 'anyTier' | 'lowTwin'>, mod: string
  */
 export function blocksWanted(low: PolicyMod, lacks: readonly (readonly PolicyMod[])[] | undefined, families: ItemLook['families']): boolean {
   if (!lacks) return true;
+  if (fitsBeside(low, lacks)) return false;
   const own = families?.(modWords(low.text)) ?? [];
   return lacks.some((g) => g.some((x) => x.type === low.type && (x.text === low.text || families?.(modWords(x.text)).some((f) => own.includes(f)) === true)));
 }
@@ -112,16 +121,13 @@ export function blocksWanted(low: PolicyMod, lacks: readonly (readonly PolicyMod
 /** A mod's words with every number out: an essence's Movement Speed is "30% increased", the rolled one "X% increased". */
 export const numberless = (text: string): string => modWords(text).replace(/[\d.]+(?:–[\d.]+)?/g, 'X');
 
-/** A mod's words as `numberless` reads them, a printed number and a rolled one alike. */
-const worded = (t: string): string => numberless(t).replace(/#/g, 'X');
-
 /**
  * The mod on the item that a mod in the way is a second copy of: "any 2 of" counts different mods, so the solver puts the copy there.
  * Told by its words without the numbers: an Essence's Lightning Damage is "Adds # to #" where the rolled one is "Adds 1 to #", and an
  * Exalted Orb that landed the rolled one drew the Essence's as taken off (2026-12-30).
  */
 export const copiedBy = (n: Pick<EnginePolicyNode, 'present'>, x: PolicyMod): PolicyMod | undefined =>
-  n.present.find((y) => y.type === x.type && (y.text === x.text || worded(y.text) === worded(x.text)));
+  n.present.find((y) => alike(y, x));
 
 /**
  * Whether `x` is a second copy of a mod you asked for once: an essence can put a Fire Resistance beside the rolled one. The
@@ -134,11 +140,11 @@ export function isSpare(n: Pick<EnginePolicyNode, 'present'>, x: PolicyMod, look
   const locked = (y: PolicyMod): boolean => look.fractured?.(modWords(y.text), y.type) === true && look.own?.(modWords(y.text), y.type)?.made === true;
   if (x.essence && locked(x)) return false;
   if (!x.essence && !x.okay && (look.slotOf?.(modWords(x.text))?.need ?? 1) <= 1
-    && n.present.some((y) => y.essence && y.type === x.type && numberless(y.text) === numberless(x.text) && locked(y))) return true;
+    && n.present.some((y) => y.essence && alike(y, x) && locked(y))) return true;
   if (!x.essence || x.okay || (look.slotOf?.(modWords(x.text))?.need ?? 1) > 1) return false;
   // An Essence that prints two ways, level by level, reads "Adds X to X … or Adds 1 to X …" (essenceTwins.ts): one mod still.
-  const ways = made.length === 1 ? [numberless(made[0]!), ...new Set(numberless(made[0]!).split(' or '))] : [];
-  return n.present.some((y) => y !== x && !y.essence && !y.okay && y.type === x.type && (numberless(y.text) === ways[0] || (ways.length === 2 && numberless(y.text) === ways[1])));
+  const both = made.length === 1 ? made[0]!.split(' or ') : [], ways = made.length === 1 ? [made[0]!, ...(both.length === 2 && !alikeWords(both[0]!, both[1]!) ? [] : both)] : [];
+  return n.present.some((y) => y !== x && !y.essence && !y.okay && y.type === x.type && ways.some((w) => alikeWords(y.text, w)));
 }
 
 /** A line's words as a sentence or a list says them, where the card draws the note beside them. */
@@ -149,10 +155,10 @@ export const lineWords = (l: MiniLine): string => (l.blocks ? noted(l.t) : asDra
  * item still lacks, with that side's numbers: it read as the one already on the item (2026-12-29).
  */
 export function aimWords(aims: readonly string[], lacks: readonly (readonly PolicyMod[])[] | undefined, look: Pick<ItemLook, 'wanted' | 'bothSides'>, named: (w: readonly string[]) => string): string {
-  return [...new Set(aims.flatMap((w) => {
+  return inRow([...new Set(aims.flatMap((w) => {
     const sides = look.bothSides?.(w) ? [...new Set((lacks ?? []).flat().filter((x) => modWords(x.text) === w).map((x) => x.type))] : [];
-    return sides.length > 0 ? sides.map((s) => `${look.wanted(w, s).join(', ')} (${s})`) : [named([w])];
-  }))].join(' or ');
+    return sides.length > 0 ? sides.map((s) => phrase(`{mod} (${s})`, { mod: inRow(look.wanted(w, s), ', ') })) : [named([w])];
+  }))], ' or ');
 }
 
 /**
@@ -177,5 +183,5 @@ export function fillsSide(label: string, from: EnginePolicyNode, to: readonly (E
 /** `named`, with the numbers of the side the mods are on where both sides ask for the same words (`ItemLook.bothSides`). */
 export const namedOn = (mods: readonly PolicyMod[], look: Pick<ItemLook, 'wanted' | 'bothSides'>, named: (w: readonly string[]) => string): string => {
   const words = mods.map((x) => modWords(x.text));
-  return words.some((w) => look.bothSides?.(w)) ? [...new Set(mods.flatMap((x, i) => look.wanted(words[i]!, x.type)))].join(' or ') : named(words);
+  return words.some((w) => look.bothSides?.(w)) ? inRow([...new Set(mods.flatMap((x, i) => look.wanted(words[i]!, x.type)))], ' or ') : named(words);
 };

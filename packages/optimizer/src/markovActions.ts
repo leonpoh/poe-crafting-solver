@@ -18,6 +18,7 @@ import { FORGEMARKS, forgemarkFloor, type ForgemarkStrength } from '../../engine
 import {
   bloodmarkOutcomes, forgemarkOutcomes, forgemarkSpots, multiForgemarkEndsDead, multiForgemarkOutcomes, type BloodDraw, type ForgemarkOn, type ForgemarkSpace, type OfferedBloodmark, type OfferedForgemark,
 } from './markovForgemark.ts';
+import { ABYSS_MARK_FAMILY } from './markovAbyss.ts';
 import { createDistMemo } from './markovAddMemo.ts';
 import type { DesecrationBossOmen } from '../../engine/src/probability.ts';
 import { abyssMarkFloor, ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, DESECRATION_OFFER_COUNT, desecrationOmenForMod, essenceRivals, isEssenceMod, rollsAtItemLevel } from '../../engine/src/probability.ts';
@@ -1662,12 +1663,11 @@ export function createActionSpace(params: ActionSpaceParams): {
   // branches are the same formulas), and the add half is deterministic. On an empty item there is
   // nothing to eat, so it simply adds (P=1), matching plan.ts's empty-item branch.
   //
-  // The add needs room on its own side once the removal is done. When that side isn't full every removal leaves
-  // room. When it IS full the removal has to land on that same side: sure under a matching Crystallisation omen, and
-  // sure too when nothing on the other side can come off (an empty side, or only fractured mods). Where a removal could
-  // land on the other side, what the game does is not traced, so the move isn't offered there. The same condition as
-  // the simulator's (packages/engine/src/emulate.ts). A liquid emotion is this move too, and no omen applies to one:
-  // until 2026-12-29 a jewel with two mods on the emotion's side and none on the other was never offered it.
+  // The add needs room on its own side once the removal is done. When that side is FULL the game takes the mod from it,
+  // each as likely as the next, whatever the other side holds (the maintainer, tried in game 2026-12-31: a prefix essence
+  // on three prefixes and a suffix replaced a prefix). Under the other side's Crystallisation omen it can't make room, so
+  // that isn't offered, nor is a full side with only fractured mods. The same rule as the simulator's
+  // (`perfectEssenceProbability`). A liquid emotion is this move too, its text being the same ("Removes a random modifier").
   /** The other modifiers the essence behind each position can give (`essenceRivals`), as positions: all are on the list. */
   const rivalsOf = list.map((t) => {
     const ids = new Set(essenceRivals(data, pools.essence, representative(t)).map((m) => m.id));
@@ -1690,12 +1690,14 @@ export function createActionSpace(params: ActionSpaceParams): {
     // Its family is on the item, in another position's mod (the rolled one it stands in for). What the essence does when
     // that is the very mod it would take off is not traced, so it isn't offered.
     if (excluded(representative(t), poolMemo.occupied(s.present, s.blocked))) return out;
+    // The game refuses it on an item holding its crafted modifier, even one the removal is sure to take (the maintainer, 2026-12-31).
+    if (craftedFull(s)) return out;
     // Item-level gate, the mirror of plan.ts's: a perfect essence's one tier carries its modifier level
     // (72 for the Perfect Essences, each line's own for Hysteria and the other corrupted essences).
     const perfTier = representative(t).tiers[0];
     if (perfTier === undefined || perfTier.ilvl > level) return out;
     const sideOpen = t.type === 'prefix' ? prefixOpenIn(s) : suffixOpenIn(s);
-    const removals = removeOutcomes(s, constrainTo);
+    const removals = removeOutcomes(s, constrainTo ?? (sideOpen ? undefined : t.type));
     if (removals.size === 0) {
       // Nothing removable: only legal when the item is genuinely empty, which is the deterministic add.
       const empty = s.present === 0 && s.blocked === 0 && s.jp === 0 && s.js === 0 && s.flagged === FLAG_NONE;
@@ -1706,11 +1708,8 @@ export function createActionSpace(params: ActionSpaceParams): {
     // `removeOutcomes` has already recorded in each mid-state.
     for (const [midKey, p] of removals) {
       const mid = decodeState(midKey);
-      // This removal leaves the add no room — don't guess what the game does then.
+      // This removal leaves the add no room (the other side's omen on a full side).
       if (!sideOpen && !(t.type === 'prefix' ? prefixOpenIn(mid) : suffixOpenIn(mid))) return new Map();
-      // One crafted modifier an item: every removal has to leave the place free, as when the side an omen names holds
-      // nothing but the crafted one (an Essence of the Infinite's wrong attribute, tried again).
-      if (craftedFull(mid)) return new Map();
       const gives = essenceLands(i, mid.present | mid.blocked);
       for (const j of gives) {
         addTo(out, encodeState(mid.present | bit(j), mid.blocked, mid.jp, mid.js, mid.flagged, s.rarity, mid.extra ?? 0, mid.lo ?? 0), p / gives.length);
@@ -1872,21 +1871,18 @@ export function createActionSpace(params: ActionSpaceParams): {
     return held >= params.craftedCap;
   };
   /**
-   * Essence of the Abyss: a Perfect Essence's removal, then the Mark (`McState.mark`) on what is left. Empty where the
-   * removal could leave a desecrated modifier (no bone could follow) or the item's one crafted modifier; one it is sure
-   * to take off, as with a Crystallisation omen on a side holding nothing else, is no bar.
+   * Essence of the Abyss: a Perfect Essence's removal, then the Mark (`McState.mark`) on what is left. Empty on an item
+   * holding a desecrated modifier, even one the removal is sure to take: the game refuses the essence there (the
+   * maintainer, 2026-12-31). Empty too on an item holding a crafted modifier, for the same reason.
    */
   const markOutcomesTs = (s: McState, constrainTo?: 'prefix' | 'suffix'): Dist => {
     const out: Dist = new Map();
+    if (hasDesecrated(s) || craftedOn(s)) return out;
     const removals = removeOutcomes(s, constrainTo);
     if (removals.size === 0) {
-      const empty = s.present === 0 && s.blocked === 0 && s.jp === 0 && s.js === 0 && s.flagged === FLAG_NONE;
+      const empty = s.present === 0 && s.blocked === 0 && s.jp === 0 && s.js === 0;
       if (empty) addTo(out, withMark(encodeState(0, 0, 0, 0, FLAG_NONE, s.rarity, s.extra ?? 0, s.lo ?? 0)), 1);
       return out;
-    }
-    for (const k of removals.keys()) {
-      const left = decodeState(k);
-      if (hasDesecrated(left) || craftedOn(left)) return out;
     }
     for (const [k, p] of removals) addTo(out, withMark(k), p);
     return out;
@@ -2260,6 +2256,8 @@ export function createActionSpace(params: ActionSpaceParams): {
       }
     }
     for (const i of perfectTargets) {
+      // A Mark the player asked for comes from the same essence, refused on the same items (`markOutcomes`).
+      if (representative(list[i]!).family === ABYSS_MARK_FAMILY && hasDesecrated(s)) continue;
       const target = representative(list[i]!).id;
       push({ currency: 'perfect-essence', target }, () => perfectEssenceOutcomes(s, i));
       for (const sd of ['prefix', 'suffix'] as const) {
@@ -2365,7 +2363,7 @@ export function createActionSpace(params: ActionSpaceParams): {
     essenceTargets, desecratable, bonesOffered, plainBone: plain, necromancyOk,
     echoes: echoesOk ? { price: echoesPrice } : undefined, bossTargetable, bossesWanted,
     ancientFloor: ANCIENT_BONE_FLOOR, markFloor: abyssMarkFloor(level), abyssMark: params.abyssMark || undefined, heldMark, crystallisationOk,
-    perfectTargets, representativeId: (i) => representative(list[i]!).id, contempt: params.contempt, contemptTarget: CONTEMPT_TARGET,
+    perfectTargets, isMark: (i) => representative(list[i]!).family === ABYSS_MARK_FAMILY, representativeId: (i) => representative(list[i]!).id, contempt: params.contempt, contemptTarget: CONTEMPT_TARGET,
     priced: (k) => prices.currency[k] !== undefined, emotionTargets, emotionVia: (id) => params.emotions![id]!, pairMoves,
     fracture: Boolean(params.fracture), forgemarks: params.forgemarks, severalForgemarks: params.severalForgemarks === true, forgemarkFloor: (st) => forgemarkFloor(st as ForgemarkStrength), bloodmarks: params.bloodmarks,
     caps: limits,

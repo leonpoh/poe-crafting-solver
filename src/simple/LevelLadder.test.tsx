@@ -1384,6 +1384,18 @@ describe('each result is the item it leaves (the second scan of every card, 2026
     expect(document.body.textContent).not.toContain('+X');
   });
 
+  // A Talisman's bone on the Mark: every wanted mod it can offer comes off again, so the card drew "100% Junk prefix" alone under "Aims for
+  // Cold Damage", and nothing said what a Cold Damage among the three is worth (2026-12-31).
+  it('a bone whose one result is junk says what a wanted mod among the three is worth', () => {
+    const wants = goalOf(life, fire, cold), mark = at('H', { isStart: true, present: [life], action: 'Desecrate', abyssMark: true, keepsOne: true });
+    const bone = (x: object) => ({ present: [life], action: 'Annul (Omen of Light)', expectedCost: 9, ...x });
+    const junk = at('J', bone({ junkSuffixes: 1, desecratedJunk: 'suffix' }));
+    card(mark, [[junk, 0.6], [at('C', bone({ present: [life, cold], desecratedTarget: '+#% to Cold Resistance' })), 0.4]], wants);
+    expect(document.querySelectorAll('.fl-out')).toHaveLength(1);
+    expect(document.querySelector('.fl-keep')).toHaveTextContent(/Keep any of them: it costs the same\.\s*Here \+\S+% to Cold Resistance counts as junk/);
+    expect(document.querySelector('.lv-title')).toHaveTextContent(/Fill suffix slots$/);
+  });
+
   it('the keep note names the wanted mod where the bone always shows it (2026-12-30)', () => {
     // A quiver's boss omen with three mods in its pool: "100%, done!" and not a word on which of the three to keep.
     card(at('H', { isStart: true, present: [fire], action: 'Desecrate', keepsOne: true }), [
@@ -1452,6 +1464,33 @@ describe('each result is the item it leaves (the second scan of every card, 2026
     card(at('H', { isStart: true, present: [fire, lightning], action: 'Annul' }), [[at('A', { present: [fire], action: 'Exalt', expectedCost: 5 }), 1]], goalOf(life, fire), twins);
     expect(changes()).toEqual(['-Fire/Lightning']);
   });
+
+  // A bow's bone on full prefixes: the plan wants low junk for the Omen of Whittling to take, and the heading named a Physical Damage
+  // that comes up 1 time in 21,934 (2026-12-31).
+  it.each([[5, 'Aims for a low-level junk suffix, for Whittling to remove'], [1, 'Aims for +30% to Fire Resistance']])(
+    'a bone played for low junk says so, unless the wanted mod it can show is the cheaper way on (%i ex)', (wanted, heading) => {
+      const junk = (b: number, action: string, expectedCost: number) => at(encodeState(1, 0, 0, 1, FLAG_JUNK_SUFFIX, 'rare', 0, withFlagLow(0, 1, b)),
+        { present: [life], junkSuffixes: 1, desecratedJunk: 'suffix', lowJunk: { prefixes: 0, suffixes: 0, below: 38, under: [], lines: [38] }, action, expectedCost });
+      card(at('H', { isStart: true, present: [life], action: 'Desecrate', expectedCost: 9 }), [
+        [junk(0, 'Chaos + Omen of Whittling', 4), 0.7], [junk(-1, 'Annul', 6), 0.29],
+        [at('W', { present: [life, fire], desecratedTarget: '+#% to Fire Resistance', action: 'Annul', expectedCost: wanted }), 0.01],
+      ], goalOf(life, fire, cold));
+      expect(document.querySelector('.lv-one .lv-title, .lv-title')).toHaveTextContent(heading);
+    });
+
+  // A focus with two junk prefixes and two junk suffixes: 63 in 100 read "One suffix you don't need was swapped for another", the
+  // rolls that swapped a prefix counted in it (2026-12-31).
+  it.each([[2, 2, 'One mod was swapped for another, and nothing you still need landed.'], [0, 2, 'One suffix you don’t need was swapped for another.']])(
+    'a Chaos Orb on %i junk prefixes and %i junk suffixes names a side only where every roll it counts swapped that one', (junkPrefixes, junkSuffixes, said) => {
+      const lo = (p: number, s: number) => ({ junkPrefixes, junkSuffixes, lowJunk: { prefixes: p, suffixes: s, below: 38, under: p + s ? [{ level: 38, prefixes: p, suffixes: s }] : [], lines: [38] } });
+      const same = [at('H', { isStart: true, present: [life], ...lo(0, 0), action: 'Chaos' }), at('S', { present: [life], ...lo(0, 1), action: 'Chaos' }),
+        ...(junkPrefixes ? [at('P', { present: [life], ...lo(1, 0), action: 'Chaos' })] : [])];
+      const next = at('A', { present: [life, fire], ...lo(0, 0), action: 'Annul', expectedCost: 2 }), goal = goalOf(life, fire);
+      const plan = { ...m, nodes: [...same, next, goal], edges: [...same.flatMap((n) => [...same.map((to) => edge(n.key, to.key, 0.6 / same.length, 'Chaos')), edge(n.key, 'A', 0.4, 'Chaos')]), edge('A', 'G', 1, 'Annul')] } as unknown as EngineMarkovResult;
+      render(<LevelLadder levels={levelsOf(plan)} steps={walkthrough(plan, (n) => n.key, LADDER_CARDS)} goal={goal} caps={{ prefixes: 3, suffixes: 3 }}
+        look={{ base: 'Ruby Ring', wanted: (t) => [t] }} icons={() => null} money={(x) => `${x} ex`} estimate={false} />);
+      expect([...document.querySelectorAll('li.fl-out')].map((o) => o.textContent).filter((t) => t?.includes('swapped')).map((t) => /One .*?another[^.]*\./.exec(t)![0])).toEqual([said]);
+    });
 
   it.each([undefined, 'suffix'] as const)('a Whittling roll that swaps a junk mod for one at another level marks both (part 2 side: %s, 2026-12-29)', (later) => {
     const lo = (n: number) => ({ prefixes: 0, suffixes: n, below: 38, under: n ? [{ level: 38, prefixes: 0, suffixes: n }] : [], lines: [38] });

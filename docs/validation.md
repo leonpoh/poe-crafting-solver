@@ -5405,6 +5405,8 @@ modifiers that block one wanted modifier, counted as one (markovSiblings.ts). Be
 
 One recording in `pre-sibling-markov.json` wants the Mark ("wands, held rare, perfect essence") and was re-recorded: its cost stays
 90.73, and its cost from an empty Rare goes from 456 to 233 ex, which plays out at 233 (z 0.0). The other ten did not move.
+Re-recorded 2026-12-31 (273 to 531 ex from an empty Rare): the game refuses the Essence of the Abyss on an item holding a desecrated
+modifier, so a bone's unwanted one has to come off another way first. With that rule alone switched off it matched the old recording.
 
 ## Several junk mods of one side, on items with few prefix families (2026-12-28)
 

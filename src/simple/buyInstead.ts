@@ -20,7 +20,7 @@ import { magicLimits } from '../../packages/engine/src/item.ts';
 import type { Caps } from './StateStrip.tsx';
 import { comesFractured } from '../../packages/engine/src/comesFractured.ts';
 import { modWords } from './words.ts';
-import { numberless } from './lowRoll.ts';
+import { alike } from '../lib/itemMoves.ts';
 import { isBloodforged } from './positions.ts';
 import { triesOf } from './buyTries.ts';
 import { basesOf } from '../lib/qualityPlan.ts';
@@ -79,7 +79,7 @@ export const MAX_OFFERS = 2;
  */
 export function listable(n: EnginePolicyNode): boolean {
   return (n.rarity === 'magic' || n.rarity === 'rare') && !n.isGoal && n.isRestart !== true
-    && n.present.length > 0 && n.blocked.length === 0 && new Set(n.present.map((m) => `${m.type} ${numberless(m.text)}`)).size === n.present.length
+    && n.present.length > 0 && n.blocked.length === 0 && !n.present.some((m, i) => n.present.some((y, j) => j < i && alike(m, y)))
     && (n.obstacles?.length ?? 0) === 0 && !n.present.some((m) => m.okay) && !n.abyssMark && !n.desecratedJunk && !n.desecratedTarget
     && !n.fracturedJunk && !n.fracturedTarget && (n.fracturedAlso?.length ?? 0) === 0
     && !n.allowedMod && !n.craftedJunk && !n.craftedTarget && Number.isFinite(n.expectedCost);

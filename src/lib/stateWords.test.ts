@@ -41,6 +41,15 @@ describe('what the item is, in words', () => {
 
 describe('what an outcome did, in words', () => {
   const here = node({ present: [mod('Spell Damage')] });
+  // Counted against the item before, three suffixes on one that had a suffix read as two (2026-12-31).
+  it('counts every mod an Orb of Alchemy rolls, whatever the item held', () => {
+    const magic = node({ rarity: 'magic', blocked: [mod('Life')], junkSuffixes: 1 }), alch = { ...edge('n'), action: 'Alchemy' };
+    expect(outcomeWords(magic, node({ key: 'n', junkPrefixes: 1, junkSuffixes: 3 }), alch)).toBe('A prefix you did not ask for lands · three suffixes you did not ask for land');
+    expect(outcomeWords(magic, node({ key: 'n', blocked: [mod('Life')], junkPrefixes: 1, junkSuffixes: 2 }), alch))
+      .toBe('Life lands below the tier you asked · a prefix you did not ask for lands · two suffixes you did not ask for land');
+    expect(outcomeWords(node({ rarity: 'magic', present: [mod('Life')] }), node({ key: 'n', junkPrefixes: 2, junkSuffixes: 2 }), alch)).toMatch(/Life is removed/);
+  });
+
   it('says what landed, what was removed and what landed too low', () => {
     expect(outcomeWords(here, node({ key: 'n', present: [mod('Spell Damage'), mod('Cast Speed', 'suffix')] }), edge('n')))
       .toBe('Cast Speed lands');

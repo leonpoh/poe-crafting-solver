@@ -3,13 +3,14 @@
 // (essence)" opened a card saying "20% increased Movement Speed" (2026-12-29). The plan is the same; only the line is
 // drawn as what the player holds, until a result takes it off.
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
+import { alikeWords } from '../lib/itemMoves.ts';
+import { nameOf } from './lineChanges.ts';
 import type { MiniLine } from './MiniCard.tsx';
 
-/** A line's words with its numbers and its mark left out: an essence's mod and the rolled one read alike. */
-const shapeOf = (t: string): string => t.replace(/ \((?:essence|crafted)\)$/, '').replace(/\+?\(?\d[\d.]*(?:[–-]\d[\d.]*)?\)?/g, '#');
 /** The mods a line may be: both of "Fire or Lightning", which the solver can't tell apart; an essence's by the solver's own words for it (`stands`). */
-const shapes = (l: MiniLine): string[] => { const t = (l.stands ?? l.t).replace(/ \((?:essence|crafted)\)$/, ''); return [t, ...t.split(' or ')].map(shapeOf); };
-export const isIt = (l: MiniLine, m: MiniLine): boolean => l.k === 'want' && l.side === m.side && shapes(m).some((x) => shapes(l).includes(x));
+const namesOf = (l: MiniLine): string[] => { const t = l.stands ?? nameOf(l); return [t, ...t.split(' or ')]; };
+/** Whether a line is that mod: by name, as each part names its mods by its own ids, and an essence's is another mod than the rolled one it stands for. */
+export const isIt = (l: MiniLine, m: MiniLine): boolean => l.k === 'want' && l.side === m.side && namesOf(m).some((x) => namesOf(l).some((y) => alikeWords(x, y)));
 
 /** The finished item's mods that an essence made, but not one with its rolled twin beside it: step 2 holds that one. */
 export const essenceMods = (lines: readonly MiniLine[]): MiniLine[] => lines
@@ -23,7 +24,7 @@ export const asMade = (lines: readonly MiniLine[], made: readonly MiniLine[]): M
     const i = left.findIndex((x) => isIt(l, x));
     if (i < 0) return l;
     const m = left.splice(i, 1)[0]!;
-    return { ...l, t: m.t, id: `made ${m.id ?? m.t}`, tier: 'essence', ...(m.stands ? { stands: m.stands } : {}) };
+    return { ...l, t: m.t, id: `made ${m.id ?? m.t}`, tier: 'essence', ...(m.mark ? { mark: m.mark } : {}), ...(m.stands ? { stands: m.stands } : {}) };
   });
 };
 

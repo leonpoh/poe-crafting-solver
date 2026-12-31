@@ -1,12 +1,14 @@
 // A bone on a full item, on its step card: the bone takes a random mod off first, then shows three and one is kept. What
 // each result lost and gained, and the note above the results saying what the player can and can't choose. Read off the
 // item before the move and each result's item, never off the odds.
+import { inRow, phrase } from '../lib/gameText.ts';
+import { isCarved } from '../lib/itemMoves.ts';
 import type { ReactNode } from 'react';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { ON_FULL } from '../lib/stateWords.ts';
 import { asDrawn, BLOCKS, noted } from './lowRoll.ts';
 import { offeredAs } from './twinNames.ts';
-import { changedLines } from './lineChanges.ts';
+import { changedLines, nameOf } from './lineChanges.ts';
 import type { MiniLine } from './MiniCard.tsx';
 
 /** The side a full item's bone takes its mod off, by its omen; `any` with no omen; undefined for every other move. */
@@ -25,10 +27,8 @@ export interface BoneEnd {
 }
 
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
-const list = (xs: readonly string[], word: string): string => (xs.length < 2 ? xs[0] ?? '' : `${xs.slice(0, -1).join(', ')} ${word} ${xs[xs.length - 1]!}`);
+const list = (xs: readonly string[], word: 'and' | 'or'): string => (xs.length < 2 ? xs[0] ?? '' : inRow([inRow(xs.slice(0, -1), ', '), xs[xs.length - 1]!], ` ${word} `));
 const asIs = (t: string): string => t;
-/** A mod without who put it there. */
-const bare = (t: string): string => t.replace(/ \((?:essence|crafted)\)$/, '');
 /**
  * The words of a mod that came off as the card draws it: on the player's own item its real roll. The words named the range asked
  * for, "You lost +(80–99) to maximum Life", beside "+105 to maximum Life removed" (2026-12-29). `before`: the item's lines in the
@@ -60,8 +60,8 @@ export function keptOf(before: readonly MiniLine[], e: BoneEnd): { readonly name
 export function boneResultWords(before: readonly MiniLine[], e: BoneEnd, all: readonly BoneEnd[], say: (t: string) => string = asIs): string {
   const gained = gainedOf(before, e);
   // An Essence's copy that made room for the same mod rolled is no loss: the item still has the mod (2026-12-30).
-  const lost = lostOf(before, e).filter((l) => l.k === 'want' && !l.extra && !gained.some((g) => g.k === 'want' && bare(g.t) === bare(l.t)));
-  if (lost.length > 0) return `You lost ${list(lost.map((l) => say(l.t)), 'and')}. `;
+  const lost = lostOf(before, e).filter((l) => l.k === 'want' && !l.extra && !gained.some((g) => g.k === 'want' && nameOf(g) === nameOf(l)));
+  if (lost.length > 0) return `${phrase('You lost {mod}.', { mod: list(lost.map((l) => say(l.t)), 'and') })} `;
   if (e.done || gained.some((l) => l.k === 'want')) return '';
   const wants = (x: BoneEnd): string[] => gainedOf(before, x).filter((l) => l.k === 'want' && !l.extra).map((l) => l.t);
   const off = keptOf(before, e).lost;
@@ -70,7 +70,7 @@ export function boneResultWords(before: readonly MiniLine[], e: BoneEnd, all: re
   // A mod the plan can't tell from another is said as both ("Fire or Lightning"): one list, or it read "A, B or C or D".
   const each = [...new Set(ends.flatMap((t) => t.split(/ or (?=[+\d(])/)))];
   // "No okay prefix on offer", never "No Any okay prefix" (okayMods.ts).
-  return each.length > 0 ? `No ${list(each.map((t) => t.replace(/^Any (?=okay )/, '')), 'or')} on offer. ` : '';
+  return each.length > 0 ? `${phrase('No {mod} on offer.', { mod: list(each.map((t) => t.replace(/^Any (?=okay )/, '')), 'or') })} ` : '';
 }
 
 /** Where a junk mod sits against the line Whittling's plan draws, as its own line says it: "under modifier level 60". */
@@ -142,8 +142,10 @@ export function PickList({ names, takes, why }: { names: readonly string[]; take
   const items = (from: number, to: number): ReactNode => (
     <ol className="fl-pick">{names.slice(from, to).map((n, i) => <li key={n}><span className="fl-pick-n">{`${from + i + 1}. `}</span><b>{n.charAt(0).toUpperCase() + n.slice(1)}</b>{' '}</li>)}</ol>
   );
-  if (!takes || takes >= names.length) return items(0, names.length);
-  return <>{items(0, takes)}<div className="fl-reroll">{REROLL}</div>{items(takes, names.length)}{why && <div className="fl-reroll-why">{why}</div>}</>;
+  const said = why && <div className="fl-reroll-why">{why}</div>;
+  // Said without a reroll too: a wanted mod that counts as junk was in no line of the list, and nothing told why (2026-12-31).
+  if (!takes || takes >= names.length) return <>{items(0, names.length)}{said}</>;
+  return <>{items(0, takes)}<div className="fl-reroll">{REROLL}</div>{items(takes, names.length)}{said}</>;
 }
 
 /**
@@ -153,8 +155,8 @@ export function PickList({ names, takes, why }: { names: readonly string[]; take
 export const rerollWhy = (wanted: readonly string[], bone: readonly string[]): string | undefined => {
   if (wanted.length === 0) return undefined;
   const got = list(wanted, 'or');
-  return bone.length > 0 ? `Reroll even if it offers ${got}. An item can hold one mod from a bone, and ${list(bone, 'or')} needs that place.`
-    : `Reroll even if it offers ${got}: going on from there costs more than the reroll.`;
+  return bone.length > 0 ? phrase('Reroll even if it offers {mod}. An item can hold one mod from a bone, and {want} needs that place.', { mod: got, want: list(bone, 'or') })
+    : phrase('Reroll even if it offers {mod}: going on from there costs more than the reroll.', { mod: got });
 };
 
 /**
@@ -162,8 +164,8 @@ export const rerollWhy = (wanted: readonly string[], bone: readonly string[]): s
  * only from a bone, only that it is worth no more than junk: it read "and  needs that place" (2026-12-30).
  */
 export const junkHere = (wanted: readonly string[], bone: readonly string[]): string => (bone.length > 0
-  ? `Here ${list(wanted, 'or')} counts as junk. An item can hold one mod from a bone, and ${list(bone, 'or')} needs that place.`
-  : `Here ${list(wanted, 'or')} counts as junk: going on from there costs the same as from a junk mod.`);
+  ? phrase('Here {mod} counts as junk. An item can hold one mod from a bone, and {want} needs that place.', { mod: list(wanted, 'or'), want: list(bone, 'or') })
+  : phrase('Here {mod} counts as junk: going on from there costs the same as from a junk mod.', { mod: list(wanted, 'or') }));
 
 interface Folded { readonly p: number; readonly by?: unknown; readonly kind: string; readonly item: EnginePolicyNode }
 /**
@@ -177,7 +179,7 @@ export function foldUseless<R extends Folded>(rs: readonly R[], from: EnginePoli
   for (const r of rs) {
     const n = r.item;
     if (r.kind === 'done' || !n.desecratedTarget || from.desecratedTarget || !/annul/i.test(n.action ?? '') || lacks(n) >= now) continue;
-    const side = n.present.find((x) => x.text === n.desecratedTarget)?.type;
+    const side = n.present.find((x) => isCarved(n, x))?.type;
     const peer = side && rs.find((x) => {
       const m = x.item;
       return x !== r && x.by === r.by && x.kind !== 'done' && m.desecratedJunk === side && junk(m, side) === junk(n, side) + 1 && m.blocked.length === n.blocked.length
@@ -298,8 +300,8 @@ export function boneNote(side: 'prefix' | 'suffix' | 'any', before: readonly Min
       {single && [...byLoss.values()].every(any) ? 'Keep any of them: it costs the same.' : single
         ? <>{PICK_FIRST}<PickList names={listed(single, ends)} takes={takes} why={whyOf(ends, single)} /></>
         : orders.map((o) => (any(byLoss.get(o.lost)!)
-          ? <div key={o.lost}>{`If it took off ${o.lost}, keep any of them: it costs the same.`}</div>
-          : <div key={o.lost}>{`If it took off ${o.lost}, pick the first one you’re offered:`}<PickList names={listed(o.order, byLoss.get(o.lost)!.ends)} takes={o.takes} why={whyOf(byLoss.get(o.lost)!.ends, o.order, o.lost)} /></div>))}
+          ? <div key={o.lost}>{phrase('If it took off {mods}, keep any of them: it costs the same.', { mods: o.lost })}</div>
+          : <div key={o.lost}>{phrase('If it took off {mods}, pick the first one you’re offered:', { mods: o.lost })}<PickList names={listed(o.order, byLoss.get(o.lost)!.ends)} takes={o.takes} why={whyOf(byLoss.get(o.lost)!.ends, o.order, o.lost)} /></div>))}
     </>
   );
 }

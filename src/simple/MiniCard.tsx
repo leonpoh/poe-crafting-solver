@@ -17,6 +17,8 @@ export type MiniLine = {
   readonly id?: string | undefined;
   /** An essence's mod the solver keeps under another mod's words: those words (realFinish.ts `essences`). */
   readonly stands?: string;
+  /** Who put it there, where `t` ends with it: read the mod's name by `nameOf` (lineChanges.ts), never by cutting `t`. */
+  readonly mark?: ' (essence)' | ' (crafted)';
   readonly t: string; readonly k: 'want' | 'low' | 'junk'; readonly side?: 'prefix' | 'suffix' | undefined;
   readonly fractured?: boolean; readonly crafted?: boolean; readonly desecrated?: boolean;
   /** A wanted mod's tier as asked (1 = best): the mod is at that tier or better. Drawn in its tag, "P2". */
@@ -48,7 +50,7 @@ function tagOf(l: MiniLine): { text: string; title: string } {
   const side = l.side === 'prefix' ? 'Prefix' : 'Suffix';
   const letter = l.side === 'prefix' ? 'P' : 'S';
   if (l.k !== 'want' || l.tier === undefined) return { text: letter, title: side };
-  if (l.tier === 'essence') return { text: letter, title: / \(crafted\)$/.test(l.t) ? side : `${side}, from an essence` };
+  if (l.tier === 'essence') return { text: letter, title: l.mark === ' (crafted)' ? side : `${side}, from an essence` };
   return { text: `${letter}${l.tier}`, title: l.own ? `${side}, tier ${l.tier}` : `${side}, tier ${l.tier} or better (1 is the best)` };
 }
 

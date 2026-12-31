@@ -8,8 +8,7 @@ import type { ItemBase, ItemState } from './types.ts';
 //
 // An item holds one crafted modifier at a time (item.ts DEFAULT_LIMITS, 0.5.0: Essences, Perfect Essences and
 // Alloys counted together), two with Astrid's Creativity socketed. A Perfect Essence removes one modifier and
-// adds its own, so it lands only when the item is under that cap once the removal is done: the removal has to
-// take the crafted modifier already there. The step routes scored it on removing ANY modifier, so an "I have an
+// adds its own, and the game refuses it while the item is at that cap. The step routes scored it on removing ANY modifier, so an "I have an
 // item" route or a step card could plan an item holding two crafted modifiers, which the game never makes
 // (found 2026-12-01 by playing Perfect Essences in the route-vs-emulator audit, planVsEmulator.test.ts).
 
@@ -29,10 +28,11 @@ describe('a Perfect Essence on an item holding its crafted modifier', () => {
     })).toBe(0);
   });
 
-  it('still lands when it removes the held crafted modifier itself', () => {
+  // Until 2026-12-31 this scored: the game refuses the essence outright, whatever it would take off (the maintainer).
+  it('scores 0 when it would remove the held crafted modifier itself', () => {
     expect(stepProbability(data, item(wand), {
       currency: 'perfect-essence', add: 'Wands/PerfectEssence_IncreasedCastSpeed', remove: 'Wands/PerfectEssence_FireDamage',
-    })).toBeCloseTo(1 / 2, 12);
+    })).toBe(0);
   });
 
   it('lands beside it with Astrid’s Creativity socketed (two crafted modifiers allowed)', () => {

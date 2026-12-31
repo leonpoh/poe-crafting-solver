@@ -76,10 +76,11 @@ describe('jewels', () => {
   it('hold one crafted modifier at a time: two emotions never stack', () => {
     // Liquid Paranoia (Attack Damage) and Liquid Disgust (Life Regeneration) both craft their mod. An item
     // holds one crafted modifier at a time (0.5.0), so the second needs the first gone, or rolled for.
-    const two = [{ modId: 'Jewels/JewelAttackDamage' }, { modId: 'Jewels/JewelLifeRegeneration' }];
+    // A third wanted modifier no emotion here makes, so an emotion isn't always the finishing move.
+    const two = [{ modId: 'Jewels/JewelAttackDamage' }, { modId: 'Jewels/JewelLifeRegeneration' }, { modId: 'Jewels/JewelIncreasedDuration' }];
     const cheap = { ...prices, currency: { ...prices.currency, 'emotion:Liquid Paranoia': 5, 'emotion:Liquid Disgust': 5 } };
     const r = markovFromItem(data, cheap, whiteItem(ruby, 82), two,
-      { restartCost: 0, spare: { prefixes: 1, suffixes: 1 }, maxMillis: 240_000 });
+      { restartCost: 0, spare: { prefixes: 1, suffixes: 0 }, maxMillis: 240_000 });
     expect(r.feasible && r.bound === 'exact').toBe(true);
     // Somewhere an emotion is played and leaves its mod as the crafted one…
     expect(r.nodes.some((n) => n.craftedTarget !== undefined)).toBe(true);

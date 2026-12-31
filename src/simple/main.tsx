@@ -26,6 +26,7 @@ import './average.css';
 import './avoid.css';
 import './fillPrice.css';
 import './findBases.css';
+import './fractureChoice.css';
 import './stepZeroWays.css';
 import './buyItem.css';
 

@@ -91,7 +91,7 @@ export const essencesGuide: Guide = {
       ${perfectDemo}
       <section>
         <h2>Perfect Essences</h2>
-        <p>A Perfect Essence works on a <b>Rare</b> item instead. It removes one of the item’s mods at random, with equal odds for each, then adds its own. Most need an item level of 72 or more.</p>
+        <p>A Perfect Essence works on a <b>Rare</b> item instead. It removes one of the item’s mods at random, with equal odds for each, then adds its own. If the item is already full on the side of the essence’s mod, the one it removes comes from that side. Most need an item level of 72 or more.</p>
         <p>An Omen of Sinistral Crystallisation makes the removal take a prefix, and an Omen of Dextral Crystallisation a suffix. That matters when you have mods you want to keep on one side.</p>
         <p>The one-essence-mod rule counts both kinds together: an item with a normal essence mod can’t take a Perfect Essence mod as well.</p>
       </section>

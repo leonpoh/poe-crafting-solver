@@ -3,6 +3,7 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes.ts';
+import { FLAG_NONE, encodeState, withBlockedLow } from '../../packages/optimizer/src/markovState.ts';
 import { PLAN_GOTO } from '../overlay/overlayEvents.ts';
 import { RecipeContext, type RecipeLevel } from './recipeContext.ts';
 import { LevelLadder } from './LevelLadder.tsx';
@@ -48,6 +49,19 @@ describe('what one move leaves of the pasted item', () => {
     expect(after({ present: [life], junkPrefixes: 1 }, { present: [life], junkPrefixes: 1 }, 'Chaos')).toEqual([]);
     expect(after({ present: [life] }, undefined, 'Chaos')).toEqual([]);
   });
+  it('keeps it where the swap changed a junk mod\'s level: Whittling took the low one, not yours (2026-12-31)', () => {
+    // A pasted bow: the Omen of Whittling took a low Physical Damage under modifier level 37 and landed one above it. The item reads
+    // the same but for that level, and the bow's own "Adds 32 to 55" turned into "Adds (26–39) to (44–66)" on every card after.
+    const low = { text: '#% increased Physical Damage', type: 'prefix' } as never, W = 'Chaos + Omen of Whittling';
+    const lowJunk = (prefixes: number) => ({ prefixes, suffixes: 0, below: 37, lines: [37], under: prefixes ? [{ level: 37, prefixes, suffixes: 0 }] : [] });
+    // How low a low roll sits is in the state's key alone (keyLevels.ts); `lowJunk` counts the junk nobody asked for.
+    const held = (b: number) => node(encodeState(1, 2, 0, 0, FLAG_NONE, 'rare', 0, withBlockedLow(0, 1, 1, b)), { present: [life], blocked: [low], lowJunk: lowJunk(0) });
+    expect([...keptAfter('all', held(0), held(-1), W, rules)]).toEqual([L]);
+    expect([...keptAfter('all', held(0), held(0), W, rules)]).toEqual([]);
+    const junk = (n: number) => ({ present: [life], junkPrefixes: 1, lowJunk: lowJunk(n) });
+    expect(after(junk(1), junk(0), W)).toEqual([L]);
+    expect(after(junk(1), junk(1), W)).toEqual([]);
+  });
   it('does not keep a mod the move made itself', () => {
     expect(after({ present: [life], junkPrefixes: 1 }, { present: [life], junkPrefixes: 1, desecratedTarget: L }, 'Desecrate')).toEqual([]);
     expect(after({ rarity: 'magic', present: [life] }, { present: [life], junkSuffixes: 3 }, 'Alchemy')).toEqual([]);
@@ -65,6 +79,17 @@ describe('what one move leaves of the pasted item', () => {
     expect(after(both, { present: [essence], junkSuffixes: 1 }, 'Chaos', { ...rules, made: () => true })).toEqual([C]);
     expect(after(both, both, 'Chaos')).toEqual([]);
     expect(after({ present: [essence] }, { ...both, desecratedTarget: C }, 'Desecrate')).toEqual([]);
+  });
+  it('keeps an Essence\'s mod after an orb that makes none and leaves the item looking the same', () => {
+    const essence = { text: L, type: 'prefix', essence: true } as never, n = { present: [essence], junkPrefixes: 1 };
+    expect(after(n, n, 'Chaos + Omen of Whittling')).toEqual([L]);
+    expect(after(n, n, 'Desecrate (Sinistral, on full prefixes)')).toEqual([L]);
+    // An Essence may have made it again, and beside a rolled one the two are not told apart unless the pasted one's kind is known.
+    expect(after(n, n, 'Perfect Essence of the Body')).toEqual([]);
+    const both = { present: [essence, life] };
+    expect(after(both, both, 'Chaos')).toEqual([]);
+    expect(after(both, both, 'Chaos', { ...rules, made: () => true })).toEqual([L]);
+    expect(after(both, both, 'Chaos', { ...rules, made: () => false })).toEqual([]);
   });
   it('keeps a fractured mod whatever the move', () => {
     const same = { present: [life], junkPrefixes: 1 };

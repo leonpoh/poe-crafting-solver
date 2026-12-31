@@ -6,10 +6,6 @@
 .fb-head > div { max-width: 60ch; }
 .fb-head .s-primary { flex: none; min-height: 46px; }
 .fb-body { margin-top: 20px; display: grid; gap: 14px; }
-.fb-seg { display: inline-flex; justify-self: start; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--well); }
-.fb-seg button { min-height: 42px; border: 0; background: none; color: var(--muted); padding: 0 16px; border-radius: 6px; font-weight: 600; }
-.fb-seg .on { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); }
-.fb-n { color: var(--good); font-weight: 400; }
 .fb-note { color: var(--muted); }
 .fb-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fb-list { list-style: none; margin: 0; padding: 0; }
@@ -43,7 +39,6 @@
 @media (max-width: 760px) {
   .fb-head { flex-direction: column; align-items: stretch; }
   .fb-row, .fb-best { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .fb-seg { display: flex; } .fb-seg button { flex: 1; padding: 6px 8px; }
   .fb-res li { grid-template-columns: minmax(0, 1fr) auto; } .fb-res i { display: none; }
   .fb-foot .s-primary { width: 100%; }
 }

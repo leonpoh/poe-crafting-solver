@@ -13,7 +13,7 @@ const result = (nodes: object[], expectedCost: number) => ({ kind: 'lab', markov
 
 describe('step 0, three ways', () => {
   it('prices a bought base as step 0 prices an item that already holds the mod and three others', () => {
-    const own = stepZeroCost(result([node({ isStart: true, isGoal: true })], 0).markov, 50, P)!;
+    const own = stepZeroCost(result([node({ isStart: true, isGoal: true })], 0).markov, 50, P, { prefixes: 3, suffixes: 3 })!;
     expect(boughtZero(50, P)).toEqual(own);
     expect(boughtZero(50, P).cost).toBe(4 * 1050 + 300);
     expect(wayCost('locked', 50, P)).toBe(350);
@@ -74,7 +74,7 @@ describe('step 0, three ways', () => {
   ];
 
   it('swaps step 0 for a bought base and keeps the later steps, said as at most where they start over', () => {
-    const plan = boughtWayPlan(stages, 'buy', 50, P)!;
+    const plan = boughtWayPlan(stages, 'buy', 50, P, { prefixes: 3, suffixes: 3 })!;
     expect(plan.first).toBe(50);
     expect(plan.first + plan.stages[0]!.result.markov.expectedCost).toBe(4500);
     expect(plan.stages[0]!.result.markov.nodes).toHaveLength(1);
@@ -86,13 +86,23 @@ describe('step 0, three ways', () => {
     expect(stages[0]!.result.markov.nodes).toHaveLength(2);
   });
 
+  // An amulet of five prefixes and one suffix (Penumbra Amulet) was drawn with two suffixes (2026-12-31).
+  it('draws the bought base with no more mods a side than it holds', () => {
+    const sides = (prefixes: number, suffixes: number): number[] => { const n = boughtWayPlan(stages, 'buy', 50, P, { prefixes, suffixes })!.stages[0]!.result.markov.nodes[0]!; return [n.junkPrefixes, n.junkSuffixes]; };
+    expect(sides(3, 3)).toEqual([2, 1]);
+    expect(sides(4, 2)).toEqual([2, 1]);
+    // The mod to lock is the one suffix.
+    expect(sides(5, 1)).toEqual([3, 0]);
+    expect(sides(1, 5)).toEqual([1, 2]);
+  });
+
   it('drops step 0 for a base already fractured, whose start over buys another', () => {
-    const plan = boughtWayPlan(stages, 'locked', 50, P)!;
+    const plan = boughtWayPlan(stages, 'locked', 50, P, { prefixes: 3, suffixes: 3 })!;
     expect(plan.first).toBe(350);
     expect(plan.stages).toHaveLength(2);
     expect(plan.stages[0]!.spec.redo).toBe('bought');
     expect(plan.stages[0]!.spec.note!.map((n) => n.k)).toEqual(['stage.boughtFractured', 'n2', 'zw.again']);
-    expect(boughtWayPlan(stages.slice(1), 'locked', 50, P)).toBeNull();
+    expect(boughtWayPlan(stages.slice(1), 'locked', 50, P, { prefixes: 3, suffixes: 3 })).toBeNull();
   });
 });
 

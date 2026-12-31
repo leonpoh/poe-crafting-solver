@@ -47,6 +47,8 @@ export interface CompareDeps<S extends StepSpec, P> {
   readonly recall?: typeof recall;
   readonly remember?: typeof remember;
   readonly lanes?: number;
+  /** Every start's own cost is wanted, not only the cheapest's: a way is dropped only for a cheaper one of the same start. */
+  readonly each?: boolean;
 }
 
 /** Per solved step, what the plan without a Fracturing Orb cost: its preview, gone when a solve is read back. */
@@ -61,12 +63,12 @@ const usable = (r: SolveResult): boolean => r.markov.applicable && r.markov.feas
  */
 export async function compareBases<S extends StepSpec, P>(plans: readonly BasePlan<S>[], white: number, deps: CompareDeps<S, P>): Promise<readonly BaseResult<P>[]> {
   const { signal } = deps;
-  const results: BaseResult<P>[] = plans.map((p) => ({ base: p.base, shape: p.shape, way: p.base.kind === 'fractured' ? 'already' : p.shape === 'whole' ? 'none' : p.shape, first: p.first, state: 'waiting' }));
+  const results: BaseResult<P>[] = plans.map((p) => ({ base: p.base, shape: p.shape, way: p.base.kind === 'fractured' ? 'already' : p.base.kind === 'self' ? 'first' : p.shape === 'whole' ? 'none' : p.shape, first: p.first, state: 'waiting' }));
   const part = plans.map(() => 0);
   const kept: Step<S>[][] = plans.map(() => []);
   const say = (): void => { if (!signal.aborted) deps.update([...results], part.reduce((a, b) => a + b, 0) / Math.max(1, part.length)); };
   const set = (k: number, r: Partial<BaseResult<P>>): void => { results[k] = { ...results[k]!, ...r }; };
-  const best = (): number => Math.min(white, ...results.map((r) => (r.state === 'done' || r.state === 'soFar' ? r.cost ?? Infinity : Infinity)));
+  const best = (k: number): number => Math.min(deps.each ? Infinity : white, ...results.filter((r) => !deps.each || (r.base.modId === plans[k]!.base.modId && r.base.kind === plans[k]!.base.kind)).map((r) => (r.state === 'done' || r.state === 'soFar' ? r.cost ?? Infinity : Infinity)));
   const live = new Set<() => void>();
   const stopAll = (): void => { for (const stop of [...live]) stop(); };
   signal.addEventListener('abort', stopAll);
@@ -83,7 +85,7 @@ export async function compareBases<S extends StepSpec, P>(plans: readonly BasePl
       const spec = p.next(done);
       if (!spec) break;
       const spent = p.first + done.reduce((a, s) => a + s.result.markov.expectedCost, 0);
-      if (spent >= best()) { set(k, { state: 'over', cost: spent }); part[k] = 1; say(); return 'done'; }
+      if (spent >= best(k)) { set(k, { state: 'over', cost: spent }); part[k] = 1; say(); return 'done'; }
       let result = await (deps.recall ?? recall)(spec.req);
       if (signal.aborted) return 'stop';
       if (!result || !usable(result)) {

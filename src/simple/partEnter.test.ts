@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { MiniLine } from './MiniCard.tsx';
 import { asNamed, asOkay, goalOf, lessTwins, sameItem } from './partEnter.ts';
 
-const want = (t: string, side: 'prefix' | 'suffix', o: Partial<MiniLine> = {}): MiniLine => ({ t, k: 'want', side, ...o });
+const want = (t: string, side: 'prefix' | 'suffix', o: Partial<MiniLine> = {}): MiniLine => ({ t, ...(t.endsWith(' (essence)') ? { mark: ' (essence)' as const } : {}), k: 'want', side, ...o });
 const junk = (side: 'prefix' | 'suffix', o: Partial<MiniLine> = {}): MiniLine => ({ t: `Junk ${side}`, k: 'junk', side, ...o });
 
 describe('the next part\'s card for the item the last part finished (sameItem)', () => {
@@ -33,7 +33,7 @@ describe('the next part\'s card for the item the last part finished (sameItem)',
 });
 
 describe('where an item no card draws goes', () => {
-  const want = (t: string, side: 'prefix' | 'suffix') => ({ t, k: 'want' as const, side });
+  const want = (t: string, side: 'prefix' | 'suffix') => ({ t, ...(t.endsWith(' (essence)') ? { mark: ' (essence)' as const } : {}), k: 'want' as const, side });
   const item = { from: 0, level: 2, rarity: 'rare' as const, lines: [want('+(31–35)% to Fire Resistance (essence)', 'suffix'), want('+(31–35)% to Cold Resistance', 'suffix')] };
   it('counts an "any 1 of" group once: both resistances and no Life is not the finished item (2026-12-29)', () => {
     const group = (t: string) => (/^\+\(31–35\)% to (Fire|Cold) Resistance$/.test(t) ? { slot: 1, need: 1 } : undefined);
@@ -74,7 +74,7 @@ describe('an item with a rolled copy of a wanted mod and an Essence\'s (lessTwin
 describe('asNamed', () => {
   const all = ['F', 'L'], twins = new Map([['F', all], ['L', all]]);
   const name = (ls: MiniLine[]) => asNamed(ls, twins, (w) => `30% ${w}`, (w) => w.flatMap((x) => twins.get(x) ?? [x]).map((x) => `30% ${x}`).join(' or ')).map((l) => l.t);
-  const want = (t: string): MiniLine => ({ t, k: 'want', side: 'suffix' });
+  const want = (t: string): MiniLine => ({ t, ...(t.endsWith(' (essence)') ? { mark: ' (essence)' as const } : {}), k: 'want', side: 'suffix' });
   it('names a mod the next part keeps with another as that part\'s cards do, unless both are on (2026-12-29)', () => {
     expect(name([want('30% L'), want('30% C')])).toEqual(['30% F or 30% L', '30% C']);
     expect(name([want('30% L'), want('30% F')])).toEqual(['30% L', '30% F']);
@@ -85,7 +85,7 @@ describe('asNamed', () => {
 });
 
 it('an okay Essence\'s mod is any okay mod to a part that has no name for it (2026-12-29)', () => {
-  const fire: MiniLine = { t: '+(6–10)% to Fire Resistance (essence)', k: 'want', side: 'suffix', tier: 'essence' };
+  const fire: MiniLine = { t: '+(6–10)% to Fire Resistance (essence)', mark: ' (essence)' as const, k: 'want', side: 'suffix', tier: 'essence' };
   const okay: MiniLine = { t: 'Any okay suffix', k: 'want', side: 'suffix' };
   expect(asOkay([fire, okay], [okay])).toEqual([okay, okay]);
   // A part whose cards name the Fire Resistance, or a craft with no okay mods.

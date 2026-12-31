@@ -5,9 +5,9 @@ import type { SideCounts } from '../../packages/engine/src/types.ts';
 import type { ExistingItem } from '../lib/engineTypes.ts';
 import type { SolveRequest } from '../lib/solve.ts';
 import { withFields } from '../lib/leanPlan.ts';
-import { OTHERS_ON_FRACTURED, shapesOf, type BoughtBase, type Shape, type WantedBase } from './boughtBases.ts';
+import { OTHERS_ON_FRACTURED, shapesOf, type BaseKind, type BoughtBase, type Shape, type WantedBase } from './boughtBases.ts';
 import type { BasePlan, Step } from './compareBases.ts';
-import { stepZeroCost, stepZeroPrices, type StepZero } from './fractureFirst.ts';
+import { fractureRoll, stepZeroCost, stepZeroPrices, type StepZero } from './fractureFirst.ts';
 import { DESECRATIONS, withOrbOptions, type OrbOptions } from './orbOptions.ts';
 import { redoCost, restartable } from './restartStep.ts';
 import type { Redo, StageSpec } from './stageSpec.ts';
@@ -21,6 +21,8 @@ export interface BoughtDeps<T extends WantedBase> {
   readonly sideOf: (modId: string) => 'prefix' | 'suffix' | undefined;
   /** What the base holds a side while Magic (`magicLimits`). */
   readonly onMagic?: SideCounts;
+  /** What it holds a side while Rare. */
+  readonly limits: SideCounts;
   /** The mod as the step's note names it, with its tier's numbers. */
   readonly textOf: (t: T) => string;
   readonly sheet: Readonly<Record<string, number | undefined>>;
@@ -28,6 +30,8 @@ export interface BoughtDeps<T extends WantedBase> {
   readonly options: OrbOptions;
   /** The craft wants a Bloodforged mod (`wantsForged`): no base without it is fractured. */
   readonly forged?: boolean;
+  /** `target` alone on a white base: what part 0 rolls before it is fractured (`self`). */
+  readonly rollAlone: (target: T) => SolveRequest;
   /** The craft from a white base, all at once. */
   readonly whole: () => StageSpec;
   /** Fracture first's steps for a lock on `target`: step 0, then the rest (SimpleApp `fractureStages`). */
@@ -37,7 +41,7 @@ export interface BoughtDeps<T extends WantedBase> {
 }
 
 /** The bought item as a solve starts from it: only the mod on it. */
-export function boughtItem(want: WantedBase, side: 'prefix' | 'suffix', kind: BoughtBase['kind'], d: { readonly baseId: string; readonly level: number; readonly runes: readonly string[] }): ExistingItem {
+export function boughtItem(want: WantedBase, side: 'prefix' | 'suffix', kind: BaseKind, d: { readonly baseId: string; readonly level: number; readonly runes: readonly string[] }): ExistingItem {
   const mod = { modId: want.modId, tierDisplay: want.tierDisplay, ...(kind === 'fractured' ? { fractured: true } : {}) };
   return { baseId: d.baseId, level: d.level, rarity: kind === 'fractured' ? 'rare' : 'magic', prefixes: side === 'prefix' ? [mod] : [], suffixes: side === 'suffix' ? [mod] : [],
     ...(d.runes.length ? { runes: [...d.runes] } : {}) };
@@ -66,8 +70,44 @@ export function plansFor<T extends WantedBase>(base: BoughtBase, target: T, d: B
   };
   const own = (spec: StageSpec): StageSpec => ({ ...spec, bought: true, req: withOrbOptions(spec.req, orbs) });
 
+  /** The base goes on the page as bought, or is a white one the player fractures. */
+  const put = (spec: StageSpec): StageSpec => (base.kind === 'self' ? { ...spec, req: withOrbOptions(spec.req, orbs) } : own(spec));
+  /** A white base's roll: it may end on any three other mods, which the orb needs anyway. */
+  const selfRoll = (): SolveRequest => { const alone = d.rollAlone(target); return fractureRoll(alone, side === 'prefix' ? 'prefixes' : 'suffixes', d.limits) ?? alone; };
+  /** Part 0 (`roll`, then the orb), and the parts `then` makes of it once it is priced: part 0 as the page counts it, and the rest. */
+  const fromPartZero = (shape: Shape, roll: SolveRequest, then: (zero: StepZero, roll: SolveRequest) => StageSpec[]): BasePlan<StageSpec> | null => {
+    if (!prices) return null;
+    let specs: StageSpec[] = [];
+    return {
+      base, shape, first: base.price,
+      next: (done) => {
+        if (done.length === 0) return { title: { k: 'stage.step0', p }, req: roll };
+        const spec = (shape === 'whole' ? specs.slice(1) : after(specs))[done.length - 1];
+        return spec ? again(spec, done, each, done.length === 1 ? 'step0' : 'step0step1') : null;
+      },
+      priced: (step) => {
+        if (step.spec.req !== roll) return step;
+        const zero = stepZeroCost(step.result.markov, each, prices, d.onMagic);
+        if (!zero) return null;
+        specs = then(zero, roll).map(put);
+        if (specs.length === 0) return null;
+        // The whole of step 0, the first base left to the total, as a white base's step 0 is counted.
+        const markov = withFields(step.result.markov, { expectedCost: zero.cost - each }, ['replay']);
+        return { spec: { ...specs[0]!, req: roll, ...(base.kind === 'self' ? {} : { redo: 'bought' as const }) }, result: { ...step.result, markov } };
+      },
+    };
+  };
+
   const make: Record<Shape, () => BasePlan<StageSpec> | null> = {
     whole: () => {
+      if (base.kind === 'self') return fromPartZero('whole', selfRoll(), (zero, roll) => {
+        const zeroStep = d.fracture(target, zero, roll)[0];
+        const spec = d.whole();
+        if (!zeroStep || spec.req.kind !== 'lab') return [];
+        const { orFresh: _held, ...asked } = spec.req;
+        return [zeroStep, { ...spec, title: { k: 'stage.fstep1All' }, redo: 'step0', note: [{ k: 'stage.fstep1NoteLast', p }],
+          req: { ...asked, from: { item: boughtItem(base, side, 'fractured', d) }, rebuyable: true, baseCost: zero.cost } }];
+      });
       const spec = d.whole();
       if (spec.req.kind !== 'lab') return null;
       const { orFresh: _held, ...asked } = spec.req;
@@ -79,28 +119,14 @@ export function plansFor<T extends WantedBase>(base: BoughtBase, target: T, d: B
       return { base, shape: 'whole', first: base.price + clear, next: (done) => (done.length ? null : step) };
     },
     first: () => {
+      if (base.kind === 'self') return fromPartZero('first', selfRoll(), (zero, roll) => d.fracture(target, zero, roll));
       if (!prices) return null;
-      // The base already holds the mod, so this "roll" ends where it starts, for nothing: the cards still draw it.
-      const roll = withOrbOptions({ kind: 'lab', from: { item: boughtItem(base, side, 'plain', d) }, targets: [{ modId: base.modId, tierDisplay: base.tierDisplay }], runes: [...d.runes],
+      // The base holds the mod already, but a finished roll is a Rare. Like a white base's (`fractureRoll`), it may end on any three other
+      // mods, which the orb needs anyway: asked for the mod alone, it took off with an Annulment the one its Regal Orb had just added (2026-12-31).
+      const alone = withOrbOptions({ kind: 'lab', from: { item: boughtItem(base, side, 'plain', d) }, targets: [{ modId: base.modId, tierDisplay: base.tierDisplay }], runes: [...d.runes],
         ...(d.whole().req.effort ? { effort: { ...d.whole().req.effort!, fractureOrb: false } } : {}), excluded: [...DESECRATIONS, ...d.rollOut], rebuyable: true, baseCost: each }, orbs);
-      let specs: StageSpec[] = [];
-      return {
-        base, shape: 'first', first: base.price,
-        next: (done) => {
-          if (done.length === 0) return { title: { k: 'stage.step0', p }, req: roll };
-          const spec = after(specs)[done.length - 1];
-          return spec ? again(spec, done, each, done.length === 1 ? 'step0' : 'step0step1') : null;
-        },
-        priced: (step) => {
-          if (step.spec.req !== roll) return step;
-          const zero = stepZeroCost(step.result.markov, each, prices, d.onMagic);
-          if (!zero) return null;
-          specs = d.fracture(target, zero, roll).map(own);
-          // The whole of step 0, the first base left to the total, as a white base's step 0 is counted.
-          const markov = withFields(step.result.markov, { expectedCost: zero.cost - each }, ['replay']);
-          return { spec: { ...specs[0]!, req: roll, redo: 'bought' }, result: { ...step.result, markov } };
-        },
-      };
+      const roll = fractureRoll(alone, side === 'prefix' ? 'prefixes' : 'suffixes', d.limits) ?? alone;
+      return fromPartZero('first', roll, (zero, r) => d.fracture(target, zero, r));
     },
     already: () => {
       if (!prices) return null;

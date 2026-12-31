@@ -1,13 +1,14 @@
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
-import { rememberLow } from '../lib/gameText.ts';
+import { phrase, rememberLow } from '../lib/gameText.ts';
 import { boneLine, lowRollLines } from './keyLevels.ts';
-import { isLocked, type ItemLook } from './StateStrip.tsx';
+import { type ItemLook } from './StateStrip.tsx';
+import { isLocked } from '../lib/itemMoves.ts';
 import { modWords } from './words.ts';
 
 /** The words for a mod in the band from level `from` (undefined: the lowest) to under `under`, by the wanted mods on `n`. */
 function noteFor(n: EnginePolicyNode, look: ItemLook): (from: number | undefined, under: number | undefined) => string {
   // Wanted mods Whittling can reach: fractured ones never leave the item.
-  const held = n.present.filter((x) => !isLocked(n, x) && n.fracturedAlso?.includes(x.text) !== true && !look.fractured?.(modWords(x.text), x.type))
+  const held = n.present.filter((x) => !isLocked(n, x) && !look.fractured?.(modWords(x.text), x.type))
     .map((x) => ({ name: shortName(modWords(x.text)), level: look.level?.(modWords(x.text), x.type) }))
     .filter((x): x is { name: string; level: number } => x.level !== undefined)
     .sort((a, b) => a.level - b.level);
@@ -16,7 +17,7 @@ function noteFor(n: EnginePolicyNode, look: ItemLook): (from: number | undefined
     // The band runs up to `under`, or has no top: any wanted mod below that can be lower than this junk. The plan draws one line, the
     // lowest level it asks for, so an item holding only a level 75 mod said Whittling takes a "66+" junk mod first (2026-12-30).
     const first = from === undefined ? undefined : held.find((x) => x.level < (under ?? Infinity));
-    if (first) return `${band}: Whittling could take your ${first.name} instead`;
+    if (first) return phrase('{band}: Whittling could take your {mod} instead', { band, mod: first.name });
     return held.length ? `${band}: Whittling takes it before your mods` : band;
   };
 }

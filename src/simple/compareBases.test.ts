@@ -36,10 +36,10 @@ const solver = (): Solver => ({
   prewarm: () => undefined, dispose: () => undefined,
 });
 
-async function run(plans: BasePlan<Spec>[], white: number, signal = new AbortController().signal, update: (r: readonly BaseResult<string>[]) => void = () => undefined) {
+async function run(plans: BasePlan<Spec>[], white: number, signal = new AbortController().signal, update: (r: readonly BaseResult<string>[]) => void = () => undefined, each = false) {
   solved = [];
   return compareBases<Spec, string>(plans, white, {
-    signal, update, solver, lanes: 1, recall: () => Promise.resolve(null), remember: () => Promise.resolve(),
+    signal, update, solver, each, lanes: 1, recall: () => Promise.resolve(null), remember: () => Promise.resolve(),
     settle: (stages, p) => Promise.resolve({ plan: p.shape, cost: p.first + stages.reduce((a, s) => a + s.result.markov.expectedCost, 0) }),
   });
 }
@@ -55,6 +55,12 @@ describe('comparing bought bases', () => {
     const r = await run([plan('a', 'first', 5, step(200), step(7)), plan('b', 'already', 300, step(1))], 100);
     expect(r.map((x) => [x.state, x.cost])).toEqual([['over', 205], ['over', 300]]);
     expect(solved).toEqual([200]);
+  });
+
+  it('works every start out whatever the others cost, where each one\'s own cost is asked', async () => {
+    const r = await run([plan('a', 'first', 5, step(200), step(7)), plan('a', 'whole', 5, step(300), step(9)), plan('b', 'already', 1, step(1))], 100, undefined, undefined, true);
+    expect(r.map((x) => [x.state, x.cost])).toEqual([['done', 212], ['over', 305], ['done', 2]]);
+    expect(solved).toEqual([200, 7, 1, 300]);
   });
 
   it('keeps going when one way cannot be solved, after a second try', async () => {

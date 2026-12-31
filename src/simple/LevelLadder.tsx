@@ -4,6 +4,7 @@
 // strip along the card's edge as wide as each chance. A level's first card is the item the level before
 // left you; the ladder ends on the finished item. States off the main route that take the same move fold
 // into one card ("Same move for 16 similar items").
+import { inRow, phrase } from '../lib/gameText.ts';
 import { magicLimits } from '../../packages/engine/src/item.ts';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
@@ -29,12 +30,14 @@ import { Why, touchOnly } from './Why.tsx';
 import { chanceWhy, moveWhy, toFinish, type PartName } from './why.ts';
 import { actionWords } from './words.ts';
 import { PLAN_GOTO, inOverlay, type LockPlace, type PlanGoto } from '../overlay/overlayEvents.ts';
-import { OverlayStep, changedLines, toneOf } from '../overlay/OverlayStep.tsx';
+import { OverlayStep, changedLines, tileWords, toneOf } from '../overlay/OverlayStep.tsx';
 
 import { bySide, onOwn, shownWords, type Result } from './cardResults.ts';
 import type { CardRow as Row } from './cardRows.ts';
 import { PART_ENTER, asNamed, asOkay, goalOf, holding, lessTwins, type PartEnter } from './partEnter.ts';
 import { AND, type Junk } from './carry.ts';
+import { sameMod } from '../lib/itemMoves.ts';
+import { nameOf } from './lineChanges.ts';
 import { landsLow, swappedSide, type After } from './cardFacts.ts';
 import { planView, type OwnItem, type PlanView } from './planView.ts';
 import { tickKey, useRecipe, type RecipeLevel } from './recipeContext.ts';
@@ -42,7 +45,7 @@ import { LockInBand, lockCards, type LockItem } from './LockIn.tsx';
 import { STEP, visitSteps } from './visitSteps.ts';
 import type { FinishOf } from './realFinish.ts';
 import { lineWords, lowLine } from './lowRoll.ts';
-import { keepNote } from './resultNotes.tsx';
+import { keepNote, uselessNote } from './resultNotes.tsx';
 import { asMade, essenceMods, lostOf, stillHolding } from './essenceCarried.ts';
 import { ClearFirst, StartWhite, WholeKept } from './ladderContext.ts';
 
@@ -379,7 +382,7 @@ export function LevelLadder({ levels, steps, caps, look, icons, money, together 
   const lockDefault: LockItem | null = lockEnd ? { rarity: lockEnd.rarity, lines: linesOfNode(lockEnd, false) } : null;
   const lockSpread = lockEnds.map(({ node: n }) => ({ rarity: n.rarity, mods: linesOfNode(n, false).length }));
   const lockFrom = lockItem ?? lockDefault;
-  const locks = lockIn && lockFrom ? lockCards(lockFrom, (l) => l.k === 'want' && l.t.startsWith(lockName), lockItem ? undefined : lockSpread, magicLimits(caps)) : [];
+  const locks = lockIn && lockFrom ? lockCards(lockFrom, (l) => l.k === 'want' && nameOf(l) === lockName, lockItem ? undefined : lockSpread, magicLimits(caps)) : [];
   // A bought base already holds the mod, so there is no roll: the lock-in's first card is where the step opens.
   const lockSpots = locks.map((_, i) => `${lastNo}-${lastRows + 1 + i}`);
   const toLock = (spot: string) => {
@@ -639,7 +642,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
           // What the card says is worked out apart from how it is drawn (cardResults.ts).
           const {
             results: rs, counted, unfilled, boneOnly, unlisted, locks,
-            linesOf, inWords, owned, ownLeft, yours, wasOn, by, roomBy, spentBy, diffOf, outcome, toneIn, inRow,
+            linesOf, inWords, owned, ownLeft, yours, wasOn, by, roomBy, spentBy, diffOf, outcome, toneIn, rowSaid,
             onWhite, anew, fromFirst, roomWhy, lowOn, finishedFrom, leftOf, thrownBy, boneEnd, mates, keeps, dest: leadsTo,
           } = level.card(ri);
           // A certain result is certain, however the other odds are worked out.
@@ -749,7 +752,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
               // The low roll is read off the item: the words name the mods taken off too, and "Skill Speed removed" beside a low
               // Cold Resistance once said a mod that blocks Skill Speed had landed (2026-12-29).
               const low = lowOn(r);
-              const why = roomWhy(r).trim() || (low ? (look.anyTier?.(low.words, low.side) ? `A different mod that blocks ${low.said} landed.` : `${low.said} landed below your tier.`) : '');
+              const why = roomWhy(r).trim() || (low ? (look.anyTier?.(low.words, low.side) ? phrase('A different mod that blocks {mod} landed.', { mod: low.said }) : phrase('{mod} landed below your tier.', { mod: low.said })) : '');
               // The solver takes a start over only where it costs less than any repair: an Annulment could often still save the
               // item, so never "can’t reach the goal" (2026-12-29). Each sentence is a text node of its own, translated as one.
               const white = onWhite(r);
@@ -842,7 +845,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
             const diffs = side ? [] : of.map((r) => diffOf(outcome(r), r, r.did)), got = side ? of.map((r) => gainedOf(was, boneEnd(r))) : diffs.map((d) => d.filter((l) => l.added));
             // A low roll of a mod still missing, or of any the item lacks where a Flux finishes it (one resistance rolled low beside another
             // stops the Flux), where the plan has met one: it can land.
-            const short = [...unfilled.flat(), ...(of.some((r) => r.fin?.flux) ? [...metLow.values()].filter((x) => !lead.node.present.some((y) => y.text === x.text)) : [])];
+            const short = [...unfilled.flat(), ...(of.some((r) => r.fin?.flux) ? [...metLow.values()].filter((x) => !lead.node.present.some((y) => sameMod(x, y))) : [])];
             const lows = saysUnwanted(unwanted, undefined) || /Ancient/.test(mv.label) ? [] : short.filter((x) => got.flat().some((l) => l.k === 'junk' && l.side === x.type) && metLow.has(`${x.type}|${x.text}`)).map((x) => lowLine(look, modWords(x.text), named, x.type));
             const last = neverKept(got, lows, of.map((r) => boneEnd(r).over === true));
             return side
@@ -853,7 +856,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
                   {keepNote(of.map((r, i) => ({ lines: diffs[i]!, what: r.what, left: leftOf(r), thrown: thrownBy(r) })), whyOf([...new Set(of.filter((r) => thrownBy(r) === true).flatMap(asked))], [...new Set(folded.flatMap(asked))]), canCome(last, diffs))}
                   <div>The odds below are of what you end up keeping.</div>
                 </div>
-              ) : null;
+              ) : keeps ? uselessNote([...new Set(folded.flatMap(asked))], boneOnly) : null;
           };
           const heads = locks && lockHeads(locks, look);
           // The in-game overlay draws the card small: the item, the orb and a tile per result to click (OverlayStep.tsx).
@@ -869,7 +872,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
                     const lines = o.base ? o.lines : changedLines(shown);
                     return {
                       key: String(i), ...(heads ? { group: r.by === 'shown' ? heads.shown : heads.other } : {}), pct: pct(r.p), p: r.p, tone: toneOf(toneIn(r), overCard(r), shown), act: dest(r),
-                      words: lines.map((l) => l.t).join(', ') || r.what,
+                      words: tileWords(lines) || r.what,
                       label: o.base ? (/^New /.test(o.base) ? o.base : `White ${o.base}`) : o.rarity === 'normal' ? 'White' : o.rarity === 'magic' ? 'Magic' : 'Rare',
                       card: <MiniCard rarity={o.rarity} base={o.base ?? look.base} lines={lines} art={look.art} sockets={o.base ? undefined : look.sockets} />,
                     };
@@ -938,7 +941,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
                           {!recipe.on && <span className="fl-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(2, r.p * 100))}%` }} /></span>}
                         </div>
                         {recipe.on
-                          ? <span className="fl-what">{inRow(r, shown)}</span>
+                          ? <span className="fl-what">{rowSaid(r, shown)}</span>
                           : <MiniCard rarity={o.rarity} base={o.base ?? look.base} lines={shown} art={look.art} level={look.itemLevel} caps={caps} sockets={o.base ? undefined : look.sockets} />}
                         <div className="fl-next">{next(r)}</div>
                       </li>
@@ -1021,7 +1024,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
       </div>
       {!last && trail.whole && (
         <div className="lv-rail">
-          <span className="lv-pill">↓ {wantNow.length ? `${named(wantNow)} landed: ` : ''}this item starts <button className="sc-link" onClick={() => goLevel(N(li + 1))}>{`step ${N(li + 1)}.1`}</button></span>
+          <span className="lv-pill">↓ {wantNow.length ? `${phrase('{mod} landed:', { mod: named(wantNow) })} ` : ''}this item starts <button className="sc-link" onClick={() => goLevel(N(li + 1))}>{`step ${N(li + 1)}.1`}</button></span>
         </div>
       )}
       {last && trail.whole && <div className="lv-rail"><span className="lv-pill lv-pill-done">↓ {lockIn ? 'Rolled: now lock it in' : more ? `Part ${nextPart - 1} is done` : 'Finished'}</span></div>}
@@ -1035,7 +1038,7 @@ export { MiniCard };
 
 /** The item a recipe row starts from, in a line: "Magic: 35% increased Movement Speed, Junk suffix". */
 const onWords = (rarity: EnginePolicyNode['rarity'], lines: readonly MiniLine[]): string =>
-  `Your item: ${rarity === 'normal' ? 'white' : rarity}${lines.length ? `, ${lines.map(lineWords).join(', ')}` : ', no mods'}`;
+  phrase('Your item: {what}', { what: inRow([rarity === 'normal' ? 'white' : rarity, ...(lines.length ? lines.map(lineWords) : ['no mods'])], ', ') });
 
 /** Sent before a jump from the end of one part to the next, so the next part can show the plan for an
  *  item with the Desecration used, or not, before the page scrolls to it. */

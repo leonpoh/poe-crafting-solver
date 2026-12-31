@@ -13,7 +13,7 @@
 // Pure and free of React so it can be unit-tested without jsdom (same reasoning as currency.ts).
 
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode, PolicyMod } from './engineTypes.ts';
-import { countedMoves, finishMoves, isCopy, sameMod, type Held, type Part } from './itemMoves.ts';
+import { countedMoves, finishMoves, isCopy, sameMod, type Held, type Part, type RealOf } from './itemMoves.ts';
 
 export interface MainLineStep {
   /** The state you are in when you take this action. */
@@ -82,7 +82,7 @@ export interface JunkChange { readonly prefixes: number; readonly suffixes: numb
  * its own copy of this expression. Two copies of a diff are two chances to disagree about what a step
  * did — and they nearly did, the moment a position stopped being a bare string.
  */
-export function changesBetween(node: EnginePolicyNode, next: EnginePolicyNode, edge?: EnginePolicyEdge): StepChanges {
+export function changesBetween(node: EnginePolicyNode, next: EnginePolicyNode, edge?: EnginePolicyEdge, realOf?: RealOf): StepChanges {
   const from = (jp: number, js: number): JunkChange => ({ prefixes: jp - node.junkPrefixes, suffixes: js - node.junkSuffixes });
   // Every finished state is drawn as ONE goal, the clean one (`routeFrom`'s fold), so its junk counts
   // say nothing about the item a step finishes on — which keeps whatever junk the spare slots allow.
@@ -101,8 +101,8 @@ export function changesBetween(node: EnginePolicyNode, next: EnginePolicyNode, e
     const { landed, gone, either } = finishMoves(node, next, edge);
     return { gained: landed, lost: gone, ...(either ? { either } : {}), blocked: [], unblocked: [], inWay: { landed: [], removed: [] }, ...junk };
   }
-  const moved = countedMoves(node, next);
-  const counted = (xs: readonly Held[], without: EnginePolicyNode, beside: EnginePolicyNode): Held[] => xs.map((x) => (x.part === 'want' && isCopy(x.mod, without, beside) ? { ...x, part: 'way' } : x));
+  const moved = countedMoves(node, next, edge?.action);
+  const counted = (xs: readonly Held[], without: EnginePolicyNode, beside: EnginePolicyNode): Held[] => xs.map((x) => (x.part === 'want' && isCopy(x.mod, without, beside, realOf) ? { ...x, part: 'way' } : x));
   const landed = counted(moved.landed, node, next), gone = counted(moved.gone, next, node);
   const texts = (xs: readonly Held[], part: Part): string[] => xs.filter((x) => x.part === part).map((x) => x.mod.text);
   const inWay = (xs: readonly Held[]): PolicyMod[] => xs.filter((x) => x.part === 'way').map((x) => x.mod);
@@ -110,7 +110,7 @@ export function changesBetween(node: EnginePolicyNode, next: EnginePolicyNode, e
     gained: texts(landed, 'want'), lost: texts(gone, 'want'), blocked: texts(landed, 'low'),
     // A better roll of the same mod takes the low one's place: that mod is gained, not a removal of its own.
     // Not where it lands beside an Essence's that is then one too many: nothing is gained there.
-    unblocked: gone.filter((x) => x.part === 'low' && !moved.landed.some((y) => y.part === 'want' && sameMod(x.mod, y.mod) && !(next.obstacles?.length && isCopy(y.mod, node, { ...next, present: [] })))).map((x) => x.mod.text),
+    unblocked: gone.filter((x) => x.part === 'low' && !moved.landed.some((y) => y.part === 'want' && sameMod(x.mod, y.mod) && !(next.obstacles?.length && isCopy(y.mod, node, { ...next, present: [] }, realOf)))).map((x) => x.mod.text),
     inWay: { landed: inWay(landed), removed: inWay(gone) },
     ...junk,
   };

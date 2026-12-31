@@ -571,7 +571,8 @@ export function oddsOf(data: PatchData, item: ItemState, move: EmuMove, starred:
     locked: move.kind === 'essence' || move.kind === 'perfect-essence' ? []
       : lockedMods(data, item, floor, new Set(moveOutcomes(data, top, move).flatMap((o) => (o.added ? [o.added.modId] : [])))),
     ...(move.kind === 'chaos' ? { note: 'Chaos removes one modifier, then adds one: these are the chances of what it adds.' } : {}),
-    ...(move.kind === 'perfect-essence' ? { note: 'The essence adds its modifier for sure and removes one at random: these are the chances of what it removes.' } : {}),
+    ...(move.kind === 'perfect-essence' ? { note: outs.length > 0 && outs.every((o) => !o.removed) ? 'The item has no modifiers, so the essence removes nothing and adds its own for sure.'
+      : 'The essence adds its modifier for sure and removes one at random: these are the chances of what it removes.' } : {}),
     ...(sc !== undefined ? { starChance: sc } : {}),
   };
   // An essence's own mod is certain, and what a Perfect one removes is not drawn by weight.

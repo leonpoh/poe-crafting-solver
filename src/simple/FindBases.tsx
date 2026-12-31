@@ -3,12 +3,13 @@
 // "Fill in the price" (one press, one search: FillPrice.tsx) and a trade link. "Compare" works out what each priced
 // base makes the craft cost, fractured first or not (boughtBases.ts, compareBases.ts), and says which to buy. The plan
 // on screen stays until the player presses "Use this plan". Drawn on one plan's key: a new plan starts it closed.
+// Bases bought already fractured are in a section of their own since 2026-12-31 ("Which mod should be fractured?", FractureChoice.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PatchData } from '../../packages/engine/src/types.ts';
 import { loadGearTrade, type GearTrade } from '../lib/gearTrade.ts';
 import type { ReadRates } from '../lib/listingPrice.ts';
 import { tradeUrl } from '../lib/tradeLink.ts';
-import { baseSearch, buyableMods, kindsOf, wantsForged, OTHERS_ON_FRACTURED, readPrice, type BaseKind, type BoughtBase, type Shape, type TypedPrice, type Way } from './boughtBases.ts';
+import { baseSearch, buyableMods, kindsOf, wantsForged, readPrice, type BaseKind, type BoughtBase, type Shape, type StartKind, type TypedPrice, type Way } from './boughtBases.ts';
 import type { BaseResult, CompareDeps } from './compareBases.ts';
 import type { StageSpec } from './stageSpec.ts';
 import { perUnit, PriceBox } from './PriceBox.tsx';
@@ -19,10 +20,10 @@ import { rich, useI18n } from './I18n.tsx';
 
 /** A wanted mod a base can be bought with, as the card draws it. */
 export interface BaseRow { readonly modId: string; readonly tierDisplay: number; readonly text: string; readonly side: 'prefix' | 'suffix'; readonly tier: NonNullable<MiniLine['tier']>; readonly orBetter: boolean;
-  /** The tabs it is on: a Bloodforged mod is only ever bought fractured (boughtBases.ts `kindsOf`). */
+  /** How it can be bought: a Bloodforged mod is only ever bought fractured (boughtBases.ts `kindsOf`). */
   readonly kinds: readonly BaseKind[]; readonly forged?: true }
 /** Which of the compared plans is on screen. */
-export interface InUse { readonly modId: string; readonly kind: BaseKind; readonly shape: Shape }
+export interface InUse { readonly modId: string; readonly kind: StartKind; readonly shape: Shape }
 
 export interface FindBasesProps<P> {
   readonly rows: readonly BaseRow[];
@@ -45,16 +46,14 @@ export interface FindBasesProps<P> {
   readonly startOpen?: boolean;
 }
 
-const keyOf = (kind: BaseKind, modId: string): string => `${kind}|${modId}`;
-const KINDS: readonly BaseKind[] = ['plain', 'fractured'];
 const forgedRow = (r: BaseRow): boolean => r.forged === true;
 const known = <P,>(r: BaseResult<P>): r is BaseResult<P> & { readonly cost: number } => (r.state === 'done' || r.state === 'soFar') && r.cost !== undefined;
 
 export function FindBases<P>(props: FindBasesProps<P>) {
-  const { rows, data, baseId, level, shown, league, look, caps, rates, money, white, using, onUse, startOpen = false } = props;
+  const { rows: all, data, baseId, level, shown, league, look, caps, rates, money, white, using, onUse, startOpen = false } = props;
   const { t, tp } = useI18n();
+  const rows = useMemo(() => all.filter((r) => r.kinds.includes('plain')), [all]);
   const [view, setView] = useState<'closed' | 'open' | 'busy' | 'done'>(startOpen ? 'open' : 'closed');
-  const [kind, setKind] = useState<BaseKind>(rows.some(forgedRow) ? 'fractured' : 'plain');
   const [prices, setPrices] = useState<Readonly<Record<string, TypedPrice>>>({});
   const [rolls, setRolls] = useState<ReadonlyMap<string, number | null>>(new Map());
   /** The rows dearest to roll first, set once every roll is in and never while a price is being typed. */
@@ -91,21 +90,20 @@ export function FindBases<P>(props: FindBasesProps<P>) {
   const urls = useMemo(() => {
     const out = new Map<string, { readonly url: string; readonly loose: boolean }>();
     if (!trade || !league) return out;
-    for (const row of rows) for (const k of row.kinds) {
-      const found = baseSearch(trade, data, baseId, row, k, level, shown, caps);
-      if (found) out.set(keyOf(k, row.modId), { url: tradeUrl({ league, ...found.search }), loose: found.loose });
+    for (const row of rows) {
+      const found = baseSearch(trade, data, baseId, row, 'plain', level, shown, caps);
+      if (found) out.set(row.modId, { url: tradeUrl({ league, ...found.search }), loose: found.loose });
     }
     return out;
   }, [trade, league, rows, data, baseId, level, shown, caps]);
 
-  const priceAt = (k: BaseKind, modId: string) => readPrice(prices[keyOf(k, modId)], per);
-  const priced = (k: BaseKind): BoughtBase[] => rows.filter((r) => r.kinds.includes(k)).flatMap((r) => {
-    const price = priceAt(k, r.modId);
-    return typeof price === 'number' ? [{ modId: r.modId, tierDisplay: r.tierDisplay, kind: k, price }] : [];
+  const priceAt = (modId: string) => readPrice(prices[modId], per);
+  const bases = rows.flatMap((r): BoughtBase[] => {
+    const price = priceAt(r.modId);
+    return typeof price === 'number' ? [{ modId: r.modId, tierDisplay: r.tierDisplay, kind: 'plain', price }] : [];
   });
-  const bases = KINDS.flatMap(priced);
   const ordered = order ? [...rows].sort((a, b) => order.indexOf(a.modId) - order.indexOf(b.modId)) : rows;
-  const forged = rows.find(forgedRow);
+  const forged = all.find(forgedRow);
   const rowOf = (modId: string): BaseRow | undefined => rows.find((r) => r.modId === modId);
   const nameOf = (r: { readonly base: BoughtBase; readonly way: Way }): string => t(`fb.way.${r.way}`, { mod: rowOf(r.base.modId)?.text ?? r.base.modId });
   const itemName = shown ?? look.base;
@@ -134,7 +132,7 @@ export function FindBases<P>(props: FindBasesProps<P>) {
   const checked = got.results.filter((r) => r.state === 'done' || r.state === 'over' || r.state === 'failed').length;
 
   const priceRow = (r: BaseRow) => {
-    const k = keyOf(kind, r.modId);
+    const k = r.modId;
     const link = urls.get(k);
     const roll = rolls.get(r.modId);
     return (
@@ -160,14 +158,8 @@ export function FindBases<P>(props: FindBasesProps<P>) {
       </div>
       {(view === 'open' || view === 'busy') && (
         <div className="fb-body">
-          <div className="fb-seg" role="tablist" aria-label={t('fb.tabs')}>
-            {KINDS.map((k) => {
-              const n = priced(k).length;
-              return <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => setKind(k)}>{t(`fb.tab.${k}`)}{n > 0 && <span className="fb-n"> ({n})</span>}</button>;
-            })}
-          </div>
-          <p className="fb-note">{t(`fb.note.${kind}`, { base: itemName, level, n: OTHERS_ON_FRACTURED })} {t('fb.blank')}{forged && <> {t(`fb.forged.${kind}`, { mod: forged.text, tab: t('fb.tab.fractured') })}</>}</p>
-          <fieldset className="fb-set" disabled={view === 'busy'}><ul className="fb-list">{ordered.filter((r) => r.kinds.includes(kind)).map(priceRow)}</ul></fieldset>
+          <p className="fb-note">{t('fb.note.plain', { base: itemName, level })} {t('fb.blank')}{forged && <> {t('fb.forged.plain', { mod: forged.text, tab: t('fm.head') })}</>}</p>
+          <fieldset className="fb-set" disabled={view === 'busy'}><ul className="fb-list">{ordered.map(priceRow)}</ul></fieldset>
           {view === 'open' ? (
             <div className="fb-foot">
               <button type="button" className="s-primary" disabled={bases.length === 0} onClick={start}>{bases.length === 0 ? t('fb.addPrice') : tp('fb.compare', bases.length)}</button>
@@ -196,9 +188,9 @@ export function FindBases<P>(props: FindBasesProps<P>) {
     </section>
   );
 
-  /** The wanted mods with no price on either tab. */
+  /** The wanted mods with no price. */
   function unpriced(): string[] {
-    return rows.filter((r) => !KINDS.some((k) => typeof priceAt(k, r.modId) === 'number')).map((r) => r.text);
+    return rows.filter((r) => typeof priceAt(r.modId) !== 'number').map((r) => r.text);
   }
 
   function answerPart() {
@@ -213,17 +205,16 @@ export function FindBases<P>(props: FindBasesProps<P>) {
       );
     }
     const row = rowOf(best.base.modId)!;
-    const line: MiniLine = { t: row.text, k: 'want', side: row.side, tier: row.tier, ...(best.base.kind === 'fractured' ? { fractured: true } : {}) };
-    const other = got.results.find((r) => r.base.modId === best.base.modId && r.base.kind === best.base.kind && r.shape !== best.shape && r.cost !== undefined);
+    const line: MiniLine = { t: row.text, k: 'want', side: row.side, tier: row.tier };
+    const other = got.results.find((r) => r.base.modId === best.base.modId && r.shape !== best.shape && r.cost !== undefined);
     const on = using !== null && using.modId === best.base.modId && using.kind === best.base.kind && using.shape === best.shape;
     return (
       <div className="fb-best">
-        <MiniCard rarity={best.base.kind === 'plain' ? 'magic' : 'rare'} base={look.base} lines={[line]} art={look.art} level={level} caps={caps} />
+        <MiniCard rarity="magic" base={look.base} lines={[line]} art={look.art} level={level} caps={caps} />
         <div>
           <p className="fb-verdict">{t(`fb.verdict.${best.way}`, { mod: row.text })}</p>
           <p className="fb-cost">{rich(t(best.state === 'soFar' ? 'cost.atMost' : 'cost.about'), { cost: <b>{money(best.cost)}</b> })} <span>{t('fb.instead', { cost: money(white) })}</span></p>
-          <p className="s-muted">{best.way === 'already' ? t('fb.why.already', { n: OTHERS_ON_FRACTURED })
-            : !other ? '' : t(`fb.why.${best.way === 'first' ? 'first' : 'later'}${other.state === 'over' ? 'Over' : ''}`, { cost: money(other.cost!) })}</p>
+          <p className="s-muted">{!other ? '' : t(`fb.why.${best.way === 'first' ? 'first' : 'later'}${other.state === 'over' ? 'Over' : ''}`, { cost: money(other.cost!) })}</p>
           {on ? <button type="button" className="s-secondary" onClick={() => onUse(null)}>{t('fb.back')}</button>
             : <button type="button" className="s-primary" onClick={() => onUse(best)}>{t('fb.use')}</button>}
           {on && <p className="s-fine" role="status">{t('fb.using')}</p>}
@@ -234,15 +225,11 @@ export function FindBases<P>(props: FindBasesProps<P>) {
 
   function comparedPart() {
     type Line = { readonly key: string; readonly name: string; readonly cost: number | undefined; readonly say: string; readonly on: boolean };
-    // A base bought fractured is worked out two ways that read the same (boughtBases.ts `shapesOf`): one line, the cheaper.
-    const rank = (r: BaseResult<P>): number => (known(r) ? r.cost : r.state === 'over' ? 1e15 + r.cost! : Infinity);
-    const shownResults = got.results.filter((r, i) => r.base.kind !== 'fractured'
-      || !got.results.some((o, j) => j !== i && o.base.kind === 'fractured' && o.base.modId === r.base.modId && (rank(o) < rank(r) || (rank(o) === rank(r) && j < i))));
-    const lines: Line[] = shownResults.flatMap((r, i): Line[] => {
+    const lines: Line[] = got.results.flatMap((r, i): Line[] => {
       const say = r.state === 'over' ? t('fb.over', { cost: money(r.cost!) }) : r.state === 'soFar' ? t('fb.atMost', { cost: money(r.cost!) })
         : r.state === 'done' ? money(r.cost!) : t(r.state === 'failed' ? 'fb.failed' : 'fb.notDone');
       // Not worked out: its way is only known for a shape that has one.
-      const name = r.cost === undefined && r.way !== 'already' && r.shape === 'whole' ? t('fb.way.whole', { mod: rowOf(r.base.modId)?.text ?? '' }) : nameOf(r);
+      const name = r.cost === undefined && r.shape === 'whole' ? t('fb.way.whole', { mod: rowOf(r.base.modId)?.text ?? '' }) : nameOf(r);
       return [{ key: String(i), name, cost: r.cost, say, on: r === best && best.cost < white },
         ...(r.without === undefined ? [] : [{ key: `${i}w`, name: nameOf({ ...r, way: 'none' }), cost: r.without, say: money(r.without), on: false }])];
     });

@@ -2,6 +2,7 @@
 // Annulments, drawn as step cards like every other move, from the item the roll finished. Until 2026-12-10 only the
 // roll had cards: its last said "Step done! Go on to goal 2", and goal 2 opened on the mod fractured with no card
 // spending a Fracturing Orb (a player's report). Split from LevelLadder.tsx, which is past the size files keep under.
+import { phrase } from '../lib/gameText.ts';
 import type { SideCounts } from '../../packages/engine/src/types.ts';
 import { useEffect, type ReactNode } from 'react';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
@@ -122,7 +123,7 @@ export function LockInBand({ cards, spots, cur, whole, no, idp, look, caps, icon
   if (shown.length === 0) return null;
   const tries = Math.round(1 / success);
   const card = (c: LockCard, i: number) => {
-    const title = c.kind === 'fill' ? 'Top it up to four mods' : c.kind === 'fracture' ? `Lock in ${lockName}` : 'Annul the other mods';
+    const title = c.kind === 'fill' ? 'Top it up to four mods' : c.kind === 'fracture' ? phrase('Lock in {mod}', { mod: lockName }) : 'Annul the other mods';
     const use = moveWords(c);
     const tk = tickKey(part, { num: numOf(i), move: use });
     const done = recipe.ticked.has(tk);

@@ -7,6 +7,156 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a Perfect Essence on an empty Rare item in the simulator (2026-12-31)
+
+- **The simulator now lets you use a Perfect Essence or Alloy on a Rare item with no modifiers.** It adds its own modifier and removes nothing, as
+  plans already counted it. The simulator refused it and said fractured modifiers were in the way, on an item that had none.
+- **An omen that has nothing to remove says so**, instead of blaming fractured modifiers.
+
+### Added: "Which mod should be fractured?" (2026-12-31)
+
+- **Pick which of your mods to fracture, and see what the whole craft costs with each.** It has its own section under a finished plan's cost, and a
+  "Compare fractured mods" button beside "Start crafting" goes to it. For every mod you want, compare fracturing it yourself, buying it already
+  fractured at a price you type or fill in, or both. Any of them can be put on the page, and you can go back to the plan you had.
+- **It works for an item you pasted and for a plan that already fractures first.** The old card did neither.
+- **"Start from a bought base?" is now only about bases that are not fractured yet.** The ones already fractured moved to the new section.
+
+### Fixed: recipes for an item with both the Mark of the Abyssal Lord and a desecrated modifier (2026-12-31)
+
+- **The fixed recipes no longer put a desecrated modifier beside the Mark.** A Desecration replaces the Mark, and the game refuses an Essence of the Abyss on
+  an item with a desecrated modifier, but asking for both gave recipes with a price. The plan itself already said it can't be reached, and now nothing else says otherwise.
+
+### Changed: the heading of a step that sets up the Omen of Whittling (2026-12-31)
+
+- **A bone played to put a low-level junk modifier on now says so**: "Aims for a low-level junk prefix, for Whittling to remove". It named a modifier you
+  want that the step almost never gives, while its own list told you to take junk first.
+
+### Fixed: two results on the step cards that said the wrong thing after a Chaos Orb (2026-12-31)
+
+- **Your own item keeps its own numbers.** After a Chaos Orb with the Omen of Whittling took a low junk modifier off, a pasted bow's "Adds 32 to 55" was
+  drawn as a range, as if it had been rolled again.
+- **"One suffix you don't need was swapped for another" is only said where it can't have been a prefix.** On an item with junk on both sides the card now
+  says one modifier was swapped.
+
+### Fixed: "fracture it first" beside a Magic base (2026-12-31)
+
+- **"Start from a bought base?" now says to make the base Rare with 4 mods, then fracture it.** The steps always did that, but the answer stood beside a
+  picture of a Magic item and only said to fracture it, which can't be done.
+
+### Fixed: no Perfect Essence on an item that already has a crafted modifier (2026-12-31)
+
+- **Plans no longer use a Perfect Essence, or an Essence of the Abyss, while the item holds a crafted modifier.** The game refuses it, even where the
+  essence would take that modifier off. Take it off first. Plans did this for some hours of 2026-12-31; a link to such a plan is worked out again.
+- **The simulator refuses it too.**
+
+### Fixed: an item from the simulator lost its Corrupted Blood modifier in the planner (2026-12-31)
+
+- **An item made in the simulator with an Essence of the Sanguar or a Bloodbound Essence now opens in the planner with that modifier on it.** The planner
+  took its one line for something it could not read, and planned the item without it. The same goes for
+  the desecrated modifier about gaining an additional Elemental Infusion.
+
+### Fixed: a Perfect Essence on a full side (2026-12-31)
+
+- **A Perfect Essence whose side is already full now makes its own room.** With three prefixes on the item, one that adds a prefix always replaces a prefix,
+  whatever suffixes you have. Plans left that move out unless an omen aimed it, because nobody had checked it. It was tried in game, and plans now use it.
+- **Most crafts that want a Perfect Essence mod get cheaper**: 23 of 24 we tried, by up to 24%. Liquid Emotions on jewels follow the same rule. Other crafts don't move.
+- **The simulator plays it too**, where it used to refuse.
+
+### Fixed: a plan that left your fractured item behind (2026-12-31)
+
+- **Pasting an item with a fractured mod now adds that mod to the ones you want.** It can't be removed, so every item made from yours has it. Left out of
+  the list, the plan counted it as unwanted and could start from a new white base instead of your item, and the form never said so.
+- **Take it out of the list, or open a craft saved without it, and the form says so**, with a button to add it.
+
+### Fixed: what to do with a base you buy (2026-12-31)
+
+- **"Start from a bought base?", fractured first: no more Orb of Annulment before the Fracturing Orb.** The cards had you make the Magic base Rare, take off
+  the mod that added, then add three others. Now the orb is used on the base with whatever mods it got, as on a white one, and that way costs up to 3 div less.
+  "How to lock it in" also names the Regal Orb: it had you fill a Magic base with Exalted Orbs alone.
+- **An amulet or ring with room for one prefix or one suffix is drawn right when you buy it to fracture** (step 0's second way): it showed two.
+
+### Fixed: words on the step cards in the other languages (2026-12-31)
+
+- **The map says "blocks a mod you want" and "is not one you asked for" in every language.** Both were left in English, and the step's label with them.
+- **In French, the second best move is no longer called "the next action"**, which read as the step after this one.
+- **In the in-game overlay, a screen reader says which mod of a result is the low one.** In French, "(faible)" came after the last mod of the list.
+- **"A different mod that blocks …" lands is said in five more languages** in the recipe view and on the map, where the mod has a comma in it (a jewel's radius).
+
+### Fixed: bases that hold four or five of a side (2026-12-31)
+
+- **A step card counts the slots left right on a ring or amulet that holds four suffixes.** It said "Only two suffix slots left for three mods" with
+  three left for four mods, or two left for four.
+- **In the other languages, "four suffixes" is said in their own words**, on the map and in "Show every outcome".
+
+### Fixed: "You have" on the map says what the card draws (2026-12-31)
+
+- **"You have" on the map, and the items in "Show every outcome", name each mod as the step card does.** A mod of two lines was said with an X for its
+  numbers, where any one of two mods would do it named a mod you don't need, and a suffix the card calls "for part 2" was "not wanted".
+- **They say the Mark of the Abyssal Lord and a jewel's crafted mod too**, where the item holds one.
+- **In the other languages, two fractured mods and the name of a step with a bone on the Mark are said in full.**
+
+### Fixed: the last places that named mods their own way (2026-12-31)
+
+- **An item you paste that holds an Essence's resistance and a rolled one is told apart right**: each keeps its own roll, and the one that landed or came
+  off is the one the card names.
+- **"Show every outcome" uses the cards' own names**, so where any one of two mods would do it says both, and an Essence's mod is the one it really makes.
+- **In the other languages, a few more sentences with two mods in them are said in full** (which mods a bone offers, what to reroll, which omens to turn off).
+- **The recipe view, the map and "Show every outcome" no longer call a different mod "the low roll" of yours.** Where any tier of a mod you want is good
+  enough, what came off is another mod that blocks it, and they now say so, as the item on the card did.
+- **A mod an Essence made on the item you paste keeps its own numbers after a Chaos Orb that changed nothing you need.** Your 16% Rarity read "(6–10)%" on the
+  next card, though a Chaos Orb never makes an Essence's mod.
+
+### Fixed: no Essence of the Abyss on an item with a desecrated modifier (2026-12-31)
+
+- **Plans no longer use an Essence of the Abyss while the item holds a desecrated modifier.** The game refuses it, even where the essence would
+  take that modifier off. Plans did this for some hours of 2026-12-31; a link to such a plan is worked out again. The simulator refuses it too.
+
+### Fixed: the wrong copy of a mod marked NEW or removed (2026-12-31)
+
+- **An item that holds a weaker copy of a mod you want, from an Essence, now marks the right one.** When the good one landed, the card said so but
+  marked a junk mod NEW, and when it came off, the weaker copy was the one crossed out.
+- **The recipe view no longer says one Chaos Orb took the same mod off twice** where the item holds it twice.
+- **A low roll of an Essence's mod no longer says "(blocks yours)"** where the mod you want can still land beside it, as the next orb on the same card did.
+- **The recipe view and the map name the mod an Essence really makes.** Where any one of two resistances would do, an Essence of Thawing read
+  "Cold Resistance (essence) lands, Lightning Resistance lands" for the one mod it adds.
+
+### Fixed: the map and the recipe say what the item shows (2026-12-31)
+
+- **The map says each result in the recipe's words.** It called a suffix that is for part 2 "unwanted", and said "nothing you need" where
+  the card shows a new junk mod or a second copy of one of yours. The recipe also said "two suffixes you did not ask for land", or that an
+  unwanted one came off, of suffixes part 2 may want.
+  Now it is "two suffixes for part 2 land".
+- **An Orb of Alchemy's result names all four mods it rolls.** Over a Magic item with a suffix, "two suffixes land" was three.
+- **One orb no longer reads as two.** With a low Fire or Lightning Resistance on the item, an Exalted Orb that landed the good one read "lands, and
+  lands below your tier", and a Chaos Orb read as taking off two mods.
+- **The recipe and the map say when it is the Essence's mod that came off.** With a rolled one alike beside it both read "unwanted prefix removed",
+  and the two lead to different cards.
+- **Spanish and Portuguese: no capital in the middle of a result** ("salen Dos sufijos que no pediste").
+
+### Fixed: a bone that keeps a junk mod for certain (2026-12-31)
+
+- **The card says what a mod you want is worth among the three.** Where the plan would take every mod the bone can give off again, the card said
+  "Aims for Cold Damage" over a "100% junk prefix". It now says that the Cold Damage counts as junk there, and that any of the three will do.
+
+### Fixed: very rare results in Korean, Japanese and Chinese (2026-12-31)
+
+- **"1 in 685.7 million" keeps its million.** The three languages said "one in 685.7" with a loose "million" after it.
+
+### Fixed: an orb that seemed to move two mods on an "anything except" item (2026-12-31)
+
+- **On an "Anything except mods I don't want" craft, a step card marks only the mod the orb moved.** With one of the okay mods desecrated, one
+  Chaos Orb was drawn taking two mods off and landing two, a desecrated one among them.
+
+### Fixed: step cards half in English in other languages (2026-12-31)
+
+- **The sentences on the step cards are now translated whole.** A mod whose own words hold "and", "or" or "removed" could cut a sentence in the wrong
+  place and leave part of it in English. Hinekora's Lock, the jewel emotions and the unwanted mods Whittling takes were also missing some.
+
+### Changed: the parts of a craft are checked against each other (2026-12-31)
+
+- **A plan made in parts is checked before you see it**: each part has to start from what the part before really leaves. One that does not is not
+  offered while another plan does.
+
 ### Fixed: an item level too low for a Perfect Essence or an Alloy (2026-12-31)
 
 - **The form now says so before anything is worked out**, as it did for a rolled modifier: "… needs item level 72, and this item is level 60". It
@@ -26,7 +176,6 @@ up to 4% dearer. A plan with none of these in it costs the same.
   "Strength, Dexterity or Intelligence". On armour, asking for Strength now also weighs getting it from this Essence.
 - **An Essence's modifier can't sit beside a rolled one of the same kind**, as the game's own glossary says. An item you paste that has both,
   which a Flux can make, is set aside for a new base where that costs less.
-- **An Essence of the Abyss can take a desecrated modifier off** where it is sure to hit it.
 
 ### Changed: better odds for some modifiers (2026-12-31)
 

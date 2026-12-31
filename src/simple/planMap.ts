@@ -16,7 +16,7 @@ export type Where =
 /** One result of a card's move, as the card lists it. */
 export interface MapResult {
   readonly p: number;
-  /** The roll in the plan's own words ("Fire Resistance lands"). */
+  /** The roll in words, as the recipe has it ("Fire Resistance lands"). */
   readonly what: string;
   readonly to: Where;
   /** A move the result takes before it reaches the next card ("Orb of Annulment"). */
@@ -32,6 +32,8 @@ export interface MapCard {
   /** Index of its level in `levels`. */
   readonly col: number;
   readonly lead: WalkStep;
+  /** The item it holds, in words (`PlanView.have`). */
+  readonly have: string;
   /** How many look-alike items the card stands for (1: just itself). */
   readonly count: number;
   readonly onRoute: boolean;
@@ -100,11 +102,12 @@ export function planMap(m: EngineMarkovResult, view: PlanView): PlanMapData {
       // One line per result that reads the same and goes to the same place.
       const merged = new Map<string, MapResult>();
       for (const r of card.results) {
-        const to = whereOf(card.dest(r), no), via = r.then?.use, far = r.then?.far === true;
-        const k = `${r.what}|${JSON.stringify(to)}|${via ?? ''}|${far}`, g = merged.get(k);
-        merged.set(k, g ? { ...g, p: g.p + r.p } : { p: r.p, what: r.what, to, ...(via ? { via } : {}), ...(far ? { far: true as const } : {}) });
+        // In the recipe's words: the roll's own call a suffix "for part 2" unwanted, and a second copy of a mod "nothing you need" (2026-12-31).
+        const what = card.said(r), to = whereOf(card.dest(r), no), via = r.then?.use, far = r.then?.far === true;
+        const k = `${what}|${JSON.stringify(to)}|${via ?? ''}|${far}`, g = merged.get(k);
+        merged.set(k, g ? { ...g, p: g.p + r.p } : { p: r.p, what, to, ...(via ? { via } : {}), ...(far ? { far: true as const } : {}) });
       }
-      return { id, no: id.replace('-', '.'), col: li, lead: row.states[0]!, count: row.states.length, onRoute: row.states.some((x) => x.onRoute),
+      return { id, no: id.replace('-', '.'), col: li, lead: row.states[0]!, have: view.have(row.states[0]!.node), count: row.states.length, onRoute: row.states.some((x) => x.onRoute),
         visits: row.states.reduce((a, st) => a + (visits.get(st.node.key) ?? 0), 0), results: [...merged.values()].sort((a, b) => b.p - a.p) };
     });
     for (const c of cards) byId.set(c.id, c);

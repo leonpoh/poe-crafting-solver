@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { OverlayStep, changedLines, toneOf } from './OverlayStep.tsx';
+import { OverlayStep, changedLines, tileWords, toneOf } from './OverlayStep.tsx';
+import { makeTextTranslator, type GameData } from '../lib/gameText.ts';
+import fr from '../../data/i18n/game/fr.json';
+import frPhrases from '../../data/i18n/phrases/fr.json';
+import { lowLine } from '../simple/lowRoll.ts';
 import type { MiniLine } from '../simple/MiniCard.tsx';
 
 // THE IN-GAME OVERLAY'S SMALL STEP CARD (the maintainer's design, 2026-12-14). The player uses the orb in game and
@@ -43,6 +47,14 @@ describe('a result tile in the overlay', () => {
     // A result with nowhere to go (use the same orb again) has no button.
     expect(screen.queryByRole('button', { name: /Got this: 40%/ })).toBeNull();
     expect(screen.getByText('Wanted')).toBeTruthy();
+  });
+
+  // Read by its words, "low" ran to the end of the list: French said the junk suffix beside a low roll was the low one (2026-12-31).
+  it('says which mod is the low one to a screen reader in every language', () => {
+    render(<OverlayStep num="1.2" use="Exalted Orb" from={null} orb={null} outs={[{ key: 'a', pct: '3.8%', p: 0.038, tone: 'junk', label: 'Rare', card: null, words: tileWords([junk(lowLine({}, '+(25–27) to Intelligence', (w) => w[0]!)), junk('Junk suffix')]), act: () => {} }]} />);
+    const label = screen.getByRole('button').getAttribute('aria-label')!;
+    expect(label).toBe('Got this: 3.8%, Junk: low Intelligence, Junk suffix');
+    expect(makeTextTranslator(fr as unknown as GameData, frPhrases).say(label)).toMatch(/^Obtenu : 3.8%, Inutile : .*Intelligence \(faible\), Suffixe inutile$/);
   });
 
   it('names the group of each result once, before its first tile', () => {

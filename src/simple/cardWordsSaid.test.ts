@@ -7,6 +7,7 @@ import { makeTextTranslator, rememberLow, type GameData, type Phrases } from '..
 import { I18nContext } from './I18n.tsx';
 import { FluxCard } from './QualityCards.tsx';
 import { inWayLine, lowLine, noted, spareLine } from './lowRoll.ts';
+import { numberWord } from '../lib/stateWords.ts';
 import { REDO_WORDS } from './stageSpec.ts';
 import { effectOf } from './words.ts';
 import { EN, makeT, type Catalog } from '../lib/i18n.ts';
@@ -46,7 +47,7 @@ const SAID: readonly string[] = [
     `You can’t choose which ${k} comes off: each of the ${n} is equally likely.`, `You can’t choose which ${k} comes off: each of the ${n} that aren’t fractured is equally likely.`])),
   'After that it shows three mods and you keep one.', 'It then shows three mods and you keep one.', 'anything else, it costs the same', 'any other suffix',
   ...['prefix', 'suffix', 'mod'].flatMap((k) => [`Any other ${k} (under modifier level 46)`, `Any other ${k} (modifier level 46+)`]), `Any other prefix (under modifier level 46) or ${low}`,
-  `You lost ${LIFE}. No suffix slot left for ${FIRE}.`, ...['prefix', 'suffix'].flatMap((s) => ['two', 'three'].map((n) => `No ${s} slot left for ${n} mods.`)), `You lost +105 to maximum Life. ${FIRE} landed below your tier.`,
+  `You lost ${LIFE}. No suffix slot left for ${FIRE}.`, ...['prefix', 'suffix'].flatMap((s) => [2, 3, 4, 5].flatMap((n) => Array.from({ length: n }, (_, free) => `${free ? 'Only' : 'No'} ${free ? `${numberWord(free)} ` : ''}${s} slot${free > 1 ? 's' : ''} left for ${numberWord(n)} mods.`))), `You lost +105 to maximum Life. ${FIRE} landed below your tier.`,
   '1 in 200', '≈1 in 26,956', '1 in 685.7 million', 'What 1 in 200 means', 'an unwanted prefix is swapped for another unwanted prefix',
   'Start over with this item: go to', 'start over with this item: go to', 'Start over on a new white base. For its plan, choose', 'start over on a new white base. For its plan, choose', 'go to',
   ...Object.values(REDO_WORDS).flatMap((r) => { const s = `${r.charAt(0).toUpperCase()}${r.slice(1)}`; return [r, `${s}.`, `${s}, then come back to the start of this part.`]; }),
@@ -145,6 +146,13 @@ describe('the step cards in every language', () => {
     const tr = makeTextTranslator(read('game', 'de') as GameData, read('phrases', 'de') as Phrases);
     expect(tr.say(CATALYSED)).toMatch(/^Größere Erhabene Sphäre, mit .*Omen der katalysierenden Erhabenheit .*; zuerst Fleisch-Katalysator für 20% Qualität \(etwa 12\)$/);
     expect(tr.say(`Step 2.2: ${CATALYSED} on Rare · nothing on it`)).toMatch(/^Schritt 2\.2: Größere .*etwa 12\) auf Selten · ohne Modifikatoren$/);
+  });
+
+  // French read "the next action costs about the same here": the step after this one, not the second choice (2026-12-31).
+  it('calls the runner-up move the second choice in French, never the next one', () => {
+    const { say } = makeTextTranslator(read('game', 'fr') as GameData, read('phrases', 'fr') as Phrases);
+    expect(say('Next best: Chaos Orb')).toBe('Deuxième choix : Orbe du chaos');
+    expect(say('The next best move costs about the same here; the plan takes this one because it is a little cheaper on average.')).toMatch(/^Le deuxième choix coûte à peu près pareil ici/);
   });
 
   it('says each of a roll\'s results with its own word, in order', () => {

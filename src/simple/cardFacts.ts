@@ -2,6 +2,7 @@
 // which the cards, the map and the notes then read back with patterns to learn where a result leads and what it did. Most step
 // card bugs were one of those reads going wrong. The walk (words.ts) now says each result here, and its sentence is made
 // from this: ask the facts, never the sentence.
+import { inRow, phrase } from '../lib/gameText.ts';
 import { changeWords, type Change } from '../lib/stateWords.ts';
 
 /** Where a result ends up. */
@@ -86,6 +87,13 @@ export const removedTexts = (did: Did, as: 'want' | 'low'): readonly string[] =>
 export const unlevelledDid = (did: Did): Did => (did.changes.some((c) => c.level)
   ? { ...did, changes: did.changes.map(({ level: _l, ...c }) => c) } : did);
 
+/**
+ * `did` with what it calls a low roll of a mod said as what it is where every tier of that mod would do (`anyTier`): another mod of its
+ * family. The item draws "a different mod that blocks X", and the recipe and the map said "the low roll of X removed" of it (2026-12-31).
+ */
+export const withOthers = (did: Did, anyTier: ((text: string) => boolean) | undefined): Did => (anyTier && did.changes.some((c) => c.as === 'low')
+  ? { ...did, changes: did.changes.map((c): Change => (c.as === 'low' && c.mods?.length === 1 && anyTier(c.mods[0]!) ? { ...c, other: true } : c)) } : did);
+
 /** The changes a finish's own item shows: the wanted mods it gained and lost. */
 export const didOfMods = (gained: readonly string[], lost: readonly string[]): Did => ({
   done: true,
@@ -106,14 +114,19 @@ export const didNoWanted = (did: Did): Did => ({ ...did, done: true, changes: di
 export function changeSaid(full: Change, name: (text: string) => string, levels: boolean): string {
   const { level, ...bare } = full;
   const c: Change = { ...bare, ...(levels && level ? { level } : {}), ...(full.mods ? { mods: full.either ? [...new Set(full.mods.map(name))] : full.mods.map(name) } : {}) };
-  const mods = (c.mods ?? []).join(' and ');
-  const words = changeWords(c).replace(/\b(under|at) item level (?=\d)/, '$1 modifier level ');
+  const mods = inRow(c.mods ?? [], ' and ');
+  const words = changeWords(c, 'modifier level');
   if (!isOne(c) || c.on === 'swapped' || c.on === 'locked') return words;
-  const where = c.level ? ` ${c.level.under ? 'under' : 'at'} modifier level ${c.level.at}${c.level.under ? '' : ' or above'}` : '';
-  if (c.on === 'lands') return c.as === 'low' ? `${mods} lands, but below your tier` : isJunk(c) ? `unwanted ${c.side} lands${mods ? ` (${mods})` : ''}${where}` : words;
-  if (isJunk(c)) return `${c.bone ? 'the desecrated' : 'unwanted'} ${c.side} removed${mods ? ` (${mods})` : ''}`;
-  return words.replace(/ is removed$/, ' removed');
+  if (c.other) return c.on === 'lands' ? words : phrase('a different mod that blocks {mod} removed', { mod: mods });
+  if (c.on === 'lands') return c.as === 'low' ? phrase('{mod} lands, but below your tier', { mod: mods }) : isJunk(c) ? landsJunk(c, mods) : words;
+  if (isJunk(c)) { const off = `${c.bone ? 'the desecrated' : 'unwanted'} ${c.side} removed`; return mods ? phrase(`${off} ({mod})`, { mod: mods }) : off; }
+  if (c.as === 'want') return phrase('{mod} removed', { mod: mods });
+  return c.as === 'low' ? phrase('the low roll of {mod} removed', { mod: mods }) : c.as === 'crafted' ? phrase('{mod} removed', { mod: c.said! }) : words.replace(/ is removed$/, ' removed');
 }
+const landsJunk = ({ side, level }: Change, mods: string): string => {
+  const junk = mods ? phrase(`unwanted ${side} lands ({mod})`, { mod: mods }) : `unwanted ${side} lands`;
+  return level ? phrase(level.under ? '{junk} under modifier level {n}' : '{junk} at modifier level {n} or above', { junk, n: `${level.at}` }) : junk;
+};
 /** A change of one mod: more than one is said in the plural. */
 export const isOne = (c: Change): boolean => (c.mods?.length ?? 1) === 1 && (c.n ?? 1) === 1;
 /** A change of a mod nobody asked for, in the way of a wanted one or not. */
@@ -121,7 +134,7 @@ export const isJunk = (c: Change): boolean => c.as === 'junk' || c.as === 'inWay
 
 /** A whole roll in those words. */
 export const rollWords = (did: Did, name: (text: string) => string, levels: boolean): string =>
-  (did.changes.length === 0 ? (did.done ? 'this part’s goal is reached' : 'nothing you need') : did.changes.map((c) => changeSaid(c, name, levels)).join(', '));
+  (did.changes.length === 0 ? (did.done ? 'this part’s goal is reached' : 'nothing you need') : inRow(did.changes.map((c) => changeSaid(c, name, levels)), ', '));
 
 /** Where a card's result leads, as the card and its links have it. */
 export type Go =

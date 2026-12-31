@@ -1,5 +1,6 @@
-// A mod's text as a template for a tier's numbers: kept apart (no imports) so the simple page's item cards can use it
-// without the engine's mapping module.
+// A mod's text as a template for a tier's numbers: kept apart (it imports only the import-free `unwrapped`) so the simple
+// page's item cards can use it without the engine's mapping module.
+export { unwrapped } from '../../packages/engine/src/unwrapped.ts';
 
 /**
  * The text with one `#` per number a tier rolls (`count`). Some shipped texts keep the WORST tier's fixed number
@@ -15,13 +16,6 @@ export function modTemplate(text: string, count: number): string {
   if (spare <= 0) return text;
   return text.replace(/(?<![\w.#])\d+(?:\.\d+)?(?![\w.])/g, (n) => (spare-- > 0 ? '#' : n));
 }
-
-/**
- * One sentence the game breaks over two lines, whole again: "Critical Hits with this weapon inflicts Corrupted Blood on\nHit
- * equal to #% of Damage Dealt" is one effect, and the cards, which put a comma between a mod's lines, read "Corrupted Blood
- * on, Hit equal to" (2026-12-30). A line that stops at a small word goes on in the next one. For display only.
- */
-export const unwrapped = (text: string): string => text.replace(/\b(on|an|to|can)\n\s*/g, '$1 ');
 
 /**
  * The text a mod is NAMED by, with a `#` for every number its tiers roll: "Adds # to 3 Fire damage to Attacks" names

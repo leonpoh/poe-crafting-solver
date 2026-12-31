@@ -56,6 +56,14 @@ describe('what the rules catch, on a real plan with one card made wrong', () => 
   it('a picture of another item than the link opens', () => { expect(wrong(goes, (r) => ({ node: other(r) })).join()).toMatch(/shows another item than step/); });
   it('a sentence not made from the facts', () => { expect(wrong(goes, () => ({ then: 'you are done' })).join()).toMatch(/not made from its facts/); });
   it('a finished item that is not', () => { expect(wrong(goes, () => ({ did: { changes: [], done: true } })).join()).toMatch(/about being finished/); });
+  it('a Fracturing Orb on a Magic item, or on one with three mods', () => {
+    const craft = CRAFTS['a wand that plays the Fracturing Orb']!, wandBase = engine.data.bases.get('Wands')!, plan = runSolve(engine, craft).markov;
+    const cards = walkOf(plan, () => '', LADDER_CARDS).steps(), at = cards.find((s) => /^Fracturing Orb/.test(s.label))!;
+    const on = (node: Partial<WalkStep['node']>) => cardProblems(plan, cards.map((s) => (s === at ? { ...s, node: { ...s.node, ...node } } : s)), wandBase).join();
+    expect(on({})).toBe('');
+    expect(on({ rarity: 'magic' })).toMatch(/used on a magic item/);
+    expect(on({ present: [], blocked: [], junkPrefixes: 2, junkSuffixes: 1 })).toMatch(/used on a rare item with 3 mods/);
+  }, 300_000);
   it('more mods than the item can hold', () => {
     expect(wrong(goes, (r) => ({ node: { ...r.node!, junkSuffixes: 4 } })).join()).toMatch(/shows \d prefixes and \d suffixes/);
   });

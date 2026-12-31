@@ -90,7 +90,7 @@ describe('a jewel with a "+1 allowed" mod on the step cards', () => {
     });
 
     it('and where it is drawn from the lines the item had', () => {
-      const lines = [{ t: '+1 Suffix Modifier allowed (crafted)', k: 'junk' as const, side: 'prefix' as const, crafted: true, fractured: true },
+      const lines = [{ t: '+1 Suffix Modifier allowed (crafted)', mark: ' (crafted)' as const, k: 'junk' as const, side: 'prefix' as const, crafted: true, fractured: true },
         ...three.present.map((x) => ({ t: x.text, k: 'want' as const, side: 'suffix' as const }))];
       const c = cardOfLines(three, lines, caps, look);
       expect([...c.lines.map((l) => `${l.side}: ${l.lines[0]}${l.fractured ? ' (locked)' : ''}`), c.properties?.[0]]).toEqual(whole);

@@ -21,6 +21,7 @@ import type { Engine } from '../lib/engine.ts';
 import type { EngineMarkovResult, EnginePolicyNode } from '../lib/engineTypes.ts';
 import type { SolveRequest } from '../lib/solve.ts';
 import { finishReader } from '../simple/realFinish.ts';
+import { numberless } from '../simple/lowRoll.ts';
 import { modWords } from '../simple/words.ts';
 import type { ReadCard } from './readCards.ts';
 
@@ -80,7 +81,9 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     const own = P.find((x) => x.ids.includes(id));
     if (own) return own.junk ? { as: 'way', i: own.i } : { as: mod.tiers.findIndex((y) => y.name === p.tierName) >= (minOf.get(id) ?? 0) ? 'want' : 'low', i: own.i };
     const hit = P.filter((x) => !x.junk && x.side === mod.type && familiesOf(mod).some((f) => x.fams.has(f)));
-    return hit.length === 1 ? { as: 'low', i: hit[0]!.i } : { as: 'junk', i: -1 };
+    // One family for the rolled mod and a Perfect Essence's like it (a staff's levels of Spell Skills): the plan calls another of it a low roll of the rolled one.
+    const low = hit.length === 1 ? hit[0] : hit.filter((x) => !isEssence(x.mod)).length === 1 ? hit.find((x) => !isEssence(x.mod)) : undefined;
+    return low ? { as: 'low', i: low.i } : { as: 'junk', i: -1 };
   };
   const ofItem = (it: ItemState, mark = false): Seen => {
     const s: Seen = { rarity: it.rarity, want: [], low: [], way: [], jp: 0, js: 0, bone: '', lock: '', mark, held: '', made: '' };
@@ -185,7 +188,7 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
       if (has(st.present, x.i)) to.push({ modId: x.mod.id, tierName: x.mod.tiers[x.junk ? 0 : minOf.get(x.mod.id) ?? 0]!.name, ...flags(x.i) });
       else if (has(st.blocked, x.i)) {
         const b = tracksBlocked(K, P.length) ? blockedLowOf(st.lo, K, x.i) : -1;
-        to.push({ modId: make(`low#low${x.i}`, { type: x.side, family: x.mod.family, ...(x.mod.families ? { families: x.mod.families } : {}), source: 'normal' }, b >= 0 ? LINES[b]! - 1 : 101), tierName: 'T', ...flags(x.i) });
+        to.push({ modId: make(`low#low${x.i}`, { type: x.side, family: x.mod.family, ...(x.mod.families ? { families: x.mod.families } : {}), source: isEssence(x.mod) ? x.mod.source : 'normal' }, b >= 0 ? LINES[b]! - 1 : 101), tierName: 'T', ...flags(x.i) });
       }
     }
     const extra = extraOn(st);
@@ -371,9 +374,10 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
         const barAt = (s: number) => { const b = rerollLines(t!, s); return b && ((side: Side): number => b[side]); };
         if (a.over === undefined) return kept(offers(it, a), it, '', a.echoes ? barAt(i) : undefined);
         for (const x of moveOutcomes(data, it, { kind: 'annul', ...omen(a.side) })) {
-          const mid = full(ofItem(x.item));
+          const mid = full(ofItem(x.item)), lows = [...x.item.prefixes, ...x.item.suffixes].map(readMod).reduce((b, r) => (r.as === 'low' ? b | (1 << r.i) : b), 0);
+          // A low roll and its Essence copy's read the same: which of the two is left decides what the plan rerolls.
           let bar: ReturnType<typeof barAt>;
-          for (let e = t!.outStart[i]!; e < t!.outStart[i + 1]!; e++) { const j = t!.outTo[e]!, q = decodeState(t!.keys[j]!); if (isPend(t!.keys[j]!) && full({ ...seenOf(q), mark: false }) === mid) bar = barAt(j); }
+          for (let e = t!.outStart[i]!; e < t!.outStart[i + 1]!; e++) { const j = t!.outTo[e]!, q = decodeState(t!.keys[j]!); if (isPend(t!.keys[j]!) && (q.blocked === lows || !bar) && full({ ...seenOf(q), mark: false }) === mid) bar = barAt(j); }
           const d = kept(offers(x.item, a), x.item, '', bar);
           if (typeof d === 'string') return d;
           for (const [k, p] of d) add(out, k, p * x.p);
@@ -424,21 +428,24 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     } else want = dice(a);
     // What each result says and draws of the change is the change its item shows.
     const was = ofNode(s.node), minus = (x: readonly string[], y: readonly string[]): string => { const left = [...y]; return x.filter((q) => { const j = left.indexOf(q); if (j >= 0) left.splice(j, 1); return j < 0; }).sort().join(' + '); };
-    const bareName = (xs: readonly string[]): string[] => xs.map((x) => x.replace('(e)', ''));
+    // An Essence's copy can print its number ("30%") where the rolled one has a range.
+    const bareName = (xs: readonly string[]): string[] => xs.map((x) => numberless(x.replace('(e)', '')));
     if (a.currency !== 'alchemy') for (const r of card.results) {
-      const now = ofNode(r.fin?.node ?? r.item), bad = (what: string): void => { report.said.push(`${at0}: "${r.what}" / row "${card.inRow(r, card.diffOf(card.outcome(r), r, r.did))}" (${(100 * r.p).toFixed(1)}%), ${what}, on ${sig(now)}`); };
+      const now = ofNode(r.fin?.node ?? r.item), bad = (what: string): void => { report.said.push(`${at0}: "${r.what}" / row "${card.rowSaid(r, card.diffOf(card.outcome(r), r, r.did))}" (${(100 * r.p).toFixed(1)}%), ${what}, on ${sig(now)}`); };
       if (!r.fin && r.item.isGoal) { skip('a finish with no item of its own'); continue; }
-      const said1 = (on: 'lands' | 'removed', as: 'want' | 'low'): string[] => r.did.changes.flatMap((c) => (c.on === on && c.as === as ? c.mods ?? [] : [])).map(name);
+      const said1 = (on: 'lands' | 'removed', as: 'want' | 'low'): string[] => r.did.changes.flatMap((c) => (c.on === on && c.as === as ? c.mods ?? [] : [])).map((x) => numberless(name(x)));
       for (const as of ['want', 'low'] as const) {
         const lands = said1('lands', as), gone = said1('removed', as), [b0, b1] = [bareName(was[as]), bareName(now[as])];
         const fresh = (x: string, had: readonly string[]): string => x.split(' + ').filter((q) => q && !(as === 'want' && had.includes(q))).join(' + ');
         // One the plan counted as wanted and now as in the way, or the other way round, never moved.
         const turned = (x: string, from: readonly string[], to: readonly string[]): string => x.split(' + ').filter((q) => q && !(as === 'want' && bareName(to).includes(q) && !bareName(from).includes(q))).join(' + ');
-        const [up, down] = [turned(fresh(minus(b1, b0), b0), now.way, was.way), turned(fresh(minus(b0, b1), b1), was.way, now.way)];
+        const [up, down] = [turned(fresh(minus(b1, b0), b0), bareName(now.way), bareName(was.way)), turned(fresh(minus(b0, b1), b1), bareName(was.way), bareName(now.way))];
+        // Unless a weaker copy, in the way before, came off as the good one landed (or the other way round): the two read the same.
+        const [won, lost] = [fresh(minus(b1, b0), b0), fresh(minus(b0, b1), b1)];
         // A mod the item has already, once from an Essence and once rolled, is no use twice: drawn as an extra one.
-        if (minus(lands, gone) !== up && !(as === 'want' && b0.includes(up))) bad(`says ${as} "${lands.join(' + ')}" lands, the item gained "${up}"`);
+        if (minus(lands, gone) !== up && minus(lands, gone) !== won && !(as === 'want' && b0.includes(up))) bad(`says ${as} "${lands.join(' + ')}" lands, the item gained "${up}"`);
         // A low roll a Chaos Orb or a bone took off is not in the roll's words: the item drawn shows it gone (below).
-        if (minus(gone, lands) !== down && (as === 'want' || gone.length > 0) && !(as === 'want' && b1.includes(down))) bad(`says ${as} "${gone.join(' + ')}" comes off, the item lost "${down}"`);
+        if (minus(gone, lands) !== down && minus(gone, lands) !== lost && (as === 'want' || gone.length > 0) && !(as === 'want' && b1.includes(down))) bad(`says ${as} "${gone.join(' + ')}" comes off, the item lost "${down}"`);
       }
       const drawn = card.diffOf(card.outcome(r), r, r.did), n = (side: Side, f: (l: (typeof drawn)[number]) => boolean): number => drawn.filter((l) => l.side === side && f(l)).length;
       // A jewel's crafted mod nobody asked for is a line of its own, outside the plan's junk counts.

@@ -92,12 +92,21 @@ describe('a saved plan with a move the game refuses', () => {
     { action: 'Desecrate (Sinistral, on the Mark)' },
     { action: 'Desecrate (Ancient, Dextral, Omen of Abyssal Echoes, on the Mark)' },
     { action: 'Annul', nextBest: { action: 'Desecrate (Omen of the Liege, Dextral, on the Mark)', expectedCost: 1 } },
+    // An Essence of the Abyss on an item holding a desecrated modifier (played for some hours of 2026-12-31).
+    { action: 'Essence of the Abyss (Sinistral)', desecratedJunk: 'prefix' },
+    { action: 'Essence of the Abyss', desecratedTarget: 'Cold Damage' },
+    // A Perfect Essence on an item holding a crafted modifier (the same hours).
+    { action: 'Perfect Essence (Dextral)', present: [], obstacles: [{ text: '% increased Strength', essence: true }] },
+    { action: 'Essence of the Abyss', present: [{ text: 'Cast Speed', essence: true }] },
   ])('is not opened: %o', (node) => { expect(readPlan(withNode(node))).toBeNull(); });
   it.each([
     { action: 'Desecrate (on the Mark)' },
     { action: 'Desecrate (Omen of the Liege, Omen of Abyssal Echoes, on the Mark)' },
     { action: 'Desecrate (Sinistral)' },
     { action: 'Essence of the Abyss (Dextral)' },
+    { action: 'Annul (Sinistral)', desecratedJunk: 'prefix' },
+    { action: 'Perfect Essence', present: [{ text: 'Life' }] },
+    { action: 'Annul (Dextral)', present: [{ text: 'Cast Speed', essence: true }] },
   ])('is opened without one: %o', (node) => { expect(readPlan(withNode(node))?.stages).toHaveLength(2); });
 });
 

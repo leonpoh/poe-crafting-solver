@@ -6,12 +6,12 @@ import type {
   EngineMarkovResult, EnginePlan, EnginePolicyEdge, EnginePolicyNode, PolicyMod, EngineStep,
 } from '../lib/engineTypes.ts';
 import { namedTemplate, unwrapped } from '../lib/modTemplate.ts';
-import { finishMoves, isCopy, movedMods } from '../lib/itemMoves.ts';
-import { OKAY_TEXT } from '../lib/okayMods.ts';
+import { inRow, phrase } from '../lib/gameText.ts';
+import { finishMoves, isCopy, isLocked, movedMods, type RealOf } from '../lib/itemMoves.ts';
 import { mainLine } from '../lib/policyPath.ts';
 import { afterWords, type After, type Did, type End } from './cardFacts.ts';
 import { junkLevelsOf } from './keyLevels.ts';
-import { ABYSS_ESSENCE, CATALYSING_OMEN_NAME, HINEKORA_LOCK, ON_FULL, ON_THE_MARK, isForgemarkPlace, marksOf, changesWords, outcomeChanges, outcomeWords, readCatalystPart, START_OVER } from '../lib/stateWords.ts';
+import { ABYSS_ESSENCE, CATALYSING_OMEN_NAME, HINEKORA_LOCK, ON_FULL, ON_THE_MARK, isForgemarkPlace, marksOf, changesWords, outcomeChanges, readCatalystPart, START_OVER, type Later } from '../lib/stateWords.ts';
 import { BLOODMARKS, FORGEMARKS } from '../../packages/engine/src/forgemarks.ts';
 import { CATALYSTS, omenMultiplier } from '../../packages/engine/src/quality.ts';
 import { ABYSS_MARK_PERCENT } from '../../packages/engine/src/probability.ts';
@@ -125,14 +125,18 @@ export function actionWords(label: string): string {
   const strength = strengths.filter((s) => !/Ancient|Preserved|Gnawed|Altered/.test(s));
   const bone = strengths.find((s) => /Ancient|Preserved|Gnawed|Altered/.test(s));
   // The engine names only the Ancient grade; an unnamed bone is a Preserved one.
-  const core = orb.startsWith('Desecrate')
-    ? `Desecrate with ${boneName(bone)}${onMark ? ' on the Mark of the Abyssal Lord' : ''}`
+  const grade = bone ?? 'Preserved';
+  const base = orb.startsWith('Desecrate') ? `Desecrate with ${/^[AEIOU]/.test(grade) ? 'an' : 'a'} {bone}${onMark ? ' on the Mark of the Abyssal Lord' : ''}` : undefined;
+  const core = base ? phrase(base, { bone: `${grade} ${boneKind}` })
     : [...strength, orb, ...(places.length ? [places.join(', ')] : [])].join(' ');
-  const withs = omens.map((o) => {
-    const c = readCatalystPart(o);
-    return c ? `${c.name}s first, to raise the quality to ${c.quality}% (about ${c.uses})` : sidedOmen(o, name) ?? OMEN_WORDS[o] ?? o;
-  });
-  return withs.length ? `${core}, with ${withs.join(' and ')}` : core;
+  // Hinekora's Lock and the catalysts come first in play, so each has a sentence of its own round the move.
+  const locked = omens.includes(HINEKORA_LOCK), cat = omens.map(readCatalystPart).find((c) => c !== undefined);
+  const withs = omens.flatMap((o) => (o === HINEKORA_LOCK || readCatalystPart(o) ? [] : [sidedOmen(o, name) ?? OMEN_WORDS[o] ?? o]));
+  const omen = inRow(withs, ' and ');
+  const move = cat ? phrase(`{move}, with ${withs.length ? '{omen} and ' : ''}{cat}s first, to raise the quality to {q}% (about {n})`, { move: core, omen, cat: cat.name, q: `${cat.quality}`, n: `${cat.uses}` })
+    : withs.length === 0 ? core
+      : base ? phrase(`${base}, with {withs}`, { bone: `${grade} ${boneKind}`, withs: omen }) : phrase('{move}, with {withs}', { move: core, withs: omen });
+  return locked ? phrase(`{move}${withs.length || cat ? ' and' : ', with'} ${OMEN_WORDS[HINEKORA_LOCK]!}`, { move }) : move;
 }
 
 /** A one-sided omen by its own name, as it is bought: five different omens all read "Sinistral omen" (2026-12-29). */
@@ -141,11 +145,6 @@ function sidedOmen(o: string, orb: string): string | undefined {
   const only = o === 'Sinistral' ? 'prefixes only' : 'suffixes only';
   const family = OMEN_FAMILY.find(([re]) => re.test(orb))?.[1];
   return family ? `Omen of ${o} ${family} (${only})` : `${o} omen (${only})`;
-}
-
-function boneName(grade: string | undefined): string {
-  const g = grade ?? 'Preserved';
-  return `${/^[AEIOU]/.test(g) ? 'an' : 'a'} ${g} ${boneKind}`;
 }
 
 /** One line of a fixed recipe: what to use, what it aims for, and the chance. */
@@ -177,21 +176,6 @@ export interface Otherwise {
   readonly then: string;
 }
 
-/** One stage of the cycle view: do this, until this lands; otherwise fix it like that. */
-export interface Cycle {
-  readonly use: string;
-  readonly actionCost?: number;
-  readonly aims: string;
-  readonly chance: number;
-  /** Expected times this move is played per finished item (visit rate), when it repeats. */
-  readonly times: number;
-  readonly otherwise: readonly Otherwise[];
-  /** Item before the move, in plain words. */
-  readonly item: string;
-  /** The line's outcome finishes the item. */
-  readonly finishes: boolean;
-}
-
 /** How many moves `resume` follows a result for, and the chance below which a branch is let go. */
 const RESUME_HOPS = 40;
 const RESUME_FLOOR = 1e-6;
@@ -204,107 +188,9 @@ const RISK = 0.05;
  * (markovFromItem.ts `lockedDead`), never by comparing it with a new one.
  */
 export const wrongLock = (n: EnginePolicyNode | undefined): boolean => !!n && (n.fracturedJunk !== undefined
-  || (n.fracturedTarget !== undefined && !n.present.some((x) => x.text === n.fracturedTarget) && n.blocked.some((x) => x.text === n.fracturedTarget)));
+  || (n.fracturedTarget !== undefined && !n.present.some((x) => isLocked(n, x)) && n.blocked.some((x) => isLocked(n, x))));
 
 export const isStartOver = (to: EnginePolicyNode | undefined): boolean => !!to && (to.isRestart === true || (to.isStart && to.rarity === 'normal'));
-
-/**
- * The plan as cycles: the line most finished crafts follow (`mainLine`), each move with the chance it
- * advances, how many times a craft plays it on average, and what the plan does with every other result.
- */
-export function cyclesOf(m: EngineMarkovResult, describe: (n: EnginePolicyNode) => string): Cycle[] {
-  const line = mainLine(m);
-  const byKey = new Map(m.nodes.map((n) => [n.key, n]));
-  const out = new Map<string, EnginePolicyEdge[]>();
-  for (const e of m.edges) (out.get(e.from) ?? out.set(e.from, []).get(e.from)!).push(e);
-  return line.steps.map((s) => {
-    const edges = out.get(s.node.key) ?? [];
-    const chosen = edges.find((e) => e.to === s.next.key);
-    const groups = new Map<string, { chance: number; what: string; best: number }>();
-    for (const e of edges) {
-      if (e === chosen) continue;
-      const to = byKey.get(e.to);
-      const then = !to ? 'see the full plan'
-        : to.isGoal ? 'done'
-        : isStartOver(to) ? 'start over with a new base'
-        : to.key === s.node.key ? 'do the same move again'
-        : to.action === START_OVER ? 'start over with a new base'
-        : to.action ? actionWords(to.action) : 'see the full plan';
-      const what = outcomeWords(s.node, to, e);
-      const g = groups.get(then);
-      if (!g) groups.set(then, { chance: e.prob, what, best: e.prob });
-      else { g.chance += e.prob; if (e.prob > g.best) { g.best = e.prob; g.what = what; } }
-    }
-    const aims = chosen ? outcomeWords(s.node, s.next, chosen).replace(/#/g, 'X') : 'the next step';
-    return {
-      use: actionWords(s.action),
-      ...(s.node.actionCost === undefined ? {} : { actionCost: s.node.actionCost }),
-      aims,
-      chance: s.advance,
-      times: s.node.visitRate,
-      otherwise: [...groups.entries()].map(([then, g]) => ({ chance: g.chance, what: g.what, then }))
-        .sort((a, b) => b.chance - a.chance),
-      item: describe(s.node),
-      finishes: s.next.isGoal,
-    };
-  });
-}
-
-/**
- * The plan as repeated cycles: one phase per number of wanted mods already on the item. Inside a phase
- * the player keeps playing the same few moves until the next wanted mod sticks; each move is counted by
- * how often a finished craft plays it there (expected visits of every state in the phase).
- */
-export interface Phase {
-  /** Wanted mods already on the item during this phase. */
-  readonly have: number;
-  readonly moves: readonly { readonly use: string; readonly times: number; readonly spend: number }[];
-  /** Total expected spend inside the phase. */
-  readonly spend: number;
-  /** What usually ends the phase: the wanted mods that land next, likeliest first. */
-  readonly next: readonly string[];
-}
-
-export function phasesOf(m: EngineMarkovResult): Phase[] {
-  const goal = m.nodes.find((n) => n.isGoal);
-  const want = goal?.present.length ?? 0;
-  if (!goal || !m.nodes.some((n) => n.visitRate > 0)) return [];
-  const byKey = new Map(m.nodes.map((n) => [n.key, n]));
-  const phases = new Map<number, { moves: Map<string, { times: number; spend: number }>; next: Map<string, number> }>();
-  const phase = (k: number) => phases.get(k) ?? phases.set(k, { moves: new Map(), next: new Map() }).get(k)!;
-  for (const n of m.nodes) {
-    if (n.isGoal || !n.action || n.visitRate <= 0) continue;
-    const p = phase(n.present.length);
-    const label = actionWords(n.action);
-    const cur = p.moves.get(label) ?? { times: 0, spend: 0 };
-    cur.times += n.visitRate;
-    cur.spend += n.visitRate * (n.actionCost ?? 0);
-    p.moves.set(label, cur);
-  }
-  for (const e of m.edges) {
-    const from = byKey.get(e.from);
-    const to = byKey.get(e.to);
-    if (!from || !to || from.isGoal || to.present.length <= from.present.length) continue;
-    for (const g of landings(from, to, e)) {
-      const p = phase(from.present.length);
-      p.next.set(modWords(g.text), (p.next.get(modWords(g.text)) ?? 0) + from.visitRate * e.prob * g.share);
-    }
-  }
-  const startHave = m.nodes.find((n) => n.isStart)?.present.length ?? 0;
-  const result = [...phases.entries()].filter(([k]) => k < want && k >= startHave).sort(([a], [b]) => a - b).map(([k, p]) => {
-    const have = k - startHave;
-    const moves = [...p.moves.entries()].map(([use, v]) => ({ use, ...v })).filter((v) => v.times >= 0.05)
-      .sort((a, b) => b.times - a.times);
-    return {
-      have, moves, spend: moves.reduce((s, v) => s + v.spend, 0),
-      next: [...p.next.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t).slice(0, 3),
-    };
-  }).filter((p) => p.moves.length > 0);
-  // The phases are read off the states the result carries. When those don't account for the plan's own
-  // expected cost (a held item's graph is trimmed to its spine), they would understate it — say nothing.
-  const total = result.reduce((s, p) => s + p.spend, 0);
-  return Math.abs(total - m.expectedCost) <= 0.15 * m.expectedCost ? result : [];
-}
 
 /** The step planner's refusals, in plain words. */
 export function reasonWords(reason: string): string {
@@ -320,12 +206,11 @@ const SURE_EPS = 1e-9;
  * The wanted mods a result lands, by their own text, each with how much of the result it lands in: a finish is every finished item
  * it can be (`EnginePolicyEdge.ends`), whatever the plan draws.
  */
-function landings(from: EnginePolicyNode, to: EnginePolicyNode, e: EnginePolicyEdge): { readonly text: string; readonly share: number }[] {
+function landings(from: EnginePolicyNode, to: EnginePolicyNode, e: EnginePolicyEdge, realOf?: RealOf): { readonly text: string; readonly share: number }[] {
   if (to.isGoal && e.ends?.length) { const all = e.ends.reduce((a, x) => a + x.prob, 0); return e.ends.flatMap((x) => x.landed.map((text) => ({ text, share: x.prob / all }))); }
   return to.isGoal ? finishMoves(from, to, e).landed.map((text) => ({ text, share: 1 }))
-    : movedMods(from, to).landed.flatMap((x) => (x.part === 'want' && !isCopy(x.mod, from, to) ? [{ text: x.mod.text, share: 1 }] : []));
+    : movedMods(from, to).landed.flatMap((x) => (x.part === 'want' && !isCopy(x.mod, from, to, realOf) ? [{ text: x.mod.text, share: 1 }] : []));
 }
-const isOkay = (text: string): boolean => text === OKAY_TEXT.prefix || text === OKAY_TEXT.suffix;
 
 /**
  * The names in `until` still to land on `held`. A held okay mod doesn't settle its name: the names are read off what
@@ -363,7 +248,6 @@ export function chanceWords(p: number): string {
     : Math.round(n).toLocaleString('en');
   return `1 in ${words}`;
 }
-
 
 // ── The walkthrough: the main route as numbered steps, with what to do on every other result ──────
 
@@ -432,8 +316,8 @@ export const LADDER_CARDS = 5_000;
  * went, it says so. The next move depends on it (a bone needs the slot free, the Omen of Light needs that mod), and
  * "a suffix you did not want is removed" was said, and drawn, for either one (2026-12-29).
  */
-function didOf(node: EnginePolicyNode, to: EnginePolicyNode | undefined, e: EnginePolicyEdge): Did {
-  const changes = outcomeChanges(node, to, e);
+function didOf(node: EnginePolicyNode, to: EnginePolicyNode | undefined, e: EnginePolicyEdge, realOf?: RealOf): Did {
+  const changes = outcomeChanges(node, to, e, realOf);
   const side = node.desecratedJunk;
   if (!to || to.key === node.key) return { changes };
   if (to.isGoal) return { changes, done: true };
@@ -450,6 +334,10 @@ function didOf(node: EnginePolicyNode, to: EnginePolicyNode | undefined, e: Engi
 }
 /** `didOf` in words. */
 export const didWords = (d: Did): string => changesWords(d.changes, d.done === true).replace(/#/g, 'X').replace(/\b(under|at) item level (?=\d)/g, '$1 modifier level ');
+/** `didWords`, each mod by the name a card gives it (`name`, by its text): "Show every outcome" says a result of the card in its own sentence. */
+export const saidOf = (d: Did, name: (text: string) => string, later?: Later): string => changesWords(d.changes.map((c) => ({
+  ...c, ...(c.mods ? { mods: c.mods.map(name) } : {}), ...(c.as === 'crafted' && c.said !== undefined ? { said: name(c.said) } : {}),
+})), d.done === true, 'modifier level', later);
 /** The marks a player sees on an item: two results that differ in them are two items, however alike they read.
  * A liquid emotion's mod is one: rolled anew in its place, the item takes another move (a jewel's Chaos said "use the same orb
  * again" over a rolled Energy Shield that goes on to a liquid emotion, 1,682 ex nearer the end, 2026-12-29). */
@@ -459,12 +347,12 @@ export const marksOn = (n: EnginePolicyNode): string =>
 /** A result that finishes the item or puts another wanted mod on it: its item gets a card, however rare. */
 const gainsWanted = (from: EnginePolicyNode, to: EnginePolicyNode): boolean => to.isGoal || to.present.length > from.present.length;
 
-export function walkthrough(m: EngineMarkovResult & { readonly overOnWhite?: true }, describe: (n: EnginePolicyNode) => string, maxSteps = 14): WalkStep[] {
-  return [...walkOf(m, describe, maxSteps).steps()];
+export function walkthrough(m: EngineMarkovResult & { readonly overOnWhite?: true }, describe: (n: EnginePolicyNode) => string, maxSteps = 14, realOf?: RealOf): WalkStep[] {
+  return [...walkOf(m, describe, maxSteps, realOf).steps()];
 }
 
-/** `walkthrough`, kept open: a plan past the cap gets the cards its player reaches (`Walk.add`). */
-export function walkOf(m: EngineMarkovResult & { readonly overOnWhite?: true }, describe: (n: EnginePolicyNode) => string, maxSteps = 14): Walk {
+/** `walkthrough`, kept open: a plan past the cap gets the cards its player reaches (`Walk.add`). `realOf`: what a group's Essence mods really are (realFinish.ts `realIn`). */
+export function walkOf(m: EngineMarkovResult & { readonly overOnWhite?: true }, describe: (n: EnginePolicyNode) => string, maxSteps = 14, realOf?: RealOf): Walk {
   const line = mainLine(m);
   const start = m.nodes.find((n) => n.isStart);
   if (!start) return { steps: () => [], add: () => false };
@@ -613,7 +501,7 @@ export function walkOf(m: EngineMarkovResult & { readonly overOnWhite?: true }, 
       const to = byKey.get(e.to);
       if (!to) continue;
       const after = afterOf(to);
-      const { did, what } = oneDid(didOf(node, to, e));
+      const { did, what } = oneDid(didOf(node, to, e, realOf));
       const shown = used.has(e.to);
       // On a Whittling plan how low they sit is told apart too: the words can't say it of the bone's mod or a low roll.
       // And the item itself, as the cards draw it (LevelLadder.tsx `looks`): which copy of a mod held twice is left, or a low roll
@@ -624,7 +512,7 @@ export function walkOf(m: EngineMarkovResult & { readonly overOnWhite?: true }, 
       if (!g) groups.set(id, { did, what, chance: e.prob, after, best: e.prob, node: to, shown });
       else { g.chance += e.prob; if (e.prob > g.best) { g.best = e.prob; g.after = after; g.node = to; } }
     }
-    const { did, what: hope } = oneDid(chosen && target ? didOf(node, target, chosen) : { changes: [] });
+    const { did, what: hope } = oneDid(chosen && target ? didOf(node, target, chosen, realOf) : { changes: [] });
     const { after, then: next } = oneAfter(target ? afterOf(target) : { end: { k: 'keep' } });
     return {
       n: i + 1,
@@ -758,7 +646,6 @@ export function shoppingList(spend: readonly { readonly label: string; readonly 
     .sort((a, b) => b.count - a.count);
 }
 
-
 /** Expected visits per finished craft for every state: one craft pushed from the start through the plan's
  *  own odds, a start-over sending it back to the start, until the numbers settle.
  *
@@ -834,84 +721,6 @@ export function visitsOf(
 }
 
 // ── "Do this, until that": each wanted mod as a loop ─────────────────────────────────────────────────
-
-export interface Loop {
-  /** Wanted mods already on the item while you loop. */
-  readonly have: number;
-  /** The mod(s) that end the loop, likeliest first. */
-  readonly until: readonly string[];
-  /** The moves you repeat, in the order you first meet them, with how often a finished craft plays each. */
-  readonly moves: readonly { readonly label: string; readonly use: string; readonly times: number }[];
-  /** How many times the loop's main move is played on average. */
-  readonly tries: number;
-  /** Share of the moves in this loop that end in throwing the item away. */
-  readonly throwAway: number;
-  /** Average spend inside the loop. */
-  readonly spend: number;
-}
-
-/**
- * The plan read as loops, one per wanted mod: the moves you keep playing while the item holds k of the
- * mods you want, and which mod usually ends it. Built from how often a finished craft visits each state,
- * so the repair moves (Annul, Chaos…) land in the loop they belong to.
- */
-export function loopsOf(m: EngineMarkovResult): Loop[] {
-  const start = m.nodes.find((n) => n.isStart);
-  const goal = m.nodes.find((n) => n.isGoal);
-  if (!start || !goal) return [];
-  const byKey = new Map(m.nodes.map((n) => [n.key, n]));
-  const out = new Map<string, EnginePolicyEdge[]>();
-  for (const e of m.edges) (out.get(e.from) ?? out.set(e.from, []).get(e.from)!).push(e);
-  const visits = visitsOf(m, start, byKey, out);
-  // A state whose move is "start over" is not a loop of its own (the start itself is, though).
-  const binned = (n: EnginePolicyNode) => n.action === START_OVER;
-  const restart = (n: EnginePolicyNode) => isStartOver(n) || n.action === START_OVER;
-  const line = mainLine(m);
-  // An item you hold starts with some wanted mods; a roll that knocks one off is a detour of the same
-  // loop, not a loop before it — and getting it back is not what ends the loop.
-  const startHave = start.present.length;
-  const held = new Set(start.present.map((x) => x.text));
-  const order = new Map(line.steps.map((st, i) => [st.node.action ?? '', i]));
-
-  const groups = new Map<number, { moves: Map<string, number>; spend: number; exits: Map<string, number>; thrown: number; played: number }>();
-  const group = (k: number) => groups.get(k) ?? groups.set(k, { moves: new Map(), spend: 0, exits: new Map(), thrown: 0, played: 0 }).get(k)!;
-  for (const n of m.nodes) {
-    if (n.isGoal || !n.action || binned(n)) continue;
-    const v = visits.get(n.key) ?? 0;
-    if (v <= 0) continue;
-    // Finishing moves (a Regal on an item that already holds every wanted mod) close the last loop.
-    const g = group(Math.min(goal.present.length - 1, Math.max(startHave, n.present.length)));
-    g.moves.set(n.action, (g.moves.get(n.action) ?? 0) + v);
-    g.spend += v * (n.actionCost ?? 0);
-    g.played += v;
-    for (const e of out.get(n.key) ?? []) {
-      const to = byKey.get(e.to);
-      if (!to) continue;
-      if (restart(to)) g.thrown += v * e.prob;
-      if (to.present.length > n.present.length || to.isGoal) {
-        for (const x of landings(n, to, e)) if (isOkay(x.text) || !held.has(x.text)) g.exits.set(modWords(x.text), (g.exits.get(modWords(x.text)) ?? 0) + v * e.prob * x.share);
-      }
-    }
-  }
-  return [...groups.entries()].filter(([k]) => k < goal.present.length).sort(([a], [b]) => a - b).map(([k, g]) => {
-    const moves = [...g.moves.entries()]
-      .map(([label, times]) => ({ label, use: actionWords(label), times }))
-      .filter((x) => x.times >= 0.05)
-      .sort((a, b) => (order.get(a.label) ?? 99) - (order.get(b.label) ?? 99) || b.times - a.times);
-    const exits = [...g.exits.entries()].sort((a, b) => b[1] - a[1]);
-    const total = exits.reduce((a, [, w]) => a + w, 0);
-    // Name the mods that end it: the likeliest, plus any other that ends a fair share of crafts.
-    const until = exits.filter(([, w], i) => i === 0 || w >= 0.2 * total).map(([t]) => t).slice(0, 3);
-    return {
-      have: k - startHave,
-      until,
-      moves,
-      tries: Math.max(0, ...moves.map((x) => x.times)),
-      throwAway: g.played > 0 ? g.thrown / g.played : 0,
-      spend: g.spend,
-    };
-  }).filter((l) => l.moves.length > 0);
-}
 
 // ── Follow mode: one state at a time ─────────────────────────────────────────────────────────────────
 
@@ -1218,7 +1027,7 @@ function triesOf(m: EngineMarkovResult, start: EnginePolicyNode, clean: EngineMa
  * `count`: how many wanted mods those are, a group once (cardWords.tsx `wantedCount`): an item holding both of "any 1 of" two
  * sat a level too far, on card 3.1 over "1 of 2 wanted mods" (2026-12-29).
  */
-export function levelsOf(m: EngineMarkovResult, clean?: EngineMarkovResult, count: (present: EnginePolicyNode['present']) => number = (p) => p.length): Level[] {
+export function levelsOf(m: EngineMarkovResult, clean?: EngineMarkovResult, count: (present: EnginePolicyNode['present']) => number = (p) => p.length, realOf?: RealOf): Level[] {
   const start = m.nodes.find((n) => n.isStart);
   const goal = m.nodes.find((n) => n.isGoal);
   if (!start || !goal) return [];
@@ -1264,7 +1073,7 @@ export function levelsOf(m: EngineMarkovResult, clean?: EngineMarkovResult, coun
       if (restart(to)) a.restart += w;
       else if (to.isGoal || levelOf(to) > raw) {
         a.up += w;
-        for (const x of landings(n, to, e)) L.exits.set(modWords(x.text), (L.exits.get(modWords(x.text)) ?? 0) + w * x.share);
+        for (const x of landings(n, to, e, realOf)) L.exits.set(modWords(x.text), (L.exits.get(modWords(x.text)) ?? 0) + w * x.share);
       } else if (levelOf(to) < raw) a.down += w;
       else a.stay += w;
     }

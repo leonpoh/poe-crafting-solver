@@ -19,6 +19,8 @@ pub const PATH_PEND: u32 = 4;
 pub const G_NONE: u32 = 0;
 pub const G_OPEN2: u32 = 1;
 pub const G_WHITTLE: u32 = 2;
+/// rustProgram.ts `G_NO_BONE`: an Essence of the Abyss, refused on an item holding a desecrated mod.
+pub const G_NO_BONE: u32 = 3;
 pub const G_NO_EXTRA: u32 = 4;
 pub const G_MARK_ON: u32 = 5;
 /// rustProgram.ts `G_MARK_FIRST`: a Forgemark, only before any wanted mod is on the item.
@@ -371,6 +373,7 @@ impl Space {
                 let w = *whittle_worth.get_or_insert_with(|| h.worth(self.id, W_WHITTLE, &s.key()));
                 w.is_nan() || cost < w
             }
+            G_NO_BONE => s.flagged == FLAG_NONE,
             G_NO_EXTRA => s.extra == 0,
             G_FULL => {
                 let (p, q) = self.open_by_side(s);

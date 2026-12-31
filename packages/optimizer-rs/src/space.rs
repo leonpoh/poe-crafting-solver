@@ -781,12 +781,14 @@ impl Space {
     pub fn perfect_essence_outcomes(&mut self, cur: Cur, s: &State, i: u32, constrain: u32) -> Dist {
         let mut out = Dist::default();
         let iu = i as usize;
-        if (s.present | s.blocked) & ((1 << i) | self.spec.conflict[iu]) != 0 || !self.spec.perfect_ok[iu] {
+        if (s.present | s.blocked) & ((1 << i) | self.spec.conflict[iu]) != 0 || !self.spec.perfect_ok[iu] || self.crafted_full(s) {
             return out;
         }
         let side = self.spec.side[iu];
         let side_open = if side == PREFIX { self.prefix_open_in(s, s.rarity) } else { self.suffix_open_in(s, s.rarity) };
-        let removals = self.remove_outcomes(cur, s, constrain);
+        // A full side makes its own room (the TypeScript says why).
+        let from = if constrain == ANY_SIDE && !side_open { side } else { constrain };
+        let removals = self.remove_outcomes(cur, s, from);
         if removals.is_empty() {
             if s.present == 0 && s.blocked == 0 && s.jp == 0 && s.js == 0 && s.flagged == FLAG_NONE {
                 let gives = self.essence_lands(i, 0);
@@ -801,10 +803,6 @@ impl Space {
             let mid = removals.keys[j];
             // This removal leaves the add no room: not offered (the TypeScript says why).
             if !side_open && !(if side == PREFIX { self.prefix_open_in(&mid, mid.rarity) } else { self.suffix_open_in(&mid, mid.rarity) }) {
-                return Dist::default();
-            }
-            // One crafted modifier an item: every removal has to leave the place free.
-            if self.crafted_full(&mid) {
                 return Dist::default();
             }
             let gives = self.essence_lands(i, mid.present | mid.blocked);
@@ -918,17 +916,17 @@ impl Space {
     /// `markOutcomes(s, constrainTo)`: Essence of the Abyss, a removal and then the Mark.
     pub fn mark_outcomes(&mut self, cur: Cur, s: &State, constrain: u32) -> Dist {
         let mut out = Dist::default();
+        // The game refuses the essence on an item holding a desecrated or a crafted modifier, even one it would take off.
+        if s.flagged != FLAG_NONE || s.extra != 0 || (s.present & self.spec.essence_mask) != 0 {
+            return out;
+        }
         let removals = self.remove_outcomes(cur, s, constrain);
         if removals.is_empty() {
-            if s.present == 0 && s.blocked == 0 && s.jp == 0 && s.js == 0 && s.flagged == FLAG_NONE {
+            if s.present == 0 && s.blocked == 0 && s.jp == 0 && s.js == 0 {
                 let mut k = self.encode(cur, 0, 0, 0, 0, FLAG_NONE, s.rarity, s.extra, s.lo);
                 k.mark = true;
                 out.add(k, 1.0);
             }
-            return out;
-        }
-        // Left with a desecrated modifier no bone could follow; left with a crafted one there is no room for the Mark.
-        if removals.keys.iter().any(|k| k.flagged != FLAG_NONE || k.extra != 0 || (k.present & self.spec.essence_mask) != 0) {
             return out;
         }
         for j in 0..removals.len() {

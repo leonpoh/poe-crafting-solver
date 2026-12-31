@@ -2,8 +2,11 @@
 // are compared by that and by the marks a mod keeps for good, never by the words it is drawn in.
 import type { MiniLine } from './MiniCard.tsx';
 
+/** A line's mod by name, without who put it there (`MiniLine.mark`): "(essence)", "(crafted)". */
+export const nameOf = (l: Pick<MiniLine, 't' | 'mark'>): string => (l.mark !== undefined && l.t.endsWith(l.mark) ? l.t.slice(0, -l.mark.length) : l.t);
+
 /** Plain junk is any mod of its side: the solver follows no more of it. A junk mod it names is told apart as the others are. */
-const isPlain = (l: MiniLine): boolean => l.k === 'junk' && l.id === undefined && !l.locked && !l.crafted;
+export const isPlain = (l: MiniLine): boolean => l.k === 'junk' && l.id === undefined && !l.locked && !l.crafted;
 /**
  * Whether a mod before the move can be this one after it. A bone's mod stays a bone's and no other becomes one; a lock is never lost.
  * `reforge`: the move makes a new, fractured mod out of the one it marks, so a mod that is locked only after it is that one.
@@ -31,15 +34,17 @@ export function changedLines(was: readonly MiniLine[], now: readonly MiniLine[],
     open.delete(i);
   }
   // Of two copies of a mod, the second is the one that moved: the item had the mod before, and still has it. The solver always calls the
-  // Essence's the second, so a rolled one landing beside it was marked as the mod won, over words that said it is not needed.
+  // Essence's the second, so a rolled one landing beside it was marked as the mod won, over words that said it is not needed. Only where
+  // the one that stays was the mod asked for: a weaker copy never was, and beside it the good one's landing marked a junk mod NEW.
+  const counted = (ls: readonly MiniLine[], l: MiniLine): boolean => ls.some((x) => x.k === 'want' && x.spare === undefined && (x.id ?? x.t) === (l.id ?? l.t));
   for (const i of [...open]) {
-    const j = now.findIndex((l, k) => !open.has(k) && isPair(now[i]!, l));
+    const j = now.findIndex((l, k) => !open.has(k) && isPair(now[i]!, l) && counted(was, l));
     if (j < 0) continue;
     [out[i], out[j]] = [inRoleOf(now[j]!, now[i]!), inRoleOf(now[i]!, now[j]!)];
     open.delete(i);
     open.add(j);
   }
-  const gone = left.map((l) => { const copy = was.find((x) => !left.includes(x) && isPair(l, x)); return copy ? inRoleOf(l, copy) : l; });
+  const gone = left.map((l) => { const copy = was.find((x) => !left.includes(x) && isPair(l, x) && counted(now, x)); return copy ? inRoleOf(l, copy) : l; });
   for (const i of open) out[i] = { ...out[i]!, added: true };
   return [...out, ...gone.filter((l) => !l.fractured).map((l) => ({ ...l, removed: true }))];
 }

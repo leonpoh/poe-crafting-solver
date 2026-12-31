@@ -16,7 +16,7 @@ import type { AffixType, CurrencyTier, ItemState, Mod, PlacedMod, Rarity } from 
 import { CURRENCY_FLOOR, TABLET_CATEGORY } from './types.ts';
 import { boneOffers, dealBone, type BoneCard } from './bone.ts';
 import { comesFractured } from './comesFractured.ts';
-import { CRAFTED_SOURCES, excluded, floorFor, itemFamilies, resolveMod } from './pool.ts';
+import { CRAFTED_SOURCES, excluded, floorFor, isAbyssMark, itemFamilies, resolveMod } from './pool.ts';
 import { limitsOf, sideCap } from './item.ts';
 import {
   ALCHEMY_MOD_COUNT, ANCIENT_BONE_FLOOR, GNAWED_BONE_MAX_ITEM_LEVEL, GREATER_EXALT_MOD_COUNT,
@@ -179,12 +179,21 @@ const omenSide = (omen: 'sinistral' | 'dextral' | undefined): AffixType | undefi
 const inEssencePool = (item: ItemState, modId: string): boolean =>
   item.base.pools.essence.prefixes.includes(modId) || item.base.pools.essence.suffixes.includes(modId);
 
+/** An Essence of the Abyss is refused beside a desecrated mod, even one it would take off (the maintainer, 2026-12-31). */
+const markBesideBone = (data: PatchData, item: ItemState, mod: Mod): boolean =>
+  isAbyssMark(mod) && held(item).some((p) => isBoneMod(data, p));
+const MARK_BESIDE_BONE = "An Essence of the Abyss can't be used on an item with a desecrated modifier.";
+
+/** An item takes no essence while it holds its crafted modifier, not even one that would take that off (the maintainer, 2026-12-31). */
+const craftedFull = (data: PatchData, item: ItemState): boolean => craftedCount(data, item) >= limitsOf(item.base).crafted;
+const CRAFTED_FULL = 'The item already holds an essence modifier: one per item.';
+
 /** Why an essence's mod can't go on the item as it stands (after a Perfect Essence's removal), or undefined. */
 function essenceBlock(data: PatchData, item: ItemState, mod: Mod, tierIndex: number): string | undefined {
   const tier = mod.tiers[tierIndex];
   if (!tier) return 'This essence has no such level.';
   if (tier.ilvl > item.level) return `This essence's modifier needs item level ${tier.ilvl} (the item is ${item.level}).`;
-  if (craftedCount(data, item) >= limitsOf(item.base).crafted) return 'The item already holds an essence modifier: one per item.';
+  if (craftedFull(data, item)) return CRAFTED_FULL;
   if (sideOf(item, mod.type).length >= capOf(item, 'rare', mod.type)) return `The item has no free ${mod.type} slot for this essence.`;
   if (excluded(mod, itemFamilies(data, item))) return 'A modifier of the same kind is already on the item.';
   return undefined;
@@ -266,12 +275,17 @@ export function moveCheck(data: PatchData, item: ItemState, move: EmuMove): EmuC
       if (!mod || mod.source !== 'perfect_essence' || !inEssencePool(item, move.modId)) return { ok: false, reason: 'This essence does not work on this base.' };
       const lvl = mod.tiers[0]?.ilvl ?? 0;
       if (lvl > item.level) return { ok: false, reason: `This essence's modifier needs item level ${lvl} (the item is ${item.level}).` };
+      if (markBesideBone(data, item, mod)) return { ok: false, reason: MARK_BESIDE_BONE };
+      if (craftedFull(data, item)) return { ok: false, reason: CRAFTED_FULL };
       if (moveOutcomes(data, item, move).length > 0) return { ok: true };
       const rs = removals(data, item, move);
-      if (rs.length === 0) return { ok: false, reason: 'Nothing on the item can be removed for it: fractured mods stay.' };
+      if (rs.length === 0) {
+        const any = held(item).some((p) => !p.fractured);
+        return { ok: false, reason: any ? 'This omen has nothing on the item to remove.' : 'Nothing on the item can be removed for it: fractured mods stay.' };
+      }
       if (rs.every((r) => essenceBlock(data, r.after, mod, 0) !== undefined)) return { ok: false, reason: essenceBlock(data, rs[0]!.after, mod, 0)! };
-      const omen = mod.type === 'prefix' ? 'Sinistral' : 'Dextral';
-      return { ok: false, reason: `Its random removal could leave no room for its ${mod.type}. The simulator plays it only when every removal leaves room: try the Omen of ${omen} Crystallisation.` };
+      // Only the removal of one modifier (one of its own kind) would let it land, and it may take another.
+      return { ok: false, reason: 'A modifier on the item keeps this one off, and the random removal could take another. The simulator plays it only when every removal lets it on.' };
     }
     case 'desecrate': {
       const why = boneBlock(data, item, move);
@@ -308,16 +322,20 @@ export function moveCheck(data: PatchData, item: ItemState, move: EmuMove): EmuC
 export function moveOutcomes(data: PatchData, item: ItemState, move: EmuMove): EmuOutcome[] {
   if (move.kind === 'perfect-essence') {
     const mod = data.mods.get(move.modId);
-    if (!mod || mod.source !== 'perfect_essence' || item.rarity !== 'rare' || !inEssencePool(item, move.modId)) return [];
-    // What the game does when the mod it removed leaves no room for the essence's is not traced, so the simulator
-    // plays a Perfect Essence only where EVERY removal leaves room (`moveCheck` says so otherwise).
+    if (!mod || mod.source !== 'perfect_essence' || item.rarity !== 'rare' || !inEssencePool(item, move.modId) || markBesideBone(data, item, mod) || craftedFull(data, item)) return [];
+    const tierName = mod.tiers[0]!.name;
+    const add = (after: ItemState): { added: EmuAdded; item: ItemState } => {
+      const added: EmuAdded = { modId: mod.id, side: mod.type, tierName };
+      return { added, item: placed(after, added, 'rare', comesFractured(mod) ? { fractured: true } : {}) };
+    };
+    // A Rare with nothing on it has nothing to take off, so the essence only adds its own (the maintainer, 2026-07-05), as
+    // `stepProbability` and the MDP's `perfectEssenceOutcomes` have it.
+    if (held(item).length === 0) return essenceBlock(data, item, mod, 0) === undefined ? [{ p: 1, ...add(item) }] : [];
+    // A full side makes its own room (`perfectEssenceProbability`). Only the other side's omen leaves it none, and then
+    // it is refused (`moveCheck` says so).
     const rs = removals(data, item, move);
     if (rs.length === 0 || rs.some((r) => essenceBlock(data, r.after, mod, 0) !== undefined)) return [];
-    const tierName = mod.tiers[0]!.name;
-    return rs.map((r) => {
-      const added: EmuAdded = { modId: mod.id, side: mod.type, tierName };
-      return { p: r.p, item: placed(r.after, added, 'rare', comesFractured(mod) ? { fractured: true } : {}), added, removed: r.removed };
-    });
+    return rs.map((r) => ({ p: r.p, ...add(r.after), removed: r.removed }));
   }
   if (!moveCheck(data, item, move).ok) return [];
   if (isAdd(move)) return move.double ? [] : addOutcomes(data, item, floorOf(move.kind, move.tier), omenSide(move.omen), 1, LEAVES[move.kind]);

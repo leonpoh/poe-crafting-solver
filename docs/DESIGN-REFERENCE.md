@@ -24,6 +24,7 @@ items. Nothing on it is redrawn by hand, so it cannot drift: change a component 
 | What a craft lands as ("You'll probably get something better") and "Sell it?" on a picked result | `LikelyResult.tsx`, `SellPicks.tsx`, `average.css` |
 | "Fill in the price" beside a trade link (players with the price add-on) | `FillPrice.tsx`, `fillPrice.css` |
 | "Start from a bought base?": a price per wanted mod, the answer, everything compared | `FindBases.tsx`, `findBases.css` |
+| "Which mod should be fractured?": fracture it or buy it fractured, per wanted mod, and what each way costs | `FractureChoice.tsx`, `fractureChoice.css` |
 | Step 0's three ways: roll it, buy and fracture, buy fractured, each with its cost | `StepZeroWays.tsx`, `stepZeroWays.css` |
 | Buying a half-made item: in the cost card, and "Buy this item instead" on a step card | `BuyInstead.tsx`, `stepcard.css`, `buyItem.css` |
 | Mods you don't want: the list to cross out, and "Is the mod you got okay?" | `AvoidMods.tsx`, `avoid.css` |

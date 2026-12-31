@@ -3,11 +3,16 @@
 // plan knows: which wanted mods are on the item, which are stuck below their tier, and how many mods
 // nobody asked for sit on each side.
 
+import { inRow, phrase } from './gameText.ts';
 import type { EnginePolicyEdge, EnginePolicyNode, PolicyMod } from './engineTypes';
 import { changesBetween } from './policyPath';
+import { isCarved, isLocked, type RealOf } from './itemMoves';
 
-const WORDS = ['no', 'one', 'two', 'three'];
-const count = (n: number, one: string): string => `${WORDS[n] ?? n} ${one}${n > 1 ? 'es' : ''}`;
+// A Dusk or Gloam base holds four of a side, and more: "4 suffixes" was left in English in every language (2026-12-31).
+const WORDS = ['no', 'one', 'two', 'three', 'four', 'five'];
+/** "three"; past five, the number. */
+export const numberWord = (n: number): string => WORDS[n] ?? `${n}`;
+const count = (n: number, one: string): string => `${numberWord(n)} ${one}${n > 1 ? 'es' : ''}`;
 
 /** The label of the move that bins the item for a fresh base (engineMap's `actionLabel`). */
 export const START_OVER = 'Start over with a new base';
@@ -71,32 +76,48 @@ export function readCatalystPart(part: string): { readonly name: string; readonl
   return m ? { name: m[1]!, quality: Number(m[2]), uses: Number(m[3]) } : undefined;
 }
 
+/** The side the next part of the craft makes, and that part's number. */
+export interface Later { readonly side: 'prefix' | 'suffix'; readonly part: number }
+/** How a page names an item's mods; without it, each by the plan's own words. */
+export interface ItemWords { readonly name?: (x: PolicyMod) => string; readonly later?: Later | undefined }
+
 /**
  * The item a state stands for: "Rare · Spell Damage + Cast Speed, and one prefix you did not ask for".
  *
  * `plain` names the start when it is a bare base ("A plain tablet"). `blockers` adds what has to come
  * off before the craft can go on — a wanted mod rolled below its tier, a mod of a wanted one's family,
  * a mod a Desecration placed. The Tablets tab leaves them out: its list has always read without them.
+ * `how`: the step cards' own names, and the side they leave for the next part (planView.ts `have`).
  */
-export function describeItem(n: EnginePolicyNode, plain: string, blockers = true): string {
+export function describeItem(n: EnginePolicyNode, plain: string, blockers = true, how: ItemWords = {}): string {
   if (n.isStart && n.rarity === 'normal') return plain;
+  const name = how.name ?? ((x: PolicyMod): string => x.text), { later } = how;
   const kind = n.rarity === 'magic' ? 'Magic' : n.rarity === 'rare' ? 'Rare' : 'Normal';
-  const junk = n.junkPrefixes + n.junkSuffixes === 0 ? ''
-    : [n.junkPrefixes ? count(n.junkPrefixes, 'prefix') : '', n.junkSuffixes ? count(n.junkSuffixes, 'suffix') : ''].filter(Boolean).join(' + ');
-  const held = n.present.map((m) => m.text).join(' + ');
-  const parts = [held, junk && (held ? `${junk} you did not ask for` : `${junk}, none of them wanted`)].filter(Boolean);
-  const item = `${kind} · ${parts.join(', and ') || 'nothing on it'}`;
+  const junkOn = (side: 'prefix' | 'suffix'): number => (side === 'prefix' ? n.junkPrefixes : n.junkSuffixes);
+  const junk = inRow((['prefix', 'suffix'] as const).filter((s) => later?.side !== s && junkOn(s) > 0).map((s) => count(junkOn(s), s)), ' + ');
+  // A mod on the side the next part makes may be one you want: "none of them wanted" said it of a suffix the card calls "for part 2" (2026-12-31).
+  const forNext = later && junkOn(later.side) > 0 ? { junk: count(junkOn(later.side), later.side), n: `${later.part}` } : undefined;
+  // The Mark and a jewel's crafted mod sit outside the junk counts, and the card draws them: unsaid, an item with the Mark read as the one without it.
+  const outside = blockers ? [n.abyssMark ? 'Mark of the Abyssal Lord' : undefined, craftedExtra(n)].filter((x) => x !== undefined) : [];
+  const held = inRow([...n.present.map(name), ...outside], ' + ');
+  const mine = !junk ? held : phrase(held ? '{held}, and {junk} you did not ask for' : forNext ? '{junk} you did not ask for' : '{junk}, none of them wanted', { held, junk });
+  const all = !forNext ? mine : phrase(mine ? '{held}, and {junk} for part {n}' : '{junk} for part {n}', { held: mine, ...forNext });
+  const item = inRow([kind, all || 'nothing on it'], ' · ');
   if (!blockers) return item;
   const stuck = [
-    ...n.blocked.map((m) => `${m.text} is below the tier you asked`),
-    ...(n.obstacles ?? []).map((m) => `${m.text} ${m.essence ? 'is not one you asked for' : 'blocks a mod you want'}`),
+    ...n.blocked.map((m) => phrase('{mod} is below the tier you asked', { mod: name(m) })),
+    ...(n.obstacles ?? []).map((m) => phrase(m.essence ? '{mod} is not one you asked for' : '{mod} blocks a mod you want', { mod: name(m) })),
   ];
-  const carved = n.desecratedTarget ? `${n.desecratedTarget} came from a Desecration`
-    : n.desecratedJunk ? `the unwanted ${n.desecratedJunk} came from a Desecration` : '';
-  const locked = n.fracturedTarget ? `${[n.fracturedTarget, ...(n.fracturedAlso ?? [])].join(' and ')} ${n.fracturedAlso?.length ? 'are' : 'is'} fractured`
-    : n.fracturedJunk ? `an unwanted ${n.fracturedJunk} is fractured` : '';
+  const on = [...n.present, ...n.blocked, ...(n.obstacles ?? [])];
+  const oneOf = (side: 'prefix' | 'suffix', unwanted: string): string => (later?.side === side ? phrase('{junk} for part {n}', { junk: count(1, side), n: `${later.part}` }) : `${unwanted} ${side}`);
+  const bones = on.find((x) => isCarved(n, x)), locks = on.filter((x) => isLocked(n, x)).map(name);
+  const carved = n.desecratedTarget ? phrase('{mod} came from a Desecration', { mod: bones ? name(bones) : n.desecratedTarget })
+    : n.desecratedJunk ? phrase('{mod} came from a Desecration', { mod: oneOf(n.desecratedJunk, 'the unwanted') }) : '';
+  const fractured = locks.length ? locks : [n.fracturedTarget ?? '', ...(n.fracturedAlso ?? [])];
+  const locked = n.fracturedTarget ? phrase(fractured.length > 1 ? '{mods} are fractured' : '{mod} is fractured', { mod: fractured[0]!, mods: inRow(fractured, ' and ') })
+    : n.fracturedJunk ? phrase('{mod} is fractured', { mod: oneOf(n.fracturedJunk, 'an unwanted') }) : '';
   // A mod in the way is on the item: "nothing on it; Life is below the tier you asked" said both (2026-12-31).
-  if (!parts.length && stuck.length) return [`${kind} · ${stuck.join('; ')}`, carved, locked, whittleWords(n)].filter(Boolean).join('; ');
+  if (!all && stuck.length) return [inRow([kind, stuck[0]!], ' · '), ...stuck.slice(1), carved, locked, whittleWords(n)].filter(Boolean).join('; ');
   return [item, ...stuck, carved, locked, whittleWords(n)].filter(Boolean).join('; ');
 }
 
@@ -139,7 +160,7 @@ const craftedExtra = (n: EnginePolicyNode): string | undefined =>
     : n.craftedJunk ? `an unwanted “Increased Effect of ${n.craftedJunk === 'prefix' ? 'Suffixes' : 'Prefixes'}”` : undefined);
 
 /** "a prefix", "two suffixes". */
-const some = (n: number, side: 'prefix' | 'suffix'): string => (n === 1 ? `a ${side}` : count(n, side));
+export const some = (n: number, side: 'prefix' | 'suffix'): string => (n === 1 ? `a ${side}` : count(n, side));
 const verb = (n: number, one: string, many: string): string => (n === 1 ? one : many);
 /** A button reads as a sentence, and "a prefix you did not ask for lands" starts one. */
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
@@ -171,6 +192,7 @@ export interface Change {
   readonly mods?: readonly string[];
   /** One of `mods`, whichever lands. */
   readonly either?: true;
+  /** Left out of a swap that may have been on either side. */
   readonly side?: 'prefix' | 'suffix';
   /** How many unwanted mods, where it is a count. */
   readonly n?: number;
@@ -178,14 +200,22 @@ export interface Change {
   readonly bone?: true;
   /** On a plan with the Omen of Whittling: how low what landed sits. */
   readonly level?: { readonly under: boolean; readonly at: number };
+  /** Every tier of the mod would do: what counts as a low roll of it is another mod of its family (cardFacts.ts `withOthers`). */
+  readonly other?: true;
   /** Ready-made words, naming no mod of the plan's: a crafted mod, and a reforge's lock. */
   readonly said?: string;
 }
 
 /** What one outcome of a move did to the item, change by change, in the order they are said. Empty: nothing the plan counts. */
-export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | undefined, edge: EnginePolicyEdge): Change[] {
+export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | undefined, edge: EnginePolicyEdge, realOf?: RealOf): Change[] {
   if (!next || next.key === node.key) return [];
-  const c = changesBetween(node, next, edge), { gained, lost } = c;
+  // An Orb of Alchemy keeps none of the item's mods: every one after it landed, whatever the item held. Counted against the old item,
+  // three suffixes on one that had a suffix read as "two suffixes land" (2026-12-31). Of what came off only a wanted mod is worth a word.
+  const anew = /^Alch/i.test(edge.action) && !next.isGoal;
+  const { lowJunk: _low, ...held } = node;
+  const was: EnginePolicyNode = anew ? { ...held, present: [], blocked: [], obstacles: [], junkPrefixes: 0, junkSuffixes: 0 } : node;
+  const c = changesBetween(was, next, edge, realOf), { gained } = c;
+  const lost = anew ? node.present.map((x) => x.text).filter((t) => !gained.includes(t)) : c.lost;
   const all: Change[] = [];
   // A Fracturing Orb changes no mod: it locks one. Without this its results read as "nothing that helps" (the
   // lock on a wanted mod) and "an unwanted suffix is swapped" (the lock on junk), neither of which happened.
@@ -217,44 +247,52 @@ export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | 
       // On a plan with Whittling the level lines split what lands: under which line, two different items.
       const lines = next.lowJunk?.lines ?? node.lowJunk?.lines;
       const top = lines?.[lines.length - 1];
-      const under = lineGained(node, next, side);
+      const under = lineGained(was, next, side);
       const level = top === undefined ? {} : { level: under !== undefined ? { under: true, at: under } : { under: false, at: top } };
       if (d > 0) all.push({ on: 'lands', as: 'junk', side, n: d, ...level });
       if (d < 0) all.push({ on: 'removed', as: 'junk', side, n: -d });
-      const shifted = [...junkByLine(next, side)].some(([l, c]) => c !== (junkByLine(node, side).get(l) ?? 0))
-        || [...junkByLine(node, side)].some(([l, c]) => c !== (junkByLine(next, side).get(l) ?? 0));
+      const shifted = [...junkByLine(next, side)].some(([l, c]) => c !== (junkByLine(was, side).get(l) ?? 0))
+        || [...junkByLine(was, side)].some(([l, c]) => c !== (junkByLine(next, side).get(l) ?? 0));
       if (d === 0 && top !== undefined && shifted && !locks) all.push({ on: 'swapped', as: 'junk', side, n: 1, ...level });
     }
   }
   return all;
 }
 
-/** One change in words: "Spell Damage lands", "a prefix you did not want is removed". */
-export function changeWords(c: Change): string {
+/** One change in words: "Spell Damage lands", "a prefix you did not want is removed". `level`: what a mod's level is called there. */
+export function changeWords(c: Change, level: 'item level' | 'modifier level' = 'item level', later?: Later): string {
   const mods = c.mods ?? [], one = Math.max(1, mods.length);
-  const where = c.level ? (c.level.under ? ` under item level ${c.level.at}` : ` at item level ${c.level.at} or above`) : '';
+  const at = (what: string, key = '{junk}'): string => (!c.level ? what : phrase(`${key} ${c.level.under ? `under ${level} {n}` : `at ${level} {n} or above`}`, { junk: what, n: `${c.level.at}` }));
   const side = c.side ?? 'prefix', n = c.n ?? 1;
-  if (c.on === 'locked') return c.said ?? `the Fracturing Orb locks ${c.as === 'low' ? `the low roll of ${mods.join(' and ')}`
-    : c.as === 'want' ? mods.join(' and ') : `an unwanted ${side}${mods.length ? ` (${mods.join(' and ')})` : ''}`}`;
-  if (c.as === 'crafted') return `${c.said} ${c.on === 'lands' ? 'lands' : 'is removed'}`;
-  if (c.on === 'swapped') return `${c.bone ? 'the desecrated' : 'an unwanted'} ${side} is swapped for ${c.level ? `one${where}` : `another unwanted ${side}`}`;
-  if (c.on === 'lands') {
-    if (c.as === 'want') return `${mods.join(c.either ? ' or ' : ' and ')} ${verb(c.either ? 1 : one, 'lands', 'land')}`;
-    if (c.as === 'low') return `${mods.join(' and ')} ${verb(one, 'lands', 'land')} below the tier you asked`;
-    if (c.as === 'inWay') return `a ${side} you did not ask for lands (${mods.join(' and ')})`;
-    return `${some(n, side)} you did not ask for ${verb(n, 'lands', 'land')}${where}`;
+  if (c.other) return phrase(c.on === 'lands' ? 'a different mod that blocks {mod} lands' : c.on === 'locked' ? 'the Fracturing Orb locks a different mod that blocks {mod}' : 'a different mod that blocks {mod} is removed', { mod: mods[0]! });
+  // The next part may want it: neither landed nor taken off is it one "you did not ask for".
+  const forNext = later?.side === side && c.as === 'junk' && !c.bone ? phrase('{junk} for part {n}', { junk: some(n, side), n: `${later.part}` }) : undefined;
+  if (forNext && c.on === 'lands') return at(phrase(n === 1 ? '{mod} lands' : '{mods} land', { mod: forNext, mods: forNext }));
+  if (forNext && c.on === 'removed') return phrase(n === 1 ? '{mod} is removed' : '{mods} are removed', { mod: forNext, mods: forNext });
+  if (c.on === 'locked') return c.said ?? phrase(`the Fracturing Orb locks ${c.as === 'low' ? 'the low roll of {mod}' : c.as === 'want' ? '{mod}' : `an unwanted ${side}${mods.length ? ' ({mod})' : ''}`}`, { mod: inRow(mods, ' and ') });
+  if (c.as === 'crafted') return phrase(c.on === 'lands' ? '{mod} lands' : '{mod} is removed', { mod: c.said! });
+  if (c.on === 'swapped') {
+    if (!c.side) return 'an unwanted modifier is swapped for another unwanted one';
+    const was = `${c.bone ? 'the desecrated' : 'an unwanted'} ${side} is swapped for`;
+    return c.level ? at('', `${was} one`) : `${was} another unwanted ${side}`;
   }
-  if (c.as === 'want') return `${mods.join(' and ')} ${verb(one, 'is', 'are')} removed`;
-  if (c.as === 'low') return `the low roll of ${mods.join(' and ')} is removed`;
-  if (c.bone) return `the desecrated ${side} is removed${c.as === 'inWay' ? ` (${mods.join(' and ')})` : ''}`;
-  if (c.as === 'inWay') return `a ${side} you did not want is removed (${mods.join(' and ')})`;
-  return `${some(n, side)} you did not want ${verb(n, 'is', 'are')} removed`;
+  if (c.on === 'lands') {
+    if (c.as === 'want') return phrase(c.either || one === 1 ? '{mod} lands' : '{mods} land', { mod: inRow(mods, c.either ? ' or ' : ' and '), mods: inRow(mods, ' and ') });
+    if (c.as === 'low') return phrase(one === 1 ? '{mod} lands below the tier you asked' : '{mods} land below the tier you asked', { mod: inRow(mods, ' and '), mods: inRow(mods, ' and ') });
+    if (c.as === 'inWay') return phrase('{junk} you did not ask for lands ({mod})', { junk: some(1, side), mod: inRow(mods, ' and ') });
+    return at(phrase(`{junk} you did not ask for ${verb(n, 'lands', 'land')}`, { junk: some(n, side) }));
+  }
+  if (c.as === 'want') return phrase(one === 1 ? '{mod} is removed' : '{mods} are removed', { mod: inRow(mods, ' and '), mods: inRow(mods, ' and ') });
+  if (c.as === 'low') return phrase('the low roll of {mod} is removed', { mod: inRow(mods, ' and ') });
+  if (c.bone) return c.as === 'inWay' ? phrase(`the desecrated ${side} is removed ({mod})`, { mod: inRow(mods, ' and ') }) : `the desecrated ${side} is removed`;
+  if (c.as === 'inWay') return phrase('{junk} you did not want is removed ({mod})', { junk: some(1, side), mod: inRow(mods, ' and ') });
+  return phrase(`{junk} you did not want ${verb(n, 'is', 'are')} removed`, { junk: some(n, side) });
 }
 
 /** Changes as one sentence. With none to name, an essence that only turns the item Rare, its mod already counted, says what a finish
  * means: a bare "Finished" read as the whole craft being done in the middle of a plan (2026-12-05 walkthrough). */
-export const changesWords = (all: readonly Change[], done: boolean): string => (all.length > 0
-  ? cap(`${all.map(changeWords).join(' · ')}${done ? ' — finished' : ''}`)
+export const changesWords = (all: readonly Change[], done: boolean, level?: 'item level' | 'modifier level', later?: Later): string => (all.length > 0
+  ? cap(`${inRow(all.map((c) => changeWords(c, level, later)), ' · ')}${done ? ' — finished' : ''}`)
   : done ? 'This part’s goal is reached' : 'Nothing that helps — the item counts the same as before');
 
 /**

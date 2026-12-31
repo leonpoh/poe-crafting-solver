@@ -1,6 +1,7 @@
 // A step card behind Hinekora's Lock, its results in two groups: the ones the plan uses the orb on when the Lock shows
 // them, and what the other move does when it shows anything else. The two were one list, so a result of the Exalted Orb
 // used instead stood under a Chaos Orb that can't give it (a scan of every card, 2026-12-29).
+import { inRow, phrase } from '../lib/gameText.ts';
 import type { ReactNode } from 'react';
 import { ABYSS_ESSENCE, HINEKORA_LOCK, isReforge } from '../lib/stateWords.ts';
 import { catalystsOf, moveName } from './cardWords.tsx';
@@ -81,7 +82,7 @@ export function LockGroup({ head, icon, p, off, meets = false, note, children }:
   return (
     <section className="fl-peek">
       <h4 className="fl-peek-h"><span className="sc-icons" aria-hidden="true">{icon}</span><span>{head}</span></h4>
-      {off && off.length > 0 && <p className="fl-peek-p">{`Turn off ${off.join(' and ')} first.`}</p>}
+      {off && off.length > 0 && <p className="fl-peek-p">{phrase('Turn off {omens} first.', { omens: inRow(off, ' and ') })}</p>}
       {p !== undefined && <p className="fl-peek-p">{`Chance: ${p} each time you use the Lock here. The results below add up to it.`}</p>}
       {meets && <p className="fl-peek-p">This can also give a result of the first list. The chance there counts both.</p>}
       {note}

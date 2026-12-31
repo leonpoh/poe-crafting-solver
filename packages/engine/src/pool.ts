@@ -113,3 +113,8 @@ export function itemFamilies(data: PatchData, item: ItemState): Set<string> {
 export function familyAvailable(data: PatchData, item: ItemState, mod: Mod): boolean {
   return !excluded(mod, itemFamilies(data, item));
 }
+
+/** The family every Mark of the Abyssal Lord carries in the data (`apply_pools.mjs`). */
+export const ABYSS_MARK_FAMILY = 'EssenceAbyss';
+/** The modifier an Essence of the Abyss puts on, for the next Desecration to replace. */
+export const isAbyssMark = (mod: Mod): boolean => mod.family === ABYSS_MARK_FAMILY && mod.source === 'perfect_essence';

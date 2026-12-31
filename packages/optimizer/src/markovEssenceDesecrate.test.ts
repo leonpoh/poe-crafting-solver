@@ -448,9 +448,9 @@ describe('markovFromItem — Perfect Essence as an MDP action (hand-computed)', 
     expect(r.expectedCost).toBeGreaterThan(15); // strictly dearer than the guaranteed-removal route
   });
 
-  it('is declined when its side is full and the removal could land elsewhere', () => {
-    // Prefixes full (NP1 + two junk) and the essence wants a prefix. Unconstrained, the removal might
-    // eat the suffix and leave no room, so the action isn't offered; a Sinistral omen makes it legal.
+  it('takes one of its own side when that side is full, whatever the other side holds', () => {
+    // Prefixes full (NP1 + two junk) and the essence wants a prefix: the removal is a prefix for certain, never the
+    // wanted suffix (tried in game 2026-12-31), so one essence finishes the item and no omen is worth a price.
     const three: ItemState = prare(
       [placed('NP1'), placed('J1'), placed('J2')], [placed('NS1')]);
     const withJunk: PatchData = {
@@ -459,14 +459,14 @@ describe('markovFromItem — Perfect Essence as an MDP action (hand-computed)', 
         ['J1', mk('J1', 'prefix', 'Fj1', 'normal')], ['J2', mk('J2', 'prefix', 'Fj2', 'normal')]]),
     };
     const noOmen: Prices = { currency: { exalt: 1, annul: 1, chaos: 99, perfect_essence: 15 }, omens: {} };
-    const rNo = markovFromItem(withJunk, noOmen, three, [{ modId: 'NS1' }, { modId: 'PE1' }]);
-    const startNo = rNo.nodes.find((nd) => nd.isStart)!;
-    expect(startNo.action).not.toMatchObject({ currency: 'perfect-essence' });
+    const spare = { prefixes: 2, suffixes: 2 };
+    const rNo = markovFromItem(withJunk, noOmen, three, [{ modId: 'NS1' }, { modId: 'PE1' }], { spare });
+    expect(rNo.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'perfect-essence', target: 'PE1' });
+    expect(rNo.expectedCost).toBeCloseTo(15, 9);
 
-    const withOmen: Prices = { ...noOmen, omens: { OmenofSinistralCrystallisation: 0 } };
-    const rYes = markovFromItem(withJunk, withOmen, three, [{ modId: 'NS1' }, { modId: 'PE1' }]);
-    const hasEssence = rYes.nodes.some((nd) => nd.action?.currency === 'perfect-essence');
-    expect(hasEssence).toBe(true);
+    const withOmen: Prices = { ...noOmen, omens: { OmenofSinistralCrystallisation: 1, OmenofDextralCrystallisation: 1 } };
+    const rYes = markovFromItem(withJunk, withOmen, three, [{ modId: 'NS1' }, { modId: 'PE1' }], { spare });
+    expect(rYes.nodes.find((nd) => nd.isStart)!.action).toEqual({ currency: 'perfect-essence', target: 'PE1' });
   });
 
   it('rejects a perfect-essence target that is not in the base essence pool', () => {

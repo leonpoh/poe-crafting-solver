@@ -39,16 +39,15 @@ describe('the Essence of the Infinite picks an attribute', () => {
     }
   });
 
-  // Three wanted prefixes and one junk suffix: the omen takes the suffix, a third of the essences land Intelligence, and
-  // a wrong attribute is the only suffix the next one takes. Three tries on average.
+  // Three wanted prefixes and one junk suffix: the omen takes the suffix and a third of the essences land Intelligence. A
+  // wrong attribute is the item's crafted modifier, and the game takes no second essence while it is there, though it is the
+  // only suffix the omen leaves to remove (the maintainer, 2026-12-31). A plan did that for some hours, at 33 (three tries).
   const ONLY: Prices = { currency: { [`essence:perfect:${pct('Intelligence')}`]: 10 }, omens: { OmenofDextralCrystallisation: 1 } };
   const full = item('Amulets', 'rare', ['IncreasedLife', 'IncreasedMana', 'BaseSpirit'].map((x) => put(`Amulets/${x}`)), [put('Amulets/FireResistance')]);
-  it('is tried again over its own wrong attribute: three tries at 11 each', () => {
+  it('is never used again over its own wrong attribute', () => {
     const r = markovFromItem(data, ONLY, full, [...full.prefixes.map((p) => ({ modId: p.modId })), { modId: pct('Intelligence') }],
-      { tolerance: 1e-12, replay: { runs: 20_000, seed: 4, emulator: new GameEmulator(data).emulate } });
-    expect(r.expectedCost).toBeCloseTo(33, 6);
-    if (!r.replay?.ok) throw new Error(`no replay: ${r.replay ? r.replay.reason : 'absent'}`);
-    expect(Math.abs(r.replay.meanCost - 33) / r.replay.stdErr).toBeLessThan(4);
+      { tolerance: 1e-12 });
+    expect(r.feasible).toBe(false);
   });
 
   it.each([true, false])('a two-attribute armour from white plays out at its stated cost (game emulator: %s)', (emulated) => {

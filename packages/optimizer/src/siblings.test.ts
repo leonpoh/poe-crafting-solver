@@ -26,6 +26,10 @@ describe('family siblings — crafts that have none are untouched', () => {
   // Level), which was meant to move them. With that rule alone switched off, every one still matched its old recording.
   // All but the desecrated target's re-recorded 2026-12-31: a bone settles its side first and offers one desecrated
   // modifier for certain (bone.ts), which was meant to move them. With bones left out, every one cost the same before and after.
+  // The held Rare's Perfect Essence entry again, 2026-12-31: a full side makes its own room whatever the other side holds
+  // (tried in game), which moved the bare item's cost by 2 parts in 100 million.
+  // And once more, 2026-12-31: that craft wants the Mark of the Abyssal Lord, whose essence the game refuses on an item with a
+  // desecrated modifier, so the bare item's cost went from 273 to 531. With that rule alone switched off it still matched.
   // On the sheet it was recorded on: the frozen sheet without the prices added 2026-12-03.
   const asRecorded = loadFrozenPricesAsRecorded();
 

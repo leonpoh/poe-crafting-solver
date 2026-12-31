@@ -43,6 +43,13 @@ export function cheapestZeroWay(costs: Readonly<Record<ZeroWay, number | undefin
   return (['buy', 'locked'] as const).reduce<ZeroWay>((a, w) => ((costs[w] ?? Infinity) < costs[a]! ? w : a), 'roll');
 }
 
+/** The slots a side a base bought to be fractured may use, as its search asks: four in all, shared as evenly as the item allows. */
+function fourOn(limits: { readonly prefixes: number; readonly suffixes: number }): { prefix: number; suffix: number } {
+  const most = { prefix: limits.prefixes, suffix: limits.suffixes };
+  while (most.prefix + most.suffix > MODS_TO_FRACTURE) most[most.prefix > most.suffix ? 'prefix' : 'suffix']--;
+  return most;
+}
+
 /**
  * The trade search for a Rare to fracture: the mod at its tier or better, rolled (no orb locks a desecrated mod, and one an
  * Essence made keeps the item's one crafted slot), nothing else desecrated (the orb counts only the mods it can lock), and
@@ -55,8 +62,7 @@ export function fractureSearch(
 ): { readonly search: Omit<TradeSearch, 'league'>; readonly loose: boolean } | undefined {
   const { search, loose, classless } = gearSearch(trade, data, baseId, [[{ modId: want.modId, tierDisplay: want.tierDisplay }]], [], shown, undefined, true);
   if (classless || search.stats.length === 0) return undefined;
-  const most = { prefix: limits.prefixes, suffix: limits.suffixes };
-  while (most.prefix + most.suffix > MODS_TO_FRACTURE) most[most.prefix > most.suffix ? 'prefix' : 'suffix']--;
+  const most = fourOn(limits);
   const require = [...emptySlots('prefix', limits.prefixes - most.prefix).require, ...emptySlots('suffix', limits.suffixes - most.suffix).require];
   const without = [FRACTURED_COUNT, ...DESECRATED_COUNTS, ...craftedForms(trade, search.stats), ...addedLines(trade, data, baseId, [want.modId])];
   return { search: { ...search, rarity: 'rare', minItemLevel: level, craftable: true, ...(require.length ? { require } : {}), without }, loose: loose || readsLikeOthers(trade, data, baseId, [want.modId]) };
@@ -69,7 +75,7 @@ interface Stage { readonly spec: StageSpec; readonly result: SolveResult }
  * before them. `buy` keeps a step 0, its cards starting at the orb; `locked` has none, only the base and the
  * Annulments that clear it. Null when the plan has no step 0.
  */
-export function boughtWayPlan(stages: readonly Stage[], way: BoughtWay, price: number, p: StepZeroPrices, rune = 0): { readonly stages: Stage[]; readonly first: number } | null {
+export function boughtWayPlan(stages: readonly Stage[], way: BoughtWay, price: number, p: StepZeroPrices, limits: { readonly prefixes: number; readonly suffixes: number }, rune = 0): { readonly stages: Stage[]; readonly first: number } | null {
   const [s0, ...rest] = stages;
   const zero = s0?.spec.zero;
   const want = s0?.spec.req.targets[0];
@@ -92,7 +98,9 @@ export function boughtWayPlan(stages: readonly Stage[], way: BoughtWay, price: n
   // The bought base as the one state of a roll with nothing left to do: the lock-in's cards are drawn from it (LockIn.tsx).
   const end = s0.result.markov.nodes.find((n) => n.isGoal && n.present.length > 0);
   if (!end) return null;
-  const side = zero.side === 'prefix' ? { junkPrefixes: 1, junkSuffixes: 2 } : { junkPrefixes: 2, junkSuffixes: 1 };
+  // An amulet of five prefixes and one suffix was drawn with two suffixes (2026-12-31).
+  const most = fourOn(limits);
+  const side = { junkPrefixes: most.prefix - (zero.side === 'prefix' ? 1 : 0), junkSuffixes: most.suffix - (zero.side === 'suffix' ? 1 : 0) };
   const node: EnginePolicyNode = { key: 'bought', present: end.present, blocked: [], ...side, rarity: 'rare', isStart: true, isGoal: true, expectedCost: 0, depth: 0, visitRate: 1 };
   const markov = withGraph(s0.result.markov, { nodes: [node], edges: [] }, { expectedCost: bought.cost - price - rune }, ['replay']);
   return {

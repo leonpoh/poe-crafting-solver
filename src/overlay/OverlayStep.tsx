@@ -6,6 +6,7 @@
 //
 // LevelLadder draws this in place of its usual step card when the page runs in the overlay app (`?overlay=1`).
 import { Fragment, type ReactNode } from 'react';
+import { inRow } from '../lib/gameText.ts';
 import type { MiniLine } from '../simple/MiniCard.tsx';
 
 /** How a result reads at a glance: it lands a mod you asked for, only junk, finishes, or starts over. */
@@ -47,6 +48,9 @@ export function changedLines(shown: readonly MiniLine[]): readonly MiniLine[] {
   const delta = shown.filter((l) => l.added || l.removed);
   return delta.length > 0 ? delta : shown;
 }
+
+/** A tile's mods for its button's label, kept apart: joined by hand, French said the junk suffix beside a low roll was the low one. */
+export const tileWords = (lines: readonly MiniLine[]): string => inRow(lines.map((l) => l.t), ', ');
 
 export function OverlayStep({ num, from, orb, use, outs }: {
   num: string; from: ReactNode; orb: ReactNode; use: string; outs: readonly OverlayOut[];

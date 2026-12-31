@@ -16,20 +16,19 @@ import type { RouteTable } from '../../packages/optimizer/src/markovRoute.ts';
 import { voidTier } from '../../packages/optimizer/src/flux.ts';
 import { forgetOwnOptions, keepOwnOptions, takeOwnOptions } from './exampleOptions.ts';
 import { DESECRATIONS, NEW_CRAFT_OPTIONS, gatedKey, optionsOf, weighingKey, withOrbOptions, type OrbOptions } from './orbOptions.ts';
-import { finishReader } from './realFinish.ts';
+import { finishReader, realIn } from './realFinish.ts';
 import { heldDone } from './heldDone.ts';
 import { billOf, echoesPriceOf, replayFrom, wholeBuys, withMore, type WholeBuys } from './wholeBuys.ts';
 import { countedSlots, markedUse, wantedCount } from './cardWords.tsx';
-import { withNumbers } from './withNumbers.ts';
-import { carriedIndex, carriedStep, carriedValues, drawable, endingsOnce, indexEndings, knownEndings, landedEndings, nextTask, okayEndings, startsOf, type Ending, type Junk, type Starts } from './carry.ts';
+import { carriedIndex, carriedStep, carriedValues, drawable, endingsOnce, knownEndings, nextTask, startsOf, type Ending, type Junk, type Starts } from './carry.ts';
 import { knownOver, overOnce, withTrueRestart } from './trueRestart.ts';
 import { onTrueTable } from './trueTable.ts';
 import { lookUp, recall, remember, sendPlan } from './serverCache.ts';
 import { createSolver, solve, isAppUpdated, isCancelled, type SolveHandle } from '../lib/engineClient.ts';
-import { currentText } from '../lib/gameText.ts';
+import { currentText, inRow } from '../lib/gameText.ts';
 import { afterPreview, barPercent, parallelSolvers, runInLanes, searchFraction, stepsProgress } from './parallel.ts';
 import type { SolveProgress, SolveRequest, SolveResult } from '../lib/solve.ts';
-import type {
+import type { EnginePolicyNode,
   EngineMarkovResult, EngineMod, EnginePlan, EngineResult, ExistingItem, ItemModInput, TargetInput,
 } from '../lib/engineTypes.ts';
 import { readPastedItem, itemModsFrom } from '../lib/pasteItem.ts';
@@ -70,6 +69,9 @@ import { readAgainst as readAgainstData, withoutTree } from './readAgainst.ts';
 import { PlanMap } from './PlanMap.tsx';
 import { ClearFirst, StartWhite, WholeKept, keptFlag } from './ladderContext.ts';
 import { LevelLadder, PART_DONE, type PartDone } from './LevelLadder.tsx';
+import { withOthers, type Did } from './cardFacts.ts';
+import { namedBetween } from './cardResults.ts';
+import { planView } from './planView.ts';
 import { PLAN_GOTO, gotoCard, inOverlay, watchCopies, type PlanGoto } from '../overlay/overlayEvents.ts';
 import { appOpener } from '../overlay/inApp.ts';
 import { OverlayBridge } from '../overlay/OverlayBridge.tsx';
@@ -93,7 +95,7 @@ import { RecipeHead, RecipeLayout, usePlanView } from './RecipeLayout.tsx';
 import { ModBrowser } from './ModBrowser.tsx';
 import { ItemUnread, NoModFound } from './NothingFound.tsx';
 import { readableNow, usePasteLanguages, whenReadable } from './pasteLang.ts';
-import { chanceWords, cyclesOf, itemsOf, levelsOf, lowerFirst, modName, modWords, namedStep, playsFracturingOrb, recipeLines, setBoneKind, movesOf, shoppingList, walkOf, walkthrough, withCleanItem, wordLines, LADDER_CARDS } from './words.ts';
+import { chanceWords, itemsOf, levelsOf, lowerFirst, modName, modWords, namedStep, playsFracturingOrb, recipeLines, saidOf, setBoneKind, movesOf, shoppingList, walkOf, walkthrough, withCleanItem, wordLines, LADDER_CARDS } from './words.ts';
 import { desecrationBoneFor } from '../../packages/engine/src/probability.ts';
 import { hiddenTwin, perfectTwinsOf, twinOf, twinsOf, twinTier, withTwins } from './essenceTwins.ts';
 import { abyssMarkKeys, craftedLocked, emotionKeys, emotionSlot, notFromEssence, splitCraftedSlot, type EmotionSlot } from './craftedSlot.ts';
@@ -108,6 +110,7 @@ import { perUnit } from './PriceBox.tsx';
 import { inDivine as inDiv, keptField, typedField, typedParts } from './priceField.ts';
 import { PriceFieldBox } from './PriceFieldBox.tsx';
 import { impossible } from './impossible.ts';
+import { lockedMods, wantLocked, type LockAsk } from './lockedWanted.ts';
 import { keepMods, offeredMods } from './keepMods.ts';
 import { BasePicker } from './BasePicker.tsx';
 import { EXAMPLES, type Example } from './examples.ts';
@@ -150,6 +153,7 @@ import { LEFT_OUT, OPEN_FROM_PARAM, PLAN_PARAM, PLAN_PATCH_BEFORE, TODAY_PARAM, 
 import { servedToday } from './todayPlan.ts';
 import { BASE_PLACEHOLDER_DIV, CRAFT_KEY, NEW_CRAFT_SPARE, SHARE_PARAM, craftLink, decodeCraft, encodeCraft, fingerprint, linkedPayload, readStored, writeStored, type SharedCraft } from './share.ts';
 import { essenceFirst, ordersToTry as chooseOrders, placesOf, type Order } from './orders.ts';
+import { handOver, landsForNext, partsFit, type Part } from './handOver.ts';
 import { asideOf, heldPartTwo, mayBeDearer, shapeOf, type AsideOrder } from './newBasePlans.ts';
 import { fractureRoll, fractureShape, stepZeroBuys, stepZeroCost, stepZeroPrices, stepZeroSpread, type StepZero } from './fractureFirst.ts';
 import { savedFracture, savedRestart, stepZeroOnly, todayZero, stepTwoBeforeGroups } from './savedFracture.ts';
@@ -158,10 +162,11 @@ import { mineKey, readSaved, toggleMine } from './libraryBrowse.ts';
 import { plainFirst, startTier } from './modPick.ts';
 import { partOf, REDO_WORDS, type Redo, type StageSpec } from './stageSpec.ts';
 import { baseRows, FindBases, type BaseRow, type FindBasesProps, type InUse } from './FindBases.tsx';
+import { FractureChoice, type FractureRow, type PlanNow } from './FractureChoice.tsx';
 import { plansFor } from './boughtPlans.ts';
 import { StepZeroHint, StepZeroWays, type ZeroPrices } from './StepZeroWays.tsx';
 import { boughtWayPlan, type BoughtWay } from './stepZeroWays.ts';
-import { compareBases } from './compareBases.ts';
+import { compareBases, type BaseResult } from './compareBases.ts';
 import { assemble, withoutStartOver, redoCost, restartable, splitStepTwos, weighsRestarts, type StageJob } from './restartStep.ts';
 import { ModPickRow, RarestToggle, RarityLine, RarityNote, useModChances } from './ModRarity.tsx';
 import { modChance, rarestFirst } from './rarity.ts';
@@ -366,6 +371,9 @@ function carryOver(eng: Engine, plan: PlanResult): PlanResult {
   return stages === plan.stages ? plan : { ...plan, stages };
 }
 
+/** A step as the hand-over reads it (handOver.ts). */
+const partIn = ({ spec, result }: Pick<StageResult, 'spec' | 'result'>): Part => ({ req: spec.req, title: spec.title.k, tossed: setAsideFirst(result.markov) });
+
 /** `s2` from where `s1` really leaves the item, itself carried from `s0` where it is a middle step; `s2` as it is where that can't be read. */
 function carryAfresh(eng: Engine, s1: StageResult, s2: StageResult, s0?: StageResult): StageResult {
   const m1 = s1.solved ?? s1.result.markov;
@@ -376,24 +384,16 @@ function carryAfresh(eng: Engine, s1: StageResult, s2: StageResult, s0?: StageRe
   const starts = s1.carry && s0?.result.markov.routes ? startsOf(s0.result.markov.routes, t1) ?? undefined : undefined;
   // A big step 1 has its endings worked out in turns (`carryLater`), and is carried once they are known; so has a big
   // step 2 how often it starts over.
-  const ended = knownEndings(t1, starts);
   const over = knownOver(t2);
-  if (!ended || !over) return s2;
-  // What part 1 left on the other side is now and then a mod part 2 wants (`landedEndings`).
-  const plain = landedEndings(ended, t2);
-  // "Anything except mods I don't want": what part 1 left on the other side is mostly okay, and kept.
-  // A rune socketed last names its parts otherwise: its middle one was read as the prefixes' (2026-12-30).
-  const other = /\.suffixes$|\.rl2$/.test(s2.spec.title.k) ? 'suffix' : 'prefix';
-  const read = t2.rolls ? plain : okayEndings(plain, t2, other, okayShare(eng, s2.spec.req, other));
-  const found = read !== plain && read.length ? indexEndings(t2, read) : null;
-  const ends = found ? read : plain;
-  const at = found ?? (ends.length ? indexEndings(t2, ends) : null);
+  const hand = over && handOver({ ...partIn(s1), routes: t1 }, { ...partIn(s2), routes: t2 }, starts, (side) => okayShare(eng, s2.spec.req, side));
+  if (!over || !hand) return s2;
   // Some ending is no item step 2 can price (a step-1 essence copy beside a rolled mod of its family, 2026-12-10):
   // the cost stays the clean Rare's, but "Go on to goal N" still opens step 2 drawn from the item clicked, where it can.
-  if (!at) return { ...s2, fromEnding: routesFrom(eng, t1, s2.result.markov) };
+  if (hand === 'unread') return { ...s2, fromEnding: routesFrom(eng, t1, s2.result.markov) };
+  const { ends, at, side: other } = hand;
   // The library's cards and a shared link's preview add the plan up with this same sum (fillCore.mjs `cheapestWay`).
   const side = { bound: m1.bound, routes: t1, flux: m1.flux, starts, more: s1.carry && s1.result.markov.expectedCost - m1.expectedCost };
-  const carried = carriedStep(side, s2.result.markov, ends === read && read !== plain ? ends : undefined);
+  const carried = carriedStep(side, s2.result.markov, hand.asOkay ? ends : undefined);
   if (!carried) return s2;
   const { cost, restart } = carried;
   // Where the plan starts over, back to where step 1 really ends: every item costs what that makes it (trueRestart.ts).
@@ -518,6 +518,9 @@ function cheapest(plans: readonly PlanResult[], extra: (p: PlanResult) => number
 
 /** Read a paste; if it has no item header, read its lines against the chosen base (readAgainst.ts). */
 const readAgainst = (eng: Engine, text: string, baseId: string, level: number, runes: readonly string[]) => readAgainstData(eng.data, text, baseId, level, runes);
+/** The pasted item the player starts from, once its text names a base. */
+const readStart = (eng: Engine, text: string, baseId: string, level: number, runes: readonly string[]) =>
+  (text.trim() && (readPastedItem(eng.data, text) || looseItem(eng.data, englishItemText(text)).baseName !== undefined) ? readAgainst(eng, text, baseId, level, runes) : null);
 
 
 /** "Boots_dex_int" → "Boots · Evasion + Energy Shield"; real game names are kept. */
@@ -617,6 +620,8 @@ function Planner({ eng }: { eng: Engine }) {
     init?.baseName ? { id: init.baseId, name: init.baseName } : null);
   /** The mods the player named. What is planned (`targets`) adds the mods left okay for the other slots (avoidMods.ts). */
   const [named, setTargets] = useState<Target[]>(() => (init?.targets ?? []).map((t) => ({ ...t })));
+  /** The pasted item's fractured mods the page added to the list by itself (lockedWanted.ts). */
+  const [lockedAdded, setLockedAdded] = useState<readonly string[]>([]);
   /** Lines of the pasted target no mod of this base (with its runes) matches at that value. */
   const [unread, setUnread] = useState<string[]>([]);
   /** What the last base picked could not take over from the one before (keepMods.ts), until the next craft. */
@@ -704,8 +709,7 @@ function Planner({ eng }: { eng: Engine }) {
   // An item copied off a site or typed out counts too, once it names its base (looseLines.ts).
   // Read with the runes the item names, as the target is, so a rune's own mods (Chronomancy…) are read.
   const readable = usePasteLanguages(startText, targetText);
-  const startReading = useMemo(() => (startMode === 'paste' && startText.trim() && (readPastedItem(eng.data, startText) || looseItem(eng.data, englishItemText(startText)).baseName !== undefined)
-    ? readAgainst(eng, startText, baseId, level, runes) : null),
+  const startReading = useMemo(() => (startMode === 'paste' ? readStart(eng, startText, baseId, level, runes) : null),
   // eslint-disable-next-line react-hooks/exhaustive-deps -- readable: another language's words have loaded (pasteLang.ts)
   [eng, startMode, startText, baseId, level, runes, readable]);
   const effectiveBase = startMode === 'paste' && startReading?.baseId ? startReading.baseId : baseId;
@@ -784,6 +788,27 @@ function Planner({ eng }: { eng: Engine }) {
   }, [eng, effectiveBase]);
 
   // Read the target paste into target rows (and runes it names).
+  /** What lockedWanted.ts asks of the page: the mods it lists for the item's base, and whether a list can be made at all. */
+  const lockAsk = (r: ReturnType<typeof readStart>): LockAsk => {
+    const id = r?.baseId ?? baseId;
+    const { prefixes, suffixes } = offeredMods(eng.data, id, runes);
+    const all = [...prefixes, ...suffixes];
+    return { mods: all, possible: (list) => impossible({ data: eng.data, prices: eng.prices, baseId: id, level: r?.level ?? level, runes, mods: all, targets: list, textOf: modText }) === undefined };
+  };
+  /** The player pastes, or edits, the item they start from: its fractured mods are wanted, as nothing takes them off. */
+  const pasteText = useRef(startText);
+  const changeStart = (text: string): void => {
+    setStartText(text);
+    pasteText.current = text;
+    whenReadable(text, () => {
+      // Another language's words can load after the next paste.
+      if (pasteText.current !== text) return;
+      const r = readStart(eng, text, baseId, level, runes);
+      const next = wantLocked(named, lockedAdded, r, lockAsk(r));
+      if (next.targets !== named) setTargets(next.targets);
+      setLockedAdded(next.added);
+    });
+  };
   const readTarget = (text = targetText, onBase = effectiveBase, atLevel = effectiveLevel): void => {
     // A plain item held can't become one the Genesis Tree grew: a wanted copy's tree mods are then said to be unread.
     const heldPlain = startMode === 'paste' && startReading?.baseId !== undefined && eng.data.bases.get(onBase)?.genesis === undefined;
@@ -807,13 +832,16 @@ function Planner({ eng }: { eng: Engine }) {
     const settled = wanted.filter((row) => row.assumed);
     // An essence mod that also rolls is listed (and kept) as the rolled one; the solve asks for either.
     const list = [...mods.prefixes, ...mods.suffixes];
-    setTargets(settled.map((row) => {
+    const asked: Target[] = settled.map((row) => {
       const t = { modId: row.assumed!.modId, tierDisplay: row.tierDisplay ?? row.assumed!.best };
       const mod = modById.get(t.modId);
       const twin = mod?.source === 'essence' ? twinOf(mod, list) : undefined;
       const tier = mod && twin ? twinTier(mod, t.tierDisplay, twin) : undefined;
       return twin && tier !== undefined ? { modId: twin.id, tierDisplay: tier } : t;
-    }));
+    });
+    // The item it is made from keeps its fractured mods, whether or not the pasted target has them.
+    const withLocks = startMode === 'paste' ? wantLocked(asked, [], startReading, lockAsk(startReading)) : { targets: asked, added: [] };
+    setTargets(withLocks.targets); setLockedAdded(withLocks.added);
     // Say which lines were not read, rather than leave them off the list in silence.
     setUnread([...r.unresolved, ...r.rows.filter((row) => !row.assumed || !wanted.includes(row)).map((row) => row.lines.join(' / '))]);
   };
@@ -840,6 +868,10 @@ function Planner({ eng }: { eng: Engine }) {
     setTargets(withoutTarget(named, row.modId, { slot: row.slot }));
     setPicked(picked.filter((id) => id !== row.modId));
   };
+  const locks = lockedMods(startReading, [...mods.prefixes, ...mods.suffixes]);
+  const isLocked = (id: string): boolean => locks.some((l) => l.modId === id);
+  /** The fractured mods of the pasted item the player doesn't ask for: the plan counts them as junk that never comes off. */
+  const notAsked = locks.filter((l) => !named.some((t) => l.same.includes(t.modId)));
   /** One target's row. A plain function, not a component, so a re-render never remounts its controls. */
   const targetRow = (t: Target) => {
     const mod = modById.get(t.modId);
@@ -857,6 +889,7 @@ function Planner({ eng }: { eng: Engine }) {
           )}
           {nameOf(t.modId)}
           {mod && <RarityLine data={eng.data} baseId={effectiveBase} level={effectiveLevel} runes={runes} mod={mod} tierDisplay={t.tierDisplay} />}
+          {isLocked(t.modId) && <div className="s-fine" data-testid="locked-wanted"><b className="s-locked">{T.t('locked.on')}</b> {T.t(lockedAdded.includes(t.modId) ? 'locked.added' : 'locked.stays')}</div>}
         </td>
         <td className="s-muted">{sideOf(t.modId) && T.t(`side.${sideOf(t.modId)}`)}</td>
         <td>
@@ -1199,7 +1232,7 @@ function Planner({ eng }: { eng: Engine }) {
         .reduce<(typeof sib.tiers)[number] | undefined>((a, x) => (a && a.display > x.display ? a : x), undefined);
       if (sib && sibTier) return fillValues(sibTier.text ?? sib.text, sibTier.values);
       const either = eitherOf(text);
-      return either ? [[...new Set(either.map((x) => itemLook.wanted(x).join(', ')))].join(' or ')] : wordLines(text, asked.modById.values());
+      return either ? [inRow([...new Set(either.map((x) => itemLook.wanted(x).join(', ')))], ' or ')] : wordLines(text, asked.modById.values());
     },
     tier: (text: string, asked: number, side?: 'prefix' | 'suffix'): GameTier => {
       const t = askedOf(text, side);
@@ -1299,9 +1332,8 @@ function Planner({ eng }: { eng: Engine }) {
     // Only mods an orb can roll at this item level: one that only a bone or an essence makes never lands there by itself.
     // Nor one a part after the next is for: to the next it is junk. With a rune socketed last, part 1 offered part 3's mod as one to
     // go on with, and part 2 opened on another item's card (2026-12-30).
-    const asks = (i: number, id: string): boolean => all[i]?.spec.req.targets.some((x) => x.modId === id) === true;
-    const forLater = (id: string): boolean => !asks(all.indexOf(st) + 1, id) && all.some((_, i) => i > all.indexOf(st) + 1 && asks(i, id));
-    const laterMods = later ? asked.targets.filter((t) => sideOf(t.modId) === later && !held.includes(t.modId) && rollsHere(t, req) && !forLater(t.modId))
+    const next = all[all.indexOf(st) + 1], forNext = next && landsForNext(req, next.spec.req);
+    const laterMods = later ? asked.targets.filter((t) => sideOf(t.modId) === later && !held.includes(t.modId) && rollsHere(t, req) && forNext?.has(t.modId) !== false)
       // One for all the mods left okay: which one landed changes nothing in the plan (a list of 14, none of which opened a card, 2026-12-29).
       .map((t) => (t.okay ? { text: OKAY_TEXT[later], side: later, id: `${t.modId.split('/')[0]}/Okay_${later}_1`, upTo: t.need ?? 1 } : { text: modText(t.modId), side: later, id: t.modId, ...(rollsLow(t, req) ? { low: true } : {}) }))
       .filter((x, i, all) => all.findIndex((y) => y.text === x.text) === i) : [];
@@ -1663,8 +1695,8 @@ function Planner({ eng }: { eng: Engine }) {
   const sourceOfMod = (id: string): string | undefined => (modById.get(id) ?? eng.data.mods.get(id))?.source;
 
   /** `t` rolled alone on a white base, without a Desecration (step 2 keeps it) or a Fracturing Orb. */
-  const rollAlone = (t: { readonly modId: string; readonly tierDisplay: number }): SolveRequest => withOrbOptions({ kind: 'lab', from: { baseId: effectiveBase, level: effectiveLevel }, targets: [{ modId: t.modId, tierDisplay: t.tierDisplay }],
-    runes, effort: { ...effort, fractureOrb: false }, ...qualityReq,
+  const rollAlone = (t: { readonly modId: string; readonly tierDisplay: number }, aside = false): SolveRequest => withOrbOptions({ kind: 'lab', from: { baseId: effectiveBase, level: effectiveLevel }, targets: [{ modId: t.modId, tierDisplay: t.tierDisplay }],
+    runes, effort: { ...effort, fractureOrb: false }, ...(aside ? whiteQualityReq : qualityReq),
     // A jewel holding a crafted mod takes no Fracturing Orb, so its lock is rolled without a liquid emotion.
     excluded: [...DESECRATIONS, ...emotionKeys(eng.data.bases.get(effectiveBase))], baseCost: baseEx ?? 0 }, orbOpts);
 
@@ -1741,20 +1773,26 @@ function Planner({ eng }: { eng: Engine }) {
     }
     return r && r.markov.feasible && r.markov.bound === 'exact' && Number.isFinite(r.markov.expectedCost) ? r.markov.expectedCost + (baseEx ?? 0) : null;
   };
+  /** The steps from a base got for the craft, whatever the player pasted. */
+  const asideSteps = (order: Order, lock?: LockedMod): StageSpec[] => buildStagesAsked(order, lock, !!startItem).map((spec) => (startItem ? { ...spec, aside: true as const } : spec));
   /** Work out every way of using each priced base (compareBases.ts); `finish` is what a plan costs besides its steps (quality, runes, a Perfect Flux). */
-  const compareBought = (finish: (p: PlanResult) => number, white: number): FindBasesProps<PlanResult>['compare'] => (priced, update, signal) => compareBases<StageSpec, PlanResult>(
+  const compareBought = (finish: (p: PlanResult) => number, white: number, each = false): FindBasesProps<PlanResult>['compare'] => (priced, update, signal) => compareBases<StageSpec, PlanResult>(
     priced.flatMap((base) => {
       const target = planT.find((t) => t.modId === base.modId && t.slot === undefined);
       return target ? plansFor(base, target, {
-        baseId: effectiveBase, level: effectiveLevel, runes, sideOf, onMagic: magicLimits(limits), textOf: askedText, sheet: eng.prices.currency, options: orbOpts, runeCost: runesPrice(runes, eng.prices.currency),
-        whole: () => buildStagesAsked('whole')[0]!,
-        fracture: (t, zero, roll) => buildStagesAsked('fracture', { target: t, zero, roll }),
+        baseId: effectiveBase, level: effectiveLevel, runes, sideOf, limits, onMagic: magicLimits(limits), textOf: askedText, sheet: eng.prices.currency, options: orbOpts, runeCost: runesPrice(runes, eng.prices.currency),
+        rollAlone: (t) => rollAlone(t, !!startItem),
+        // Beside a pasted item, the steps a new white base gets: that item is set aside.
+        whole: () => asideSteps('whole')[0]!,
+        fracture: (t, zero, roll) => asideSteps('fracture', { target: t, zero, roll }),
         rollOut: emotionKeys(eng.data.bases.get(effectiveBase)), forged: wantsForged(planT, sourceOfMod),
       }) : [];
     }), white, {
-      update, signal,
+      update, signal, each,
       settle: async (stages, p) => {
         const plan: PlanResult = { order: p.shape === 'whole' ? 'whole' : 'fracture', stages };
+        // Its parts follow each other, or it is no plan (handOver.ts).
+        if (!partsFit(stages.map(partIn), (x, y) => eng.data.mods.get(x)?.text === eng.data.mods.get(y)?.text)) return null;
         // Step 2 is read from where step 1 really ends, as every plan on the page is.
         await carryLater([plan], () => !signal.aborted, () => undefined);
         const cost = planTotal(carryOver(eng, plan)).cost;
@@ -1801,7 +1839,7 @@ function Planner({ eng }: { eng: Engine }) {
   /** A clean form on this base: no mods, runes, quality or results. */
   const clearTo = (id: string, name?: string): void => {
     setBaseId(id); setPastedBase(name ? { id, name } : null);
-    setTargets([]); setUnread([]); setRunes([]); setPlans([]); setTargetText(''); setQuality(''); setNotKept(null);
+    setTargets([]); setLockedAdded([]); setUnread([]); setRunes([]); setPlans([]); setTargetText(''); setQuality(''); setNotKept(null);
   };
   /**
    * The player picks a base. The one already chosen changes nothing. Another of the same family (Ruby Ring, Sapphire
@@ -2137,11 +2175,14 @@ function Planner({ eng }: { eng: Engine }) {
     };
     /** A white base's plans, worked out last for a pasted item whose own plan may cost more (newBasePlans.ts). */
     let asides: Order[] = [];
+    const sameText = (x: string, y: string): boolean => eng.data.mods.get(x)?.text === eng.data.mods.get(y)?.text;
     const asidePlan = (order: Order): PlanResult[] => {
       const got = planUnder(order, asideOf(order));
       return got ? [got] : [];
     };
-    const plansNow = (): PlanResult[] => [...shapes.flatMap((order) => planOf(order) ?? []), ...asides.flatMap(asidePlan)];
+    /** A plan whose parts do not follow each other is none, while another does (handOver.ts). */
+    const sound = (all: PlanResult[]): PlanResult[] => { const fit = all.filter((p) => partsFit(p.stages.map(partIn), sameText)); return fit.length ? fit : all; };
+    const plansNow = (): PlanResult[] => sound([...shapes.flatMap((order) => planOf(order) ?? []), ...asides.flatMap(asidePlan)]);
     /** Show every order whose steps are all back, as soon as they are: the first answer needn't wait for the rest. */
     const publish = (): void => {
       if (runIdRef.current !== runId) return;
@@ -2501,7 +2542,7 @@ function Planner({ eng }: { eng: Engine }) {
     craftCodeRef.current = craftCode;
     if (craftCode !== firstCode.current) forgetOpened();
   }, [craftCode]);
-  const [copied, setCopied] = useState<'saving' | 'yes' | 'bought' | 'craft' | 'unsaved' | null>(null);
+  const [copied, setCopied] = useState<'saving' | 'yes' | 'bought' | 'before' | 'craft' | 'unsaved' | null>(null);
   /**
    * The link to this craft. With the plan on screen worked out (and still the craft's), the plan is saved on the
    * server for good and the link names it, so it opens exactly this plan; otherwise the link carries the craft,
@@ -2528,7 +2569,7 @@ function Planner({ eng }: { eng: Engine }) {
     // A plan from a bought base is not the one saved: the button said "it opens this exact plan" under a line saying it does not (2026-12-30).
     // A plan on screen the server would not keep (offline, full, refused): the link still opens the craft, and
     // the button says the plan itself did not go with it, rather than reading like any craft-only link.
-    const done = (): void => { setCopied(id ? (using && using.key === solved?.key ? 'bought' : 'yes') : current ? 'unsaved' : 'craft'); setTimeout(() => setCopied(null), id || !current ? 5000 : 10000); };
+    const done = (): void => { setCopied(id ? (using && using.key === solved?.key ? (using.which.kind === 'self' || solved.owned ? 'before' : 'bought') : 'yes') : current ? 'unsaved' : 'craft'); setTimeout(() => setCopied(null), id || !current ? 5000 : 10000); };
     try {
       await navigator.clipboard.writeText(link);
     } catch {
@@ -2592,7 +2633,7 @@ function Planner({ eng }: { eng: Engine }) {
     ? <button className="s-secondary" disabled aria-live="polite">{T.t('share.wait')}</button>
     : (
       <button className="s-secondary" onClick={() => void copyLink()} disabled={copied === 'saving'} aria-live="polite">
-        {copied === 'saving' ? T.t('share.saving') : copied === 'yes' ? T.t('share.exact') : copied === 'bought' ? T.t('share.bought')
+        {copied === 'saving' ? T.t('share.saving') : copied === 'yes' ? T.t('share.exact') : copied === 'bought' || copied === 'before' ? T.t(`share.${copied}`)
           : copied === 'craft' ? T.t('share.craft') : copied === 'unsaved' ? T.t('share.unsaved') : T.t('share.copy')}
       </button>
     );
@@ -2774,7 +2815,7 @@ function Planner({ eng }: { eng: Engine }) {
           </div>
         ) : (
           <>
-            <textarea rows={6} placeholder={T.t('s1.pastePlaceholder')} value={startText} onChange={(e) => setStartText(e.target.value)} />
+            <textarea rows={6} placeholder={T.t('s1.pastePlaceholder')} value={startText} onChange={(e) => changeStart(e.target.value)} />
             {startUnread && <ItemUnread text={startText} />}
             <p className="s-fine s-paste-lang">{T.t('paste.english')}</p>
             {startReading && startReading.problems.length > 0 && <p className="s-error">{startReading.problems.join(' ')}</p>}
@@ -2836,6 +2877,12 @@ function Planner({ eng }: { eng: Engine }) {
             {T.t('base.left', { mods: [...leftWords(notKept.mods), ...notKept.runes.map((r) => RUNES.find((x) => x.id === r)?.name ?? r)].join(' · ') })}{' '}
             <button className="s-x" onClick={() => setNotKept(null)}>{T.t('common.dismiss')}</button>
           </p>
+        )}
+        {notAsked.length > 0 && (
+          <div className="s-caveat" role="note" data-testid="locked-missing">
+            <b>{T.t('locked.missing', { mod: notAsked.map((l) => l.line).join(' · ') })}</b> {T.t('locked.missingWhy')}
+            <div className="s-row"><button type="button" className="s-secondary" onClick={() => setTargets([...notAsked.map(({ modId, tierDisplay }) => ({ modId, tierDisplay })), ...named])}>{T.t('locked.add')}</button></div>
+          </div>
         )}
         {cannot && <p className="s-error s-cannot" role="alert">{T.say(cannot)}</p>}
         {targets.length > 0 && (
@@ -3034,6 +3081,8 @@ function Planner({ eng }: { eng: Engine }) {
         const best = bought ? carryOver(eng, bought.plan) : fromWhite;
         // A pasted item set aside for a white base's own plan (newBasePlans.ts): drawn and counted as that base's.
         const aside = best?.stages[0]?.spec.aside === true;
+        /** A bought base's plan, not one that fractures a white base itself (FractureChoice.tsx). */
+        const boughtBase = bought?.which.kind !== 'self' ? bought : null;
         const owned = (solved?.owned ?? false) && !aside;
         // Set aside at once by its own plan too: every card begins at the new base, and the page said "Starts from your item" over them (2026-12-30).
         const tossed = owned && !!best && tossesHeld(best.stages);
@@ -3101,7 +3150,38 @@ function Planner({ eng }: { eng: Engine }) {
         const craftBuys = [...runeBuys, ...(omenFill && omenFill.extra >= 0.05 ? [{ name: omenFill.catalyst.name, count: omenFill.extra }] : [])];
         const runeSpend = runeBuys.reduce((a, r) => a + r.count * r.cost, 0);
         // Step 0's item, rolled or bought (StepZeroWays.tsx): offered on the plan as solved, and while a way chosen there is in it.
-        const canCompareBases = !OVERLAY && !stale && !running && !shown && !avoid && solved !== null && !solved.owned && boughtRows.length > 0 && positionsOf(planT) > 1;
+        /** Put a compared way on the page, or the plan as solved back. */
+        const useStart = (x: BaseResult<PlanResult> | null): void => {
+          const target = x && planT.find((t) => t.modId === x.base.modId && t.slot === undefined);
+          setUsing(solved && x?.plan && target ? { key: solved.key, which: { modId: x.base.modId, kind: x.base.kind, shape: x.shape }, plan: x.plan, first: x.first,
+            start: x.base.kind === 'self' ? solved.white.start : boughtCard(target, x.base.kind) } : null);
+        };
+        const canCompare = !OVERLAY && !stale && !running && !shown && !avoid && solved !== null && boughtRows.length > 0 && positionsOf(planT) > 1;
+        const canCompareBases = canCompare && !solved.owned && boughtRows.some((x) => x.kinds.includes('plain'));
+        // "Which mod should be fractured?" (FractureChoice.tsx): every solved plan but one shown at another day's prices, a pasted item's too.
+        const fractureChoice = canCompare && (() => {
+          const apart = fromWhite.stages[0]?.spec.aside === true;
+          const kept = startItem && !apart && !tossesHeld(fromWhite.stages);
+          const onceNow = (sStart?.flux.price ?? 0) + (startItem && !apart ? heldNeeds : runeCosts).reduce((a, x) => a + x.cost, 0);
+          const total = craftTotal(fromWhite.stages, apart ? solved.white.base : solved.firstBase, onceNow + qualityCost(fromWhite));
+          if (!total) return undefined;
+          const lockMod = fromWhite.stages[0]?.spec.zero ? fromWhite.stages[0].spec.req.targets[0]?.modId : undefined;
+          const forged = wantsForged(planT, sourceOfMod);
+          const canLock = !forged && stepZeroPrices(eng.prices.currency) !== null;
+          const rows = boughtRows.filter((x) => x.kinds.includes('fractured')).map((x): FractureRow => {
+            const has = kept && [...startItem.prefixes, ...startItem.suffixes].some((m) => m.fractured && m.modId === x.modId) ? 'item' as const : x.modId === lockMod ? 'plan' as const : undefined;
+            return { ...x, self: canLock, ...(has ? { has } : {}) };
+          });
+          if (rows.length === 0) return undefined;
+          const held = rows.find((x) => x.has === 'item')?.modId;
+          const now: PlanNow = { cost: total.cost, bound: total.bound, from: lockMod ? 'lock' : kept ? 'item' : 'white', ...(lockMod ?? held ? { modId: lockMod ?? held! } : {}) };
+          const each = (sStart?.flux.price ?? 0) + runeCosts.reduce((a, x) => a + x.cost, 0);
+          return (
+            <FractureChoice<PlanResult> key={`fracture|${solved.key}`} rows={rows} data={eng.data} baseId={effectiveBase} level={effectiveLevel} shown={sampleBase} league={league}
+              look={itemLook} caps={limits} rates={listingRates} money={(x) => money(x, rates)} now={now} basePrice={baseEx ?? 0} compare={compareBought((p) => each + qualityCost(p), total.cost, true)}
+              using={bought && !bought.zero ? bought.which : null} onUse={useStart} />
+          );
+        })();
         const zeroLocked = bought?.zero?.way === 'locked';
         const zeroWays = (() => {
           const asSolved = plans[shownPlans.indexOf(fromWhite)];
@@ -3119,7 +3199,7 @@ function Planner({ eng }: { eng: Engine }) {
               limits={limitsOf(bare)} rates={listingRates} money={(x) => money(x, rates)} white={white.cost} using={bought?.zero ?? null}
               prices={zeroTyped.key === key ? zeroTyped.prices : {}} setPrices={(prices) => setZeroTyped({ key, prices })}
               onUse={(way, price) => {
-                const plan = boughtWayPlan(asSolved.stages, way, price, orbs, runeCost);
+                const plan = boughtWayPlan(asSolved.stages, way, price, orbs, limitsOf(bare), runeCost);
                 if (!plan) return;
                 const kind = way === 'buy' ? 'plain' : 'fractured';
                 setUsing({ key: solved.key, which: { modId: target.modId, kind, shape: way === 'buy' ? 'first' : 'already' }, plan: { order: fromWhite.order, stages: plan.stages }, first: plan.first,
@@ -3155,7 +3235,7 @@ function Planner({ eng }: { eng: Engine }) {
         };
         const qualityStep = (own?: CardItem) => firstPlan && (
             <QualityStepCard then={!!clearing || !!lockedItem} plan={own ? { ...firstPlan, again: 0 } : firstPlan} base={sampleBase ?? baseText(effectiveBase)} art={artOf(sampleBase)} level={effectiveLevel}
-              omen={omenPlan && { times: omenMultiplier(omenPlan.want), fill: own ? undefined : omenFill }} stats={(q) => (firstPlan.source.catalyst ? undefined : cardStats(sampleBase, [], false, q))} price={first} held={own ?? lockedItem ?? bought?.start ?? (owned && !tossesHeld(best.stages) ? startCard ?? undefined : undefined)}
+              omen={omenPlan && { times: omenMultiplier(omenPlan.want), fill: own ? undefined : omenFill }} stats={(q) => (firstPlan.source.catalyst ? undefined : cardStats(sampleBase, [], false, q))} price={first} held={own ?? lockedItem ?? boughtBase?.start ?? (owned && !tossesHeld(best.stages) ? startCard ?? undefined : undefined)}
               locked={lockedIn} money={(x) => money(x, rates)} />
         );
         // A pasted item at that quality already has no such step, but the new white bases its plan starts over on do: until
@@ -3201,20 +3281,18 @@ function Planner({ eng }: { eng: Engine }) {
               {genesis && <GenesisNote theme={genesis} belt={genesisBelt} />}
               <Total stages={best.stages} rates={rates} basePrice={first} finish={finish} quality={qPlan?.cost ?? 0} flux={sStart?.flux.price ?? 0}
                 qualityHigh={!owned && !bought && !first && !!qPlan && qPlan.again * qPlan.fresh * (qPlan.each ?? 0) + (omenFill ? omenFill.extra * (omenFill.each ?? 0) : 0) > (planTotal(best).cost + finish) / 2} runes={runeSpend > 0 ? { names: runeBuys.map((r) => r.name).join(', '), once: runeCost, cost: runeSpend, many: runeBuys.some((r) => r.count >= 1.05) } : undefined} owned={owned} noPrice={!!qPlan && qPlan.uses > 0 && qPlan.each === undefined}
-                bought={bought ? { onBack: bought.zero ? undefined : () => setUsing(null) } : undefined} hint={zeroWays && !bought && !held ? <StepZeroHint cost={money(zeroWays.rolled, rates)} onSee={() => { const el = document.getElementById('zw-h'); if (el) jumpTo(el, 'start'); }} /> : undefined}
+                bought={bought ? { base: boughtBase !== null, white: boughtBase !== null && !solved?.owned, onBack: bought.zero ? undefined : () => setUsing(null) } : undefined} compare={fractureChoice ? () => { const el = document.getElementById('fm-h'); if (el) jumpTo(el, 'start'); } : undefined} hint={zeroWays && !bought && !held ? <StepZeroHint cost={money(zeroWays.rolled, rates)} onSee={() => { const el = document.getElementById('zw-h'); if (el) jumpTo(el, 'start'); }} /> : undefined}
                 budget={budgetEx} onStart={stale || (only && !qPlan && heldDone(only, (id) => eng.data.mods.get(id)?.text)) ? undefined : startCrafting} share={stale ? undefined : <>{shareButton}{mineButton}</>}
                 held={held && running ? { bar: <SearchBar fraction={running.p?.fraction ?? 0} words={runLabel} since={running.since} />, onStop: stop } : undefined}
                 stoppedEarly={!running && stoppedEarly && !stale} />
-              {canCompareBases && solved && (!zeroWays || otherBases === solved.key) && (() => {
+              {fractureChoice}
+              {canCompareBases && (!zeroWays || otherBases === solved.key) && (() => {
                 const white = craftTotal(fromWhite.stages, solved.firstBase, once + qualityCost(fromWhite));
                 return white && white.bound !== 'lower' && (
                   <FindBases<PlanResult> key={`bases|${solved.key}`} startOpen={otherBases === solved.key} rows={boughtRows} data={eng.data} baseId={effectiveBase} level={effectiveLevel} shown={sampleBase} league={league}
                     look={itemLook} caps={limits} rates={listingRates} money={(x) => money(x, rates)} white={white.cost} roll={rollCost} compare={compareBought((p) => once + qualityCost(p), white.cost)}
                     using={bought && !bought.zero ? bought.which : null}
-                    onUse={(r) => {
-                      const target = r && planT.find((t) => t.modId === r.base.modId && t.slot === undefined);
-                      setUsing(r?.plan && target ? { key: solved.key, which: { modId: r.base.modId, kind: r.base.kind, shape: r.shape }, plan: r.plan, first: r.first, start: boughtCard(target, r.base.kind) } : null);
-                    }} />
+                    onUse={useStart} />
                 );
               })()}
               {!stale && (() => {
@@ -3251,7 +3329,7 @@ function Planner({ eng }: { eng: Engine }) {
                   T.t(from),
                   T.tp('recipe.parts', best.stages.length),
                 ]} />;
-                return <BoughtOr then={() => head('recipe.fromItem')}>{head(bought ? 'recipe.fromBought' : owned && !tossed ? 'recipe.fromHeld' : 'recipe.fromWhite')}</BoughtOr>;
+                return <BoughtOr then={() => head('recipe.fromItem')}>{head(boughtBase ? 'recipe.fromBought' : owned && !tossed ? 'recipe.fromHeld' : 'recipe.fromWhite')}</BoughtOr>;
               })()}>
             <div className="s-journey">
               {asRecipe ? (
@@ -3259,7 +3337,7 @@ function Planner({ eng }: { eng: Engine }) {
                   <div className="s-stop">
                     <div className="s-stop-label">{T.t('res.start')}</div>
                     <StartCard item={bought?.start ?? startsAt ?? startCard ?? whiteCard} />
-                    {!owned && !bought && (() => {
+                    {!owned && !boughtBase && (() => {
                       // The white bases the craft uses: the first one, plus one per start over of any step (played out many times).
                       const rp0 = best.stages[0]?.result.markov.replay;
                       const again = rp0 ? (buys?.list ?? shoppingList(rp0.spendByMove)).find((x) => x.name === 'New white base')?.count ?? 0 : undefined;
@@ -3288,7 +3366,7 @@ function Planner({ eng }: { eng: Engine }) {
                   <Arrow />
                   {(() => {
                     const step = (own?: CardItem) => <BaseStepCard base={sampleBase ?? baseText(effectiveBase)} art={artOf(sampleBase)} level={effectiveLevel}
-                      price={first} owned={own !== undefined || (owned && !tossesHeld(best.stages)) || bought !== null} held={own}
+                      price={first} owned={own !== undefined || (owned && !tossesHeld(best.stages)) || boughtBase !== null} held={own}
                       skill={sStart} money={(x) => money(x, rates)} />;
                     return <BoughtOr then={step}>{step()}</BoughtOr>;
                   })()}
@@ -3449,10 +3527,11 @@ const RESISTANCE = /\/(Fire|Cold|Lightning|Chaos)Resistance$/;
 const ORB_NAMES: Record<string, string> = { augment: 'Orb of Augmentation', regal: 'Regal Orb', exalt: 'Exalted Orb' };
 
 /** Step 0 of a fracture-first plan, as the orbs it takes (fractureFirst.ts). The roll's own steps are drawn below it. */
-function StepZeroRecipe({ zero, rates, bought = false }: { zero: NonNullable<StageSpec['zero']>; rates: Rates; bought?: boolean }) {
+function StepZeroRecipe({ zero, rates, bought }: { zero: NonNullable<StageSpec['zero']>; rates: Rates; /** The roll of a base bought with the mod on it: all it does is add mods. */ bought?: EngineMarkovResult | undefined }) {
   const { t, tp } = useI18n();
-  // The roll ends on items with one to four mods, so how many orbs fill one is an average.
-  const counts = Object.entries(zero.fills ?? {});
+  // The roll ends on items with one to four mods, so how many orbs fill one is an average. A bought base's own Regal Orb is one of
+  // them: a Magic base with one mod was to be filled to four with Exalted Orbs alone (2026-12-31).
+  const counts: [string, number][] = [...(bought ? shoppingList(movesOf(bought)).map((x): [string, number] => [x.name, x.count]) : []), ...Object.entries(zero.fills ?? {})];
   if (!zero.fills) for (const o of new Set(zero.fill.orbs)) counts.push([o, zero.fill.orbs.filter((x) => x === o).length]);
   const uneven = counts.some(([, n]) => Math.abs(n - Math.round(n)) > 0.05);
   const list = counts.filter(([, n]) => n >= 0.05).map(([o, n]) => `${uneven ? `${n.toFixed(1)} ` : n > 1.5 ? `${Math.round(n)} ` : ''}${ORB_NAMES[o] ?? o}${uneven || n > 1.5 ? 's' : ''}`).join(`, ${t('zero.then')} `);
@@ -3507,7 +3586,7 @@ function againTo(e: Event, detail: PlanGoto): void {
   gotoCard(detail);
 }
 
-function StageView({ eng, stage, index = 0, prompt, ways, before, rates, describe, look, more = false, buys, tip = true, fracture, limits }: { buys?: WholeBuys | null | undefined; eng: Engine; stage: StageResult; index?: number; prompt?: ReactNode; ways?: ReactNode; before?: ((junk: Junk) => ReactNode) | undefined; rates: Rates; describe: Parameters<typeof cyclesOf>[1]; look: ItemLook; more?: boolean; tip?: boolean; fracture?: FractureContext; limits?: { prefixes: number; suffixes: number } }) {
+function StageView({ eng, stage, index = 0, prompt, ways, before, rates, describe, look, more = false, buys, tip = true, fracture, limits }: { buys?: WholeBuys | null | undefined; eng: Engine; stage: StageResult; index?: number; prompt?: ReactNode; ways?: ReactNode; before?: ((junk: Junk) => ReactNode) | undefined; rates: Rates; describe: (n: EnginePolicyNode) => string; look: ItemLook; more?: boolean; tip?: boolean; fracture?: FractureContext; limits?: { prefixes: number; suffixes: number } }) {
   const r = stage.result;
   const plan: EngineResult = r.kind === 'lab' ? r.result : r.plan;
   // Step 2 after a step 1 that only sometimes spends the Desecration: the plan for the case picked.
@@ -3604,7 +3683,7 @@ function StageView({ eng, stage, index = 0, prompt, ways, before, rates, describ
       {!stage.carry && ownNote && <p className="s-carry-own" role="status">{T.t(ownNote, { n: partBefore })}</p>}
       {ways}
       {/* A base bought with four mods on it has nothing to roll or add: its cards say it all. */}
-      {stage.spec.zero && !(stage.spec.bought && stage.spec.zero.fill.orbs.length === 0) && <StepZeroRecipe zero={stage.spec.zero} rates={rates} bought={stage.spec.bought === true} />}
+      {stage.spec.zero && !(stage.spec.bought && stage.spec.zero.fill.orbs.length === 0) && <StepZeroRecipe zero={stage.spec.zero} rates={rates} bought={stage.spec.bought ? r.markov : undefined} />}
       {runeBought ? null : before?.(startJunk(m))}
       {cases && (
         <div className="s-tabs s-cases" role="tablist" aria-label={T.t('stage.casesAria')}>
@@ -3685,7 +3764,7 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
   /** What the craft's steps buy together, listed here; `null`: listed on the first step. Undefined: this step lists its own. */
   buys?: WholeBuys | null | undefined;
   more?: boolean; tip?: boolean; req: SolveRequest; fracture?: FractureContext | undefined; redo?: Redo | undefined;
-  m: EngineMarkovResult; rates: Rates; describe: Parameters<typeof cyclesOf>[1]; estimate: boolean;
+  m: EngineMarkovResult; rates: Rates; describe: (n: EnginePolicyNode) => string; estimate: boolean;
   caps: { prefixes: number; suffixes: number }; look: ItemLook;
 }) {
   // "Show every outcome" lists every state of the plan: drawn only once opened, as a big craft has thousands.
@@ -3705,13 +3784,14 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
   // Worked out once per plan, not on every draw: the page draws again each time the progress bar moves, and
   // on a held Quarterstaff every draw redid these walks of the whole plan and froze the page (2026-11-19).
   // `describe` is left out of the keys: callers pass a fresh function each draw that says the same thing. So is `look`: its groups are the craft's own.
+  const finishOf = useMemo(() => finishReader(eng, m), [eng, m]);
   const drawn = useMemo(() => {
     if (!followable(m) || !m.applicable || !m.feasible || !Number.isFinite(m.expectedCost)) return null;
     const whole = withCleanItem(m, clean);
-    return { levels: levelsOf(m, clean, (p) => wantedCount(p, look)), steps: walkthrough(whole, describe, 10).map(namedStep), walk: walkOf(whole, describe, LADDER_CARDS) };
+    const real = realIn(finishOf);
+    return { levels: levelsOf(m, clean, (p) => wantedCount(p, look), real), steps: walkthrough(whole, describe, 10, real).map(namedStep), walk: walkOf(whole, describe, LADDER_CARDS, real) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `describe` is a fresh function with the same words each draw
-  }, [m, clean]);
-  const finishOf = useMemo(() => finishReader(eng, m), [eng, m]);
+  }, [m, clean, finishOf]);
   // Counts the cards added past the cap, so the ladder draws again with them.
   const [, setAdded] = useState(0);
   if (!m.applicable || !m.feasible || !Number.isFinite(m.expectedCost)) {
@@ -3735,9 +3815,11 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
   }
   const { levels, steps, walk } = drawn;
   const ladder = walk.steps();
-  // "Show every outcome" names your mods with the numbers you asked for, as the cards do: it said "X% increased Movement Speed" (2026-12-30).
-  const numbered = every ? withNumbers(m.nodes, look.wanted) : (x: string) => x;
-  const haveOf = new Map(steps.map((st) => [st.n, st.have]));
+  // Each result by the names its card gives the mods (planView.ts): "Fire or Lightning", an Essence's by what it really is.
+  const view = every ? planView({ levels, steps, goal: m.nodes.find((n) => n.isGoal), finishOf, look, caps, more, ...(look.nextPart === undefined ? {} : { nextPart: look.nextPart }) }) : undefined;
+  const saidBy = (was: EnginePolicyNode, item: EnginePolicyNode | undefined, did: Did, bare: string): string =>
+    (view && did.changes.length > 0 ? saidOf(withOthers(did, (x) => look.anyTier?.(modWords(x)) === true), namedBetween({ named: view.named, look, finishOf }, was, { item: item ?? was }), view.later) : bare);
+  const haveOf = new Map(steps.map((st) => [st.n, view?.have(st.node)]));
   // "go to step 4" reads as "go to step 4 (Rare · two suffixes you did not ask for)".
   const described = (t: string): string => t.replace(/step (\d+)/g, (all, n: string) => {
     const have = haveOf.get(Number(n));
@@ -3822,15 +3904,15 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
           <ol className="s-walk">
             {steps.map((st) => (
               <li key={st.n} id={`step-${st.n}`}>
-                <div className="s-walk-have">You have: {numbered(st.have)}</div>
+                <div className="s-walk-have">You have: {view?.have(st.node)}</div>
                 <div className="s-walk-use"><Icons names={itemsOf(st.label)} /><b>{markedUse(st.use, st, look)}</b></div>
                 <div className="s-walk-hope">
-                  <span className="s-odds"><Approx on={estimate} />{chanceWords(st.chance)}</span> {st.hope === 'Finished' ? 'the item is finished' : numbered(st.hope)}: <b>{numbered(described(st.next))}</b>
+                  <span className="s-odds"><Approx on={estimate} />{chanceWords(st.chance)}</span> {st.hope === 'Finished' ? 'the item is finished' : saidBy(st.node, st.nextNode, st.did, st.hope)}: <b>{described(st.next)}</b>
                 </div>
                 {st.otherwise.length > 0 && (
                   <ul className="s-otherwise">
                     {st.otherwise.slice(0, 3).map((o, j) => (
-                      <li key={j}>If {numbered(lowerFirst(o.what))} <span className="s-odds">(<Approx on={estimate} />{chanceWords(o.chance)})</span>: <b>{numbered(described(o.then))}</b></li>
+                      <li key={j}>If {lowerFirst(saidBy(st.node, o.node, o.did, o.what))} <span className="s-odds">(<Approx on={estimate} />{chanceWords(o.chance)})</span>: <b>{described(o.then)}</b></li>
                     ))}
                   </ul>
                 )}
@@ -3839,7 +3921,7 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
                     <summary>{st.otherwise.length === 4 ? `1 rarer result (${chanceWords(st.otherwise[3]!.chance)})` : `${st.otherwise.length - 3} rarer results (${chanceWords(st.otherwise.slice(3).reduce((a, o) => a + o.chance, 0))} together)`}</summary>
                     <ul className="s-otherwise">
                       {st.otherwise.slice(3).map((o, j) => (
-                        <li key={j}>If {numbered(lowerFirst(o.what))} <span className="s-odds">(<Approx on={estimate} />{chanceWords(o.chance)})</span>: <b>{numbered(described(o.then))}</b></li>
+                        <li key={j}>If {lowerFirst(saidBy(st.node, o.node, o.did, o.what))} <span className="s-odds">(<Approx on={estimate} />{chanceWords(o.chance)})</span>: <b>{described(o.then)}</b></li>
                       ))}
                     </ul>
                   </details>
@@ -3911,10 +3993,12 @@ function craftTotal(stages: readonly StageResult[], basePrice: number | undefine
   return { cost: total + (basePrice ?? 0) + finish, bound, costs };
 }
 
-function Total({ stages, rates, basePrice, finish = 0, quality = 0, flux = 0, qualityHigh = false, noPrice = false, runes, owned, bought, hint, budget, onStart, share, held, stoppedEarly = false }: {
+function Total({ stages, rates, basePrice, finish = 0, quality = 0, flux = 0, qualityHigh = false, noPrice = false, runes, owned, bought, compare, hint, budget, onStart, share, held, stoppedEarly = false }: {
   stages: readonly StageResult[]; rates: Rates; basePrice: number | undefined; owned: boolean; budget: number | undefined;
   /** The plan starts from a base the player buys at `basePrice` (FindBases.tsx): how to go back to the one from a white base. */
-  bought?: { readonly onBack?: (() => void) | undefined } | undefined;
+  bought?: { /** False: a white base the player fractures. */ readonly base: boolean; /** Compared with a plan from a white base, which the words then name. */ readonly white: boolean; readonly onBack?: (() => void) | undefined } | undefined;
+  /** Go to "Which mod should be fractured?", while it is on the page. */
+  compare?: (() => void) | undefined;
   /** Step 0's own choices, pointed to (StepZeroWays.tsx). */
   hint?: ReactNode;
   /** Everything besides the steps: a Perfect Flux after the mods, `quality` and `runes`. */
@@ -3956,7 +4040,7 @@ function Total({ stages, rates, basePrice, finish = 0, quality = 0, flux = 0, qu
   // Nothing stopped early: the step at a ceiling is a finished plan costed again at today's prices.
   const recosted = stages.every((s) => s.result.markov.bound !== 'upper' || s.result.markov.recosted);
   const exact = stages.every((s) => s.result.markov.bound === 'exact');
-  const baseWords = bought ? t('total.bought', { cost: money(basePrice ?? 0, rates) }) : owned ? t(tossesHeld(stages) ? 'total.setAside' : 'total.owned')
+  const baseWords = bought?.base ? t('total.bought', { cost: money(basePrice ?? 0, rates) }) : owned ? t(tossesHeld(stages) ? 'total.setAside' : 'total.owned')
     // The craft without its first base too: what the craft library's cards and a shared link's preview give.
     : basePrice ? t('total.base', { cost: money(basePrice, rates), craft: money(total, rates) }) : t(basePrice === 0 ? 'total.freeBase' : 'total.noBase');
 
@@ -3970,7 +4054,7 @@ function Total({ stages, rates, basePrice, finish = 0, quality = 0, flux = 0, qu
             <button type="button" className="sc-link" onClick={got.undo}>{t('buy.undo')}</button></p>
         ) : <p className="s-muted">{t(anyFloor ? 'total.floor' : anyCeiling ? (swapped ? 'zw.ceiling' : recosted ? 'total.recosted' : 'total.ceiling') : 'total.avg')} {baseWords}{quality > 0 && <> {t('total.quality', { cost: money(quality, rates) })}</>}{flux > 0 && <> {t('total.finish', { cost: money(flux, rates) })}</>}{runes && <> {t(runes.many ? 'total.runesEach' : 'total.runes', { rune: runes.names, cost: money(runes.cost, rates) })}</>}</p>}
         {qualityHigh && !held && <p className="s-muted s-quality-high" role="note">{t('total.qualityHigh')}</p>}
-        {bought && <p className="s-muted">{t('total.boughtShare')}{bought.onBack && <> <button type="button" className="sc-link" onClick={bought.onBack}>{t('fb.back')}</button></>}</p>}
+        {bought && <p className="s-muted">{t(bought.white ? 'total.boughtShare' : 'total.otherShare')}{bought.onBack && <> <button type="button" className="sc-link" onClick={bought.onBack}>{t(bought.white ? 'fb.back' : 'fm.back')}</button></>}</p>}
         {hint}
         {costs && !got && (
           <p className="s-budget">
@@ -3989,6 +4073,7 @@ function Total({ stages, rates, basePrice, finish = 0, quality = 0, flux = 0, qu
         {held && <button className="s-secondary s-held-stop" onClick={held.onStop}>{t('held.stop')}</button>}
         {!held && exact && onStart && <button className="s-primary s-start" data-tour="start-crafting" onClick={got ? got.go : onStart}>{t('total.start')}</button>}
         {!held && exact && onStart && <p className="s-fine s-start-hint">{t('tour.follow.body')}</p>}
+        {!held && compare && <button type="button" className="s-secondary fm-jump" onClick={compare}>{t('fm.open')}</button>}
         {share && <div className="s-share">{share}</div>}
       </div>
     </section>

@@ -152,7 +152,7 @@ describe('Show the whole plan', () => {
 });
 
 describe('a mod step 1\'s essence made, on step 2\'s cards', () => {
-  const made: MiniLine = { t: '30% increased Movement Speed (essence)', k: 'want', side: 'prefix', tier: 'essence' };
+  const made: MiniLine = { t: '30% increased Movement Speed (essence)', mark: ' (essence)' as const, k: 'want', side: 'prefix', tier: 'essence' };
   const wanted = (t: string) => [t.replace('X%', '20%').replace('#%', '20%')];
   // Step 2 holds the rolled mod (20%); the first result keeps it, the next loses it and rolls it again.
   const s2 = plan([

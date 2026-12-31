@@ -1,11 +1,12 @@
 // WHAT A STEP CARD SAYS, WORKED OUT WITH NOTHING DRAWN. A card is one item of the solver's plan and the move the plan makes on it.
 // `cardReader` reads one card: every result of the move, the item each leaves you holding, what changed on it, and where it leads
 // (`Dest`). LevelLadder.tsx only draws what this says, so a test can read every card of a plan with no page (cardResults.test.ts).
+import { inRow, phrase } from '../lib/gameText.ts';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { changesBetween } from '../lib/policyPath.ts';
 import { barsFor } from '../lib/rerollBars.ts';
-import { isReforge } from '../lib/stateWords.ts';
-import { didNoWanted, didOfMods, goKey, landedTexts, landsOrLoses, removedTexts, rollWords, startsAnew, unlevelledDid, type Did, type End, type Go } from './cardFacts.ts';
+import { isReforge, numberWord } from '../lib/stateWords.ts';
+import { didNoWanted, didOfMods, goKey, landedTexts, landsOrLoses, removedTexts, rollWords, startsAnew, swappedSide, unlevelledDid, withOthers, type Did, type End, type Go } from './cardFacts.ts';
 import { inWayOf, modsOf, ruinedAlike } from './cardRows.ts';
 import { moveName, onOwnItem, partWords, wantedCount } from './cardWords.tsx';
 import { asMade } from './essenceCarried.ts';
@@ -13,14 +14,15 @@ import { foldUseless, keptOf, ownWords, roomSide, type BoneEnd } from './fullBon
 import { levelNotes, lowRollNotes } from './junkLevels.ts';
 import { junkLevelsOf } from './keyLevels.ts';
 import { lockMoves, type Move } from './lockGroups.tsx';
-import { blocksWanted, copiedBy, foldFinishes, inWayLine, isSpare, leftover, lowLine, namedOn, numberless, spareLine } from './lowRoll.ts';
-import { changedLines } from './lineChanges.ts';
+import { blocksWanted, copiedBy, foldFinishes, inWayLine, isSpare, leftover, lowLine, namedOn, spareLine } from './lowRoll.ts';
+import { changedLines, nameOf } from './lineChanges.ts';
 import type { MiniLine } from './MiniCard.tsx';
-import { keptAfter, NONE, type KeptRules } from './ownKept.ts';
-import { alikeDrawn, perWanted, type FinishOf, type RealFinish } from './realFinish.ts';
+import { keptAfter, NONE, pastedOn, type KeptRules } from './ownKept.ts';
+import { alikeDrawn, perWanted, realIn, type FinishOf, type RealFinish } from './realFinish.ts';
 import { lacking } from './resultNotes.tsx';
 import { rowWords } from './rowWords.ts';
-import { allowedWords, capOn, craftedJunkWords, isCarved, isLocked, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
+import { allowedWords, capOn, craftedJunkWords, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
+import { alikeWords, isCarved, isCrafted, isLocked, marksTurned, sameMod } from '../lib/itemMoves.ts';
 import { landedAgain, markedAlike } from './twinNames.ts';
 import { saysUnwanted, unwantedLine, type CrossedOut } from './unwantedWords.ts';
 import type { WhyResult } from './why.ts';
@@ -108,6 +110,22 @@ export interface Drawn { readonly rarity: EnginePolicyNode['rarity']; readonly l
 
 /** A mod by its text, with the numbers asked for where it is one of yours: as the item's lines name it, one only a finish holds too. */
 const modNamed = (x: Pick<LevelFacts, 'named'>, t: string): string => x.named([modWords(t)]);
+/** The mod the card's essence makes, where the plan plays more than one for the slot. */
+function landedHere(x: Pick<LevelFacts, 'finishOf'>, was: EnginePolicyNode): readonly string[] | undefined {
+  const sure = x.finishOf?.forces?.(was.key), w = sure === undefined ? undefined : modWords(sure);
+  return w !== undefined && !was.present.some((y) => y.essence) && (x.finishOf?.essences?.get(w)?.length ?? 0) > 1 ? [w] : undefined;
+}
+/**
+ * A mod a result landed or took off, by its text: an essence's by the mod the plan's essence makes (`FinishOf.essences`), as the item's
+ * line names it. The solver keeps a group's essence mods as one, so an Essence of Thawing "landed Lightning Resistance" (2026-12-31).
+ * A finish (`fin`) knows more, where the plan plays an essence for each: the one just used is certain (`forces`). On the way there the next
+ * card can't say which it was, so neither is said.
+ */
+export const namedBetween = (x: Pick<LevelFacts, 'named' | 'look' | 'finishOf'>, was: EnginePolicyNode, r: Pick<Result, 'item' | 'fin'>) => (t: string): string => {
+  const w = modWords(t), now = r.fin?.node ?? r.item, made = r.fin ? landedHere(x, was) ?? x.finishOf?.essences?.get(w) : x.finishOf?.essences?.get(w);
+  const count = (n: EnginePolicyNode, essence: boolean): number => n.present.filter((y) => (y.essence === true) === essence && modWords(y.text) === w).length;
+  return made && count(was, true) !== count(now, true) && count(was, false) === count(now, false) ? inRow(made.map((m) => inRow(x.look.wanted(m), ', ')), ' or ') : modNamed(x, t);
+};
 /** Only a Whittling move cares how low a junk mod sits. */
 const saysLevel = (st: WalkStep): boolean => /Whittling/.test(st.label);
 
@@ -124,23 +142,35 @@ function resultsOf(x: LevelFacts, st: WalkStep, ri: number): Result[] {
   const looks = (n: EnginePolicyNode | undefined): string => (n ? `${modsOf(n.present)}|${modsOf(n.blocked)}|${n.junkPrefixes}:${n.junkSuffixes}:${inWayOf(n)}|${marksOn(n)}` : '');
   // Behind Hinekora's Lock each result is one move's or the other's, never one line for both (lockGroups.tsx).
   const locked = lockMoves(st) !== undefined;
+  // What two rolls drawn as one did: the one that names a swap says it for both, but its side only where the other can't have swapped a mod
+  // on the other side. On two junk prefixes and two junk suffixes 63 in 100 read "one suffix was swapped", prefixes among them (2026-12-31).
+  const twoSided = st.node.junkPrefixes > 0 && st.node.junkSuffixes > 0;
+  const swapOnly = (did: Did): boolean => did.changes.every((c) => c.on === 'swapped' && !c.bone);
+  const bothDid = (a: Result, b: Pick<Result, 'what' | 'did'>): Pick<Result, 'what' | 'did'> => {
+    if (twoSided && swapOnly(a.did) && swapOnly(b.did) && swappedSide(a.did) !== swappedSide(b.did)) {
+      const did: Did = { changes: [{ on: 'swapped', as: 'junk', n: 1 }] };
+      return { what: roll(did, a), did };
+    }
+    const { what, did } = a.did.changes.length === 0 ? b : a;
+    return { what, did };
+  };
   let by: Result['by'];
   const add = (kind: Kind, p: number, did: Did, go: Go, link: Pick<Result, 'item' | 'toRow' | 'toSpot' | 'then' | 'fin'>) => {
     // Rolls back onto this card that leave items looking the same are one result: "nothing you need" and a junk
     // suffix swapped for another junk suffix were two identical boxes side by side (2026-12-17); the line names the swap.
-    const what = roll(did), again = kind === 'same' && go.k === 'again';
+    const what = roll(did, link), again = kind === 'same' && go.k === 'again';
     // Where the card it leads to says how low the junk sits, two rolls that differ in it are two results: as one, the
     // likelier roll's level was said of both (a bone's 88% of junk suffixes, all "under modifier level 38", 2026-12-29).
     const low = notesTo(link) ? `${junkLevelsOf(link.then?.node ?? link.item)}#` : ruinedAlike(st.node, link.item) ? `${junkLevelsOf(link.item)}#` : '';
     const id = (by ?? '') + low + (again ? `again#${looks(link.item)}` : `${what}#${looks(link.item)}${link.fin ? `#${link.fin.key}|${link.fin.left ?? ''}` : ''}`);
     const g = out.get(id);
     if (!g) out.set(id, { kind, p, what, did, go, ...link, ...(by ? { by } : {}), best: p });
-    else out.set(id, { ...g, p: g.p + p, ...(again && g.did.changes.length === 0 ? { what, did } : {}), ...(p > g.best ? { kind, go, toRow: link.toRow, toSpot: link.toSpot, item: link.item, then: link.then, best: p } : {}) });
+    else out.set(id, { ...g, p: g.p + p, ...(again ? bothDid(g, { what, did }) : {}), ...(p > g.best ? { kind, go, toRow: link.toRow, toSpot: link.toSpot, item: link.item, then: link.then, best: p } : {}) });
   };
   // The roll in plain words, with the numbers you asked for filled into any wanted mod it names. How low a junk mod sits changes
   // only a Whittling move (cardRows.ts), so elsewhere it is left unsaid: two rolls that differ in nothing else read, and count, as
   // one ("swapped for one under modifier level 37" and "… 81" were two lines leading to two cards of the same item, 2026-12-17).
-  const roll = (did: Did): string => rollWords(did, (t) => modNamed(x, t), saysLevel(st));
+  const roll = (did: Did, to: Pick<Result, 'item' | 'fin'>): string => rollWords(withOthers(did, look.anyTier && ((t) => look.anyTier!(modWords(t)))), namedBetween(x, st.node, to), saysLevel(st));
   for (const o of [{ chance: st.chance, did: st.did, after: st.after, node: st.nextNode, shown: st.nextShown }, ...st.otherwise]) {
     by = !locked ? undefined : o.shown ? 'shown' : 'other';
     // "Orb of Annulment, then go to step 6": the result needs one more move before it reaches a card. A card that draws the
@@ -166,7 +196,7 @@ function resultsOf(x: LevelFacts, st: WalkStep, ri: number): Result[] {
       // One result per item it can finish as: what landed is read off that item, not off the plan's one finished item.
       for (const { of, p, ...fin } of fins) {
         by = of;
-        const c = changesBetween(st.node, { ...fin.node, isGoal: false });
+        const c = changesBetween(st.node, { ...fin.node, isGoal: false }, undefined, realIn(finishOf));
         add('done', p * fin.share, c.gained.length + c.lost.length > 0 ? didOfMods(c.gained, c.lost) : didNoWanted(did), { k: 'finished' }, { item, fin });
       }
       if (fins.length === 0) add('done', o.chance, did, { k: 'finished' }, { item, then });
@@ -202,17 +232,17 @@ function resultsOf(x: LevelFacts, st: WalkStep, ri: number): Result[] {
     add(kind, o.chance, did, go, { toRow: lv === li ? r : undefined, toSpot: lv === li ? undefined : spotOfStep.get(to.n), item, then: then && { ...then, node: to.node } });
   }
   /** A roll's words and facts, how low the junk sits left unsaid. */
-  const unlevelledRoll = (r: Result): Pick<Result, 'what' | 'did'> => { const did = unlevelledDid(r.did); return { what: roll(did), did }; };
+  const unlevelledRoll = (r: Result): Pick<Result, 'what' | 'did'> => { const did = unlevelledDid(r.did); return { what: roll(did, r), did }; };
   // With the Omen of Whittling two rolls can differ only in the level of the junk, and lead to one card all the same: one
   // result, its level left unsaid (two identical boxes, both to 3.4, 2026-12-29).
   const met = new Map<string, Result & { best: number }>();
   for (const g of out.values()) {
     // The item it leaves says what the roll did, however the words tell it; a finished one is drawn clean, so its words count.
     const n = g.item;
-    const id = [!n.isGoal ? '' : roll(unlevelledDid(g.did)), looks(n), goKey(g.go), g.toRow, g.toSpot, g.then?.use, g.fin?.key, g.fin?.left, g.by, ruinedAlike(st.node, n) ? junkLevelsOf(n) : ''].join('#');
+    const id = [!n.isGoal ? '' : roll(unlevelledDid(g.did), g), looks(n), goKey(g.go), g.toRow, g.toSpot, g.then?.use, g.fin?.key, g.fin?.left, g.by, ruinedAlike(st.node, n) ? junkLevelsOf(n) : ''].join('#');
     const was = met.get(id);
     const [top, rest] = was && g.best <= was.best ? [was, g] : [g, was];
-    met.set(id, rest ? { ...top, p: top.p + rest.p, ...(top.what === rest.what ? {} : unlevelledRoll(top.did.changes.length === 0 ? rest : top)) } : g);
+    met.set(id, rest ? { ...top, p: top.p + rest.p, ...(top.what === rest.what ? {} : unlevelledRoll({ ...top, ...bothDid(top, rest) })) } : g);
   }
   return [...met.values()].map(({ best: _b, ...r }) => r).sort((a, b) => b.p - a.p || ORDER[a.kind] - ORDER[b.kind]);
 }
@@ -221,8 +251,8 @@ function resultsOf(x: LevelFacts, st: WalkStep, ri: number): Result[] {
 export const shownWords = (x: Pick<LevelFacts, 'unwanted'>, lines: readonly MiniLine[]): MiniLine[] =>
   lines.map((l) => (saysUnwanted(x.unwanted, l.side) ? { ...l, t: unwantedLine(l.t), blocks: false } : l));
 /** An item's lines, each mod still the pasted one (`kept`) with its real roll. */
-export const onOwn = (x: Pick<LevelFacts, 'ownOn' | 'look' | 'named'>, n: EnginePolicyNode, lines: readonly MiniLine[], kept = x.ownOn(n)): MiniLine[] =>
-  onOwnItem(lines, { present: n.present.filter((m) => kept.has(m.text)) }, x.look, x.named);
+export const onOwn = (x: Pick<LevelFacts, 'ownOn' | 'look' | 'named' | 'rules'>, n: EnginePolicyNode, lines: readonly MiniLine[], kept = x.ownOn(n)): MiniLine[] =>
+  onOwnItem(lines, { present: n.present.filter((m) => kept.has(m.text) && pastedOn(n, m.text, x.rules).includes(m)) }, x.look, x.named);
 
 /** One card, read: `lead` is the item it draws, `ri` its place in the level. */
 export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
@@ -239,6 +269,9 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
   const fromFirst = (r: Result): boolean => r.go.k === 'planStart' || x.redoFromFirst;
   const mine = madeOn(lead.node);
   const linesOf = (n: EnginePolicyNode, levels = true): MiniLine[] => asMade(plainLines(n, levels), mine);
+  const landed = landedHere(x, lead.node)?.[0], anyOf = landed === undefined ? '' : inRow(finishOf!.essences!.get(landed)!.map((w) => look.wanted(w).join(', ')), ' or ');
+  /** A finished item's lines, the mod of the essence just used by its own name. */
+  const sureOf = (lines: MiniLine[]): MiniLine[] => (landed === undefined ? lines : lines.map((l) => (l.tier === 'essence' && nameOf(l) === anyOf ? { ...l, t: `${look.wanted(landed).join(', ')}${l.mark ?? ''}` } : l)));
   // Every result of the move is drawn, rarest last: the page shows one path at a time, so it has the room.
   // They are the card's first item's own: the outcomes always follow from the item on screen, even when the card also stands
   // for similar items. Worked out as the card is drawn: a Whittling plan has a thousand cards, and each click worked out all.
@@ -273,8 +306,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
   /** A mod's words as the one line that stands for it and those it can't be told from ("Fire or Lightning"). */
   const eitherOf = (l: MiniLine): MiniLine => {
     const x = l.k === 'want' && l.id !== undefined ? either.get(l.id) : undefined;
-    const one = x && !l.t.startsWith(x.all) ? x.ones.find((w) => l.t.startsWith(w)) : undefined;
-    return one !== undefined ? { ...l, t: `${x!.all}${l.t.slice(one.length)}` } : l;
+    return x?.ones.includes(nameOf(l)) && x.all !== nameOf(l) ? { ...l, t: `${x.all}${l.mark ?? ''}` } : l;
   };
   /** A mod that came off, in the words the card draws it in. */
   const yours = (t: string): string => { const was = linesOf(lead.node, false); return ownWords(inWords(was.map(eitherOf)), inWords(owned(was).map(eitherOf)))(t); };
@@ -301,7 +333,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     if (!alch && !reforge && !lines.some((l) => l.added || l.removed)) {
       const swap = levelSwap(before, lines), to = r.item;
       // The two names the other way round, not a junk mod that landed at another level.
-      const turned = (to.desecratedTarget !== lead.node.desecratedTarget || to.fracturedTarget !== lead.node.fracturedTarget);
+      const turned = marksTurned(lead.node, to);
       const again = /Chaos/i.test(by(r).use) && turned && !swap.some((l) => l.added) ? landedAgain(swap) : undefined;
       return again ? bySide(again) : swap;
     }
@@ -328,7 +360,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
       // A removal takes its line off the item.
       const drop = (pred: (l: MiniLine) => boolean) => { const i = lines.findIndex(pred); if (i >= 0) lines.splice(i, 1); };
       for (const c of r.did.changes) if (c.on === 'removed' && c.side) for (let k = 0; k < (c.n ?? 1); k++) drop((l) => l.k === 'junk' && l.side === c.side && (!c.bone || l.desecrated === true));
-      for (const m of lost!) drop((l) => l.k === 'want' && l.t.startsWith(named1(m)));
+      for (const m of lost!) drop((l) => l.k === 'want' && nameOf(l) === named1(m));
       for (const m of lowLost!) drop((l) => l.t === lowLine(look, m, named));
       // A Chaos Orb takes a mod off as it adds one, and its words name only what landed: a side the roll
       // overfills lost one of its own mods to it. A low roll of the mod that landed is the one it replaced
@@ -378,7 +410,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     const was = /^Alch/i.test(by(r).label) ? [] : linesOf(lead.node, false), now = outcome(r).lines;
     // A low roll of the mod itself is its own reason, said in its own words.
     const low = lowLanded(to, r);
-    const lacks = lacking(goal, to, finishOf?.slots?.(to.key)).filter((g) => !g.some((x) => low.some((y) => y.type === x.type && y.text === x.text)));
+    const lacks = lacking(goal, to, finishOf?.slots?.(to.key)).filter((g) => !g.some((x) => low.some((y) => sameMod(x, y))));
     for (const side of ['prefix', 'suffix'] as const) {
       const used = (ls: readonly MiniLine[]) => ls.filter((l) => l.side === side).length;
       const want = lacks.filter((g) => g.every((x) => x.type === side));
@@ -386,9 +418,10 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
       const free = cap - used(now);
       if ((!held && used(now) <= used(was)) || free >= want.length) continue;
       // Named where it is one: with two missing it named the first, as if the other still fitted (2026-12-30).
-      if (free <= 0 && want.length > 1) return `No ${side} slot left for ${want.length === 2 ? 'two' : 'three'} mods. `;
-      if (free <= 0) return `No ${side} slot left for ${namedOn(want[0]!, look, named)}. `;
-      return free === 1 ? `Only one ${side} slot left for ${want.length === 2 ? 'two' : 'three'} mods. ` : `Only two ${side} slots left for three mods. `;
+      if (free <= 0 && want.length > 1) return `No ${side} slot left for ${numberWord(want.length)} mods. `;
+      if (free <= 0) return `${phrase(`No ${side} slot left for {mod}.`, { mod: namedOn(want[0]!, look, named) })} `;
+      // Some bases hold four or five of a side: "Only two slots left for three mods" was said of four with three free (2026-12-31).
+      return `Only ${numberWord(free)} ${side} slot${free === 1 ? '' : 's'} left for ${numberWord(want.length)} mods. `;
     }
     return '';
   };
@@ -408,7 +441,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     // Whenever the solver's own next item is known, draw that: it is exactly what the roll leaves you holding.
     // A finished item as the solver stores it carries no junk (it only checks the wanted mods), so it is
     // drawn as the item before the move plus what the move added: the wanted mod it landed, or "Any mod".
-    if (r.fin) return { rarity: r.fin.node.rarity, lines: linesOf(r.fin.node, false) };
+    if (r.fin) return { rarity: r.fin.node.rarity, lines: sureOf(linesOf(r.fin.node, false)) };
     // A plan saved with no table at all: the item before, and what the roll is said to have done to it.
     if (r.item.isGoal && !r.then) return rolled(r);
     return { rarity: r.item.rarity, lines: linesOf(r.item, !r.then && notesTo(r)) };
@@ -445,14 +478,16 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
       // Not a low roll of a mod the item holds, its essence's copy: "Fire Resistance landed below your tier" beside the Fire
       // Resistance asked for, when it was the Cold that went (2026-12-29). The line drawn says "blocks yours" by the same rule.
       const lacks = goal ? lacking(goal, to, finishOf?.slots?.(to.key)) : undefined;
-      const x = lowLanded(to, r).find((y) => blocksWanted(y, lacks, look.families) || finishOf?.blocks?.(to.key, y.text) === true);
+      const x = lowLanded(to, r).find((y) => blocksWanted(y, lacks, look.families) || finishOf?.blocks?.(to.key, y) === true);
       return x && { words: modWords(x.text), said: namedOn([x], look, named), side: x.type };
     }
     const m = landedTexts(r.did, 'low').map(modWords).find((w) => until.includes(w));
     return m === undefined ? undefined : { words: m, said: named([m]) };
   };
   /** The roll in words where no item is drawn beside them (the recipe view). `shown`: the item's lines as the card marks them. */
-  const inRow = (r: Result, shown: readonly MiniLine[]): string => rowWords(r.did, shown, { name: (t) => modNamed(x, t), look, cameOff: yours, levels: saysLevel(lead) });
+  const rowSaid = (r: Result, shown: readonly MiniLine[]): string => rowWords(r.did, shown, { name: namedBetween(x, lead.node, r), look, cameOff: yours, levels: saysLevel(lead), nextPart });
+  /** `rowSaid` of the item the result leaves, as the recipe says it: the map's words. */
+  const said = (r: Result): string => { const o = outcome(r); return rowSaid(r, o.base ? o.lines : diffOf(o, r, r.did)); };
   /** Where the result's link, and a click anywhere on its item, takes you. */
   const dest = (r: Result): Dest | undefined => {
     if (r.kind === 'done') return { k: !x.more ? 'finished' : x.lockIn ? 'lockIn' : 'nextPart' };
@@ -466,7 +501,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
   };
   return {
     results: rs, counted, unfilled, boneOnly, unlisted, locks,
-    linesOf, ownLines, inWords, owned, ownLeft, yours, eitherOf, wasOn, by, roomBy, spentBy, diffOf, outcome, toneIn, inRow,
+    linesOf, ownLines, inWords, owned, ownLeft, yours, eitherOf, wasOn, by, roomBy, spentBy, diffOf, outcome, toneIn, rowSaid, said,
     onWhite, anew, fromFirst, roomWhy, lowOn, finishedFrom, leftOf, thrownBy, boneEnd, mates, keeps, dest,
   };
 }
@@ -514,11 +549,13 @@ const levelSwap = (was: readonly MiniLine[], now: MiniLine[]): MiniLine[] => {
 /** Prefixes first, then suffixes, as the game lists them. */
 export const bySide = (lines: MiniLine[]): MiniLine[] => [...lines].sort((a, b) => (a.side === b.side ? 0 : a.side === 'prefix' ? -1 : b.side === 'prefix' ? 1 : 0));
 
+/** A mod's name with who put it there. */
+const marked = (name: string, mark: MiniLine['mark']): Pick<MiniLine, 't' | 'mark'> => (mark === undefined ? { t: name } : { t: `${name}${mark}`, mark });
 /** What a mod an essence, an Alloy or a liquid emotion put on says after its words. */
-const madeBy = (look: ItemLook, x: PolicyMod): string => (look.notEssence?.(modWords(x.text)) ? ' (crafted)' : ' (essence)');
+const madeBy = (look: ItemLook, x: PolicyMod): NonNullable<MiniLine['mark']> => (look.notEssence?.(modWords(x.text)) ? ' (crafted)' : ' (essence)');
 
-/** An item's mods as a player reads them: wanted mods by name, anything else as "Junk prefix" / "Junk suffix". */
-export function linesReader(look: ItemLook, named: (w: readonly string[]) => string, nextPart: number, finishOf: FinishOf | undefined, goal?: EnginePolicyNode, keepsLow = false) {
+/** What the cards call each mod of an item. */
+export function namesReader(look: Pick<ItemLook, 'wanted' | 'bothSides'>, named: (w: readonly string[]) => string, finishOf: FinishOf | undefined) {
   const twins = finishOf?.twins;
   /** The mods the solver can't tell from this one, where the item doesn't hold them all: it says "Fire or Lightning". */
   const eitherIn = (n: EnginePolicyNode, x: PolicyMod): boolean => {
@@ -529,34 +566,43 @@ export function linesReader(look: ItemLook, named: (w: readonly string[]) => str
   /** A mod's words. One the solver keeps as "Fire or Lightning" (realFinish.ts `twins`) is that, unless they are all here. */
   const nameIn = (n: EnginePolicyNode, x: PolicyMod): string => {
     // An essence's mod is certain: the one the plan's essence makes, never "Fire or Lightning" (`essences`).
-    if (x.essence) return essenceWords(x).map((w) => look.wanted(w, x.type).join(', ')).join(' or ');
+    if (x.essence) return inRow(essenceWords(x).map((w) => inRow(look.wanted(w, x.type), ', ')), ' or ');
     const both = look.bothSides?.(modWords(x.text)) ? look.wanted(modWords(x.text), x.type).join(', ') : named([modWords(x.text)]);
     return twins?.has(modWords(x.text)) && !eitherIn(n, x) ? look.wanted(modWords(x.text)).join(', ') : both;
   };
+  const essenceWords = (x: PolicyMod): readonly string[] => finishOf?.essences?.get(modWords(x.text)) ?? [modWords(x.text)];
+  return { nameIn, eitherIn, essenceWords };
+}
+
+/** An item's mods as a player reads them: wanted mods by name, anything else as "Junk prefix" / "Junk suffix". */
+export function linesReader(look: ItemLook, named: (w: readonly string[]) => string, nextPart: number, finishOf: FinishOf | undefined, goal?: EnginePolicyNode, keepsLow = false) {
+  const twins = finishOf?.twins, { nameIn, eitherIn, essenceWords } = namesReader(look, named, finishOf);
   /**
    * Which mod it is: the solver's own (`PolicyMod.id`; by its words in a plan saved before it had one), where it keeps two as one either
    * of them, and an emotion's apart from the same mod rolled. A low roll is another mod than a good one, whatever takes its place.
+   * An okay mod (okayMods.ts) stands for any of its side and the solver counts them, so its number says nothing: the bone's was mod 3 on
+   * one item and mod 2 on the next, and a Chaos Orb was drawn taking two mods off and landing two (2026-12-31).
    */
   const idOf = (x: PolicyMod, low = false): string => {
+    if (x.okay) return `okay ${x.type}`;
     const w = modWords(x.text), both = x.essence ? undefined : twins?.get(w);
     return `${low ? 'low ' : ''}${both ? classId(both) : x.id ?? (x.essence ? `made ${w}` : w)}`;
   };
-  const essenceWords = (x: PolicyMod): readonly string[] => finishOf?.essences?.get(modWords(x.text)) ?? [modWords(x.text)];
   // `levels`: say where each junk mod sits against the Whittling line. Off only where the card stands for
   // several states the solver tells apart by junk level, or for an item drawn from another state's lines.
   /** The mod that a mod in the way is a second copy of (`copiedBy`), by name. */
   const copyName = (n: EnginePolicyNode, x: PolicyMod): string | undefined => { const of = copiedBy(n, x); return of && nameIn(n, of); };
   return (n: EnginePolicyNode, levels = true): MiniLine[] => { const lacks = n.blocked.length && goal ? lacking(goal, n, finishOf?.slots?.(n.key)) : undefined; return bySide([
-    ...n.present.map((x): MiniLine => isSpare(n, x, look, essenceWords(x)) ? { id: idOf(x), t: spareLine(nameIn(n, x), n.present.some((y) => !y.essence && y.type === x.type && numberless(y.text) === numberless(essenceWords(x)[0]!) && eitherIn(n, y))), k: 'junk', side: x.type, spare: nameIn(n, x),
-      ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) ? { fractured: true } : {}) } : ({ id: `${n.craftedTarget?.text === x.text ? 'crafted ' : ''}${idOf(x)}`, t: `${nameIn(n, x)}${n.craftedTarget?.text === x.text ? ' (crafted)' : x.essence ? madeBy(look, x) : ''}`, k: 'want' as const, side: x.type,
+    ...n.present.map((x): MiniLine => isSpare(n, x, look, essenceWords(x)) ? { id: idOf(x), t: spareLine(nameIn(n, x), n.present.some((y) => !y.essence && y.type === x.type && alikeWords(y.text, essenceWords(x)[0]!) && eitherIn(n, y))), k: 'junk', side: x.type, spare: nameIn(n, x),
+      ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) ? { fractured: true } : {}) } : ({ id: `${isCrafted(n, x) ? 'crafted ' : ''}${idOf(x)}`, ...marked(nameIn(n, x), isCrafted(n, x) ? ' (crafted)' : x.essence ? madeBy(look, x) : undefined), k: 'want' as const, side: x.type,
       // An essence's mod prints like the rolled one it may sit beside: tagged by where it came from, never by the
       // rolled mod's tier ("S1" on a Greater Essence's Cold Resistance beside a rolled tier 3 one, 2026-12-10).
       ...(x.essence ? { tier: 'essence' as const, ...(finishOf?.essences?.has(modWords(x.text)) ? { stands: look.wanted(modWords(x.text)).join(', ') } : {}) } : x.tier !== undefined ? { tier: look.tier?.(modWords(x.text), x.tier, x.type) ?? x.tier } : {}), ...(x.extra ? { extra: true } : {}),
       ...(isCarved(n, x) || look.desecrated?.(modWords(x.text)) ? { desecrated: true } : {}),
-      ...(isLocked(n, x) || n.fracturedAlso?.includes(x.text) === true || look.fractured?.(modWords(x.text), x.type) ? { fractured: true } : {}) })),
+      ...(isLocked(n, x) || look.fractured?.(modWords(x.text), x.type) ? { fractured: true } : {}) })),
     // A Desecration can land a wanted mod below its tier: that low roll is the item's desecrated mod (green),
     // and the reason a plan reaches for the Omen of Light (a player's report, 2026-11-20).
-    ...n.blocked.map((x, i) => ({ id: idOf(x, true), t: lowLine(look, modWords(x.text), named, x.type), k: 'low' as const, side: x.type, ...(!look.anyTier?.(modWords(x.text), x.type) && (blocksWanted(x, lacks, look.families) || finishOf?.blocks?.(n.key, x.text) === true) ? { blocks: true } : {}), ...(levels ? { note: lowRollNotes(n, look, keepsLow)[i] } : {}), ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) || n.fracturedAlso?.includes(x.text) ? { fractured: true } : {}) })),
+    ...n.blocked.map((x, i) => ({ id: idOf(x, true), t: lowLine(look, modWords(x.text), named, x.type), k: 'low' as const, side: x.type, ...(!look.anyTier?.(modWords(x.text), x.type) && (blocksWanted(x, lacks, look.families) || finishOf?.blocks?.(n.key, x) === true) ? { blocks: true } : {}), ...(levels ? { note: lowRollNotes(n, look, keepsLow)[i] } : {}), ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) ? { fractured: true } : {}) })),
     ...junkLines(n, 'prefix', levels ? levelNotes(n, 'prefix', look) : [], look.later === 'prefix' ? nextPart : 0, copyName, idOf, finishOf?.wayOf),
     ...junkLines(n, 'suffix', levels ? levelNotes(n, 'suffix', look) : [], look.later === 'suffix' ? nextPart : 0, copyName, idOf, finishOf?.wayOf),
     ...lockedOn(n, look),

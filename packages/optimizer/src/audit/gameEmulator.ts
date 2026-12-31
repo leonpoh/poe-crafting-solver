@@ -416,11 +416,15 @@ export class GameEmulator {
         if (!tier) return { illegal: 'the essence has no tier' };
         if (tier.ilvl > item.level) return { illegal: `the essence's level ${tier.ilvl} is above the item level ${item.level}` };
         const isMark = env.abyssMark !== undefined && mod.id === env.abyssMark;
-        // Removes a random modifier (one side under a Crystallisation omen), then adds its own.
-        const mid = total === 0 ? item : this.removeRandom(rng, item, action.side);
+        // Refused beside a desecrated modifier, even one it would take off (the maintainer, 2026-12-31).
+        if (mod.family === MARK_FAMILY && [...item.prefixes, ...item.suffixes].some((p) => this.isBoneMod(p))) return { illegal: 'no Essence of the Abyss on an item holding a desecrated modifier' };
+        // Refused beside a crafted modifier too, even one it would take off (the maintainer, 2026-12-31).
+        if (this.crafted(item) >= this.craftedCap(item.base)) return { illegal: 'the item already holds its crafted modifier' };
+        // Removes a random modifier (one side under a Crystallisation omen, and its own side where that is full: tried in
+        // game 2026-12-31), then adds its own.
+        const ownFull = !isMark && sideOf(item, mod.type).length >= this.cap(item.base, 'rare', mod.type);
+        const mid = total === 0 ? item : this.removeRandom(rng, item, action.side ?? (ownFull ? mod.type : undefined));
         if (!mid) return { illegal: 'nothing removable' };
-        if (isMark && [...mid.prefixes, ...mid.suffixes].some((p) => this.isBoneMod(p))) return { illegal: 'the Mark needs a bone to follow, and the item still holds a desecrated mod' };
-        if (this.crafted(mid) >= this.craftedCap(item.base)) return { illegal: 'the item already holds its crafted modifier' };
         // The Mark takes the removed mod's slot; any other essence goes on its own side.
         const side: AffixType = isMark
           ? (mid.suffixes.length < item.suffixes.length ? 'suffix' : mid.prefixes.length < item.prefixes.length ? 'prefix' : mod.type)

@@ -3,6 +3,7 @@
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import { OKAY_TEXT } from '../lib/okayMods.ts';
 import { isIt } from './essenceCarried.ts';
+import { nameOf } from './lineChanges.ts';
 import type { MiniLine } from './MiniCard.tsx';
 
 /**
@@ -16,6 +17,8 @@ export const PART_ENTER = 'plan:part-enter';
  * `low`: the mod this part wants that the player says is on the item below its tier (LevelLadder.tsx `lowToo`). */
 export type PartEnter = { readonly low?: { readonly id: string; readonly text: string; readonly side: 'prefix' | 'suffix' }; readonly own?: readonly string[]; readonly from: number; readonly level: number; readonly rarity: EnginePolicyNode['rarity']; readonly lines: readonly MiniLine[] };
 
+/** A wanted mod between two parts: an emotion's is the mod it reads as, an essence's another one than the rolled. */
+const calledBy = (l: MiniLine): string => (l.mark === ' (crafted)' ? nameOf(l) : l.t);
 /**
  * Whether an item drawn as `lines` is the item a card draws as `card`: the same wanted mods, and as many other mods
  * on each side. A line drawn without a side ("Any mod", on a finish that only had to fill the item) may sit on either.
@@ -26,12 +29,12 @@ export type PartEnter = { readonly low?: { readonly id: string; readonly text: s
 export function sameItem(lines: readonly MiniLine[], card: readonly MiniLine[]): boolean {
   const kept = (ls: readonly MiniLine[]) => ls.filter((l) => !l.removed);
   const a = kept(lines), b = kept(card);
-  const wants = (ls: readonly MiniLine[]) => ls.filter((l) => l.k === 'want').map((l) => l.t.replace(/ \(crafted\)$/, '')).sort().join('\n');
+  const wants = (ls: readonly MiniLine[]) => ls.filter((l) => l.k === 'want').map(calledBy).sort().join('\n');
   if (wants(a) !== wants(b)) return false;
   // A mark a currency left (a Fracturing Orb's, a bone's) is part of the item: a desecrated junk prefix is not the
   // plain one the player holds (e2e S59, 2026-12-10: step 2 opened on a card whose bone was already spent).
   const marked = (ls: readonly MiniLine[], m: 'fractured' | 'desecrated') => ls.filter((l) => l[m])
-    .map((l) => (l.k === 'want' ? l.t.replace(/ \(crafted\)$/, '') : `other ${l.side ?? ''}`)).sort().join('\n');
+    .map((l) => (l.k === 'want' ? calledBy(l) : `other ${l.side ?? ''}`)).sort().join('\n');
   if (marked(a, 'fractured') !== marked(b, 'fractured') || marked(a, 'desecrated') !== marked(b, 'desecrated')) return false;
   const lows = a.filter((l) => l.k === 'low').map((l) => l.t);
   if (b.some((l) => l.k === 'low' && !(lows.includes(l.t) && lows.splice(lows.indexOf(l.t), 1)))) return false;
@@ -47,10 +50,9 @@ export function sameItem(lines: readonly MiniLine[], card: readonly MiniLine[]):
  * "Your finished Bladed Shoes" with no Movement Speed on them (2026-12-29). Not where the next part wants both (`goal`).
  */
 export function lessTwins(lines: readonly MiniLine[], goal: readonly MiniLine[]): MiniLine[] {
-  const plain = (t: string): string => t.replace(/ \((?:essence|crafted)\)$/, '');
-  return lines.map((l) => (l.k === 'want' && !l.removed && plain(l.t) !== l.t
-    && lines.some((x) => x !== l && !x.removed && x.t === plain(x.t) && isIt(x, l))
-    && goal.filter((g) => plain(g.t) === plain(l.t)).length < 2 ? { ...l, k: 'junk' } : l));
+  return lines.map((l) => (l.k === 'want' && !l.removed && l.mark !== undefined
+    && lines.some((x) => x !== l && !x.removed && x.mark === undefined && isIt(x, l))
+    && goal.filter((g) => nameOf(g) === nameOf(l)).length < 2 ? { ...l, k: 'junk' } : l));
 }
 
 /**
@@ -61,7 +63,7 @@ export function lessTwins(lines: readonly MiniLine[], goal: readonly MiniLine[])
  */
 export function asNamed(lines: readonly MiniLine[], twins: ReadonlyMap<string, readonly string[]> | undefined, one: (w: string) => string, all: (w: readonly string[]) => string): readonly MiniLine[] {
   if (!twins?.size) return lines;
-  const on = new Set(lines.filter((l) => l.k === 'want' && !l.removed).map((l) => l.t.replace(/ \((?:essence|crafted)\)$/, '')));
+  const on = new Set(lines.filter((l) => l.k === 'want' && !l.removed).map(nameOf));
   const as = new Map([...twins].flatMap(([w, like]) => (like.every((x) => on.has(one(x))) ? [] : [[one(w), all([w])] as const])));
   return lines.map((l) => (l.k === 'want' && as.has(l.t) ? { ...l, t: as.get(l.t)! } : l));
 }
@@ -74,7 +76,7 @@ export function asOkay(lines: readonly MiniLine[], cards: readonly MiniLine[]): 
   return lines.map((l) => {
     const okay = l.k === 'want' && l.tier === 'essence' && l.side ? OKAY_TEXT[l.side] : undefined;
     if (!okay || !cards.some((c) => c.t === okay) || cards.some((c) => isIt(c, l))) return l;
-    const { tier: _t, stands: _s, ...rest } = l;
+    const { tier: _t, stands: _s, mark: _m, ...rest } = l;
     return { ...rest, t: okay };
   });
 }
@@ -98,7 +100,7 @@ export function goalOf(d: PartEnter, total: number, slotOf?: (text: string) => {
   const groups = new Map<number, number>();
   const wants = d.lines.filter((l) => {
     if (l.k !== 'want' || l.removed) return false;
-    const s = slotOf?.(l.t.replace(/ \((?:crafted|essence)\)$/, ''));
+    const s = slotOf?.(nameOf(l));
     if (!s) return true;
     const have = (groups.get(s.slot) ?? 0) + 1;
     groups.set(s.slot, have);

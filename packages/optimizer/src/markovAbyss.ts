@@ -11,10 +11,10 @@
 // plays both halves. Its only use is the bone after it, but a player can still ask for it as a modifier (`wantedMarkOf`).
 
 import type { ItemState, PatchData } from '../../engine/src/types.ts';
+import { ABYSS_MARK_FAMILY } from '../../engine/src/pool.ts';
 import { isEssenceMod } from '../../engine/src/probability.ts';
 
-/** The family every Mark of the Abyssal Lord carries in the data (`apply_pools.mjs`). */
-export const ABYSS_MARK_FAMILY = 'EssenceAbyss';
+export { ABYSS_MARK_FAMILY };
 
 /**
  * The Mark of the Abyssal Lord the item already bears, when nobody asked to keep it and a bone may be played: a player

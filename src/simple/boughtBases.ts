@@ -15,6 +15,9 @@
 // A Bloodforged mod (a Bloodvial's) is fractured from the moment it is made, so it is bought already fractured or not at
 // all; and a craft that wants one can have no other mod fractured (`kindsOf`).
 //
+// One the player fractures THEMSELVES (`self`, "Which mod should be fractured?") starts white: part 0 as fracture first makes it,
+// then the rest one side at a time (`first`) or all at once (`whole`), as from one bought fractured, so the two compare fairly.
+//
 // What `whole` did is read off its plan (`wayOf`), never assumed: that 152 div plan spends about one Fracturing Orb a
 // craft, partway through, and 211 div is the cheapest without one.
 import type { PatchData } from '../../packages/engine/src/types.ts';
@@ -27,9 +30,11 @@ import { parsePrice } from '../lib/startingItem.ts';
 
 /** `plain`: a Magic item with only the mod. `fractured`: a Rare with the mod fractured, whatever else is on it. */
 export type BaseKind = 'plain' | 'fractured';
+/** How a plan's first item is got: bought, or made on a white base and fractured by the player (FractureChoice.tsx). */
+export type StartKind = BaseKind | 'self';
 export interface WantedBase { readonly modId: string; readonly tierDisplay: number }
 /** A base the player priced: `price` in exalted orbs. */
-export interface BoughtBase extends WantedBase { readonly kind: BaseKind; readonly price: number }
+export interface BoughtBase extends WantedBase { readonly kind: StartKind; readonly price: number }
 
 /** How a plan uses the base: no Fracturing Orb, one partway through, one before anything else, or bought fractured. */
 export type Way = 'none' | 'later' | 'first' | 'already';
@@ -37,7 +42,7 @@ export type Way = 'none' | 'later' | 'first' | 'already';
 export type Shape = 'whole' | 'first' | 'already';
 
 /** `forged`: the craft wants a Bloodforged mod, so a base without it is never fractured. */
-export const shapesOf = (kind: BaseKind, forged = false): readonly Shape[] => (kind === 'fractured' ? ['already', 'whole'] : forged ? ['whole'] : ['first', 'whole']);
+export const shapesOf = (kind: StartKind, forged = false): readonly Shape[] => (kind === 'fractured' ? ['already', 'whole'] : forged ? ['whole'] : ['first', 'whole']);
 
 /**
  * The Annulment Orbs that clear a base bought already fractured. A Fracturing Orb needs four modifiers, so a listing
@@ -113,9 +118,10 @@ export function fracturesPerCraft(m: EngineMarkovResult): number {
   return done > 0 ? orbs / done : 0;
 }
 
-/** What a solved shape does with the orb, read off its plan. A base bought fractured takes none. */
-export function wayOf(shape: Shape, m: EngineMarkovResult, kind: BaseKind = 'plain'): Way {
+/** What a solved shape does with the orb, read off its plan. A base bought fractured takes none; one the player fractures, first. */
+export function wayOf(shape: Shape, m: EngineMarkovResult, kind: StartKind = 'plain'): Way {
   if (kind === 'fractured') return 'already';
+  if (kind === 'self') return 'first';
   if (shape !== 'whole') return shape;
   return fracturesPerCraft(m) >= USES_FROM ? 'later' : 'none';
 }

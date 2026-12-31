@@ -4,11 +4,12 @@ import type { RouteTable } from '../../packages/optimizer/src/markovRoute.ts';
 import type { Engine } from '../lib/engine.ts';
 import type { EngineMarkovResult, EnginePolicyNode } from '../lib/engineTypes.ts';
 import { alikeDrawn, finishReader, perWanted, type RealFinish } from './realFinish.ts';
+import { blocksWanted } from './lowRoll.ts';
 
 // WHAT ONLY THE PLAN'S TABLE SAYS about a card: which finishes the Lock's own orb makes, and the reroll line of each
 // removal a bone makes on a full item. The drawn plan adds both up (2026-12-29).
 /** The low rolls the drawn state of a key has. */
-const lowOn = vi.hoisted(() => new Map<string, { text: string; type: string }[]>());
+const lowOn = vi.hoisted(() => new Map<string, { id?: string; text: string; type: string }[]>());
 vi.mock('../lib/engine.ts', () => ({ routeFor: (_: unknown, __: unknown, key: string) => ({ nodes: [{ key, present: [], blocked: lowOn.get(key) ?? [], junkPrefixes: 0, junkSuffixes: 2 }] }) }));
 
 const start = encodeState(0, 0, 0, 0), clean = encodeState(1, 0, 0, 0), junky = encodeState(1, 0, 0, 1), miss = encodeState(0, 0, 1, 0);
@@ -81,13 +82,30 @@ describe('finishReader', () => {
     const m = table([fireLow, encodeState(0, 0b01, 0, 0)], []);
     const read = (slotMasks: number[], flux?: object) => finishReader({ data: { mods } } as unknown as Engine,
       { ...m, flux, routes: { ...m.routes!, positions: [['Fire'], ['Cold']], slotMasks, goal: new Uint8Array(2) } } as unknown as Parameters<typeof finishReader>[1])!.blocks!;
-    const fire = '+#% to Fire Resistance';
+    const fire = { text: '+#% to Fire Resistance', type: 'suffix' } as const;
     expect(read([0b01, 0b10])(fireLow, fire)).toBe(true);
     // Any 1 of the two, and the Cold is on.
     expect(read([0b11])(fireLow, fire)).toBe(false);
     // Fire asked for, and a Flux turns the Cold into it: not beside a low Fire.
     expect(read([0b11], { wanted: 'Fire', members: ['Cold'] })(fireLow, fire)).toBe(true);
     expect(read([0b11], { wanted: 'Cold', members: ['Fire'] })(fireLow, fire)).toBe(false);
+  });
+
+  // A ring held with a low Fire Resistance from an Essence: "blocks yours", and the same card's Exalted Orb landed the Fire beside it.
+  it('says a low roll of an Essence\'s copy blocks nothing while the rolled mod can land beside it', () => {
+    const mods = new Map([['Fire', 'normal'], ['Made', 'essence']].map(([id, source]) => [id, { text: '+#% to Fire Resistance', type: 'suffix', source }]));
+    const madeLow = encodeState(0, 0b10, 0, 0), made = { text: '+#% to Fire Resistance', type: 'suffix', essence: true } as const;
+    const m = table([madeLow, encodeState(0, 0b01, 0, 0)], []);
+    const read = (positions: string[][], slotMasks: number[]) => finishReader({ data: { mods } } as unknown as Engine,
+      { ...m, routes: { ...m.routes!, positions, slotMasks, goal: new Uint8Array(2) } })!;
+    const both = read([['Fire'], ['Made']], [0b11]);
+    expect(both.blocks!(madeLow, made)).toBe(false);
+    expect(blocksWanted(made, both.slots!(madeLow), () => ['Fire'])).toBe(false);
+    expect(both.blocks!(madeLow, { text: made.text, type: 'suffix' })).toBe(true);
+    // Only the Essence's is asked for: the low one is in its way.
+    const alone = read([['Fire'], ['Made']], [0b10]);
+    expect(alone.blocks!(madeLow, made)).toBe(true);
+    expect(blocksWanted(made, alone.slots!(madeLow), () => ['Fire'])).toBe(true);
   });
 
   // "Any 1 of Fire or Lightning" at one tier: the solver keeps "Lightning beside a low Fire" as Fire beside a low Lightning, and the
@@ -115,7 +133,7 @@ describe('finishReader', () => {
   it('tells a finish after a low roll came off from one after junk did', () => {
     const from = encodeState(0, 2, 0, 2), end = encodeState(1, 0, 0, 2);
     const lowOff = withPend(encodeState(0, 0, 0, 2), 1), junkOff = withPend(encodeState(0, 2, 0, 1), 1);
-    lowOn.set(from, [{ text: 'low Fire', type: 'suffix' }]);
+    lowOn.set(from, [{ id: 'Fire', text: 'low Fire', type: 'suffix' }]);
     const m = table([from, lowOff, junkOff, end], [[from, lowOff, 0.4, 0], [from, junkOff, 0.6, 0], [lowOff, end, 1, 0], [junkOff, end, 1, 0]], {}, false);
     Object.assign(m.routes!, { act: Int32Array.from([0, -1, -1, -1]), actions: [{ currency: 'desecrate', side: 'suffix', over: 3 }], positions: [['Cold'], ['Fire']], slotMasks: [1], goal: Uint8Array.from([0, 0, 0, 1]) });
     const fins = finishReader({ data: { mods: new Map([['Fire', { text: 'low Fire' }]]) } } as unknown as Engine, m)!(from);
@@ -130,7 +148,7 @@ describe('finishReader', () => {
   it('keeps one low roll beside a mod it can\'t tell from it, not two', () => {
     const from = encodeState(0, 0b01, 0, 2), end = encodeState(0b01, 0b10, 0, 1), junkOff = withPend(encodeState(0, 0b01, 0, 1), 1);
     const mod = (id: string) => [id, { text: `low ${id}`, type: 'suffix', source: 'normal', tiers: [{ ilvl: 1, weight: 10 }, { ilvl: 2, weight: 5 }] }] as const;
-    lowOn.set(from, [{ text: 'low Fire', type: 'suffix' }]);
+    lowOn.set(from, [{ id: 'Fire', text: 'low Fire', type: 'suffix' }]);
     lowOn.set(end, [{ text: 'low Lightning', type: 'suffix' }]);
     const m = table([from, junkOff, end], [[from, junkOff, 1, 0], [junkOff, end, 1, 0]], {}, false);
     Object.assign(m.routes!, { act: Int32Array.from([0, -1, -1]), actions: [{ currency: 'desecrate', side: 'suffix', over: 3 }], positions: [['Fire'], ['Lightning']], slotMasks: [0b11], goal: Uint8Array.from([0, 0, 1]) });

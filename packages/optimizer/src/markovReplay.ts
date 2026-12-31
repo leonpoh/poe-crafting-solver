@@ -683,7 +683,9 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
         const i = idxOf.get(action.target);
         const minIndex = i === undefined ? 0 : list[i]!.mods.find((m) => m.mod.id === mod.id)?.minIndex ?? 0;
         const tier = mod.tiers[minIndex] ?? mod.tiers.at(-1);
-        const mid = item.prefixes.length + item.suffixes.length === 0 ? item : remove(item, action.side);
+        // With no omen, a full side makes its own room.
+        const full = (mod.type === 'prefix' ? item.prefixes : item.suffixes).length >= capOf(item.rarity, mod.type, item);
+        const mid = item.prefixes.length + item.suffixes.length === 0 ? item : remove(item, action.side ?? (full ? mod.type : undefined));
         if ((mod.type === 'prefix' ? mid.prefixes : mid.suffixes).length >= capOf(mid.rarity, mod.type, mid)) return undefined;
         const got = action.via === undefined ? given(mid, mod) : mod;
         if (got !== mod) return place(mid, got.type, { modId: got.id, tierName: got.tiers[0]!.name }, mid.rarity);

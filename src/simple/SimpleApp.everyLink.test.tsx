@@ -10,6 +10,7 @@ import { render, screen, waitFor, cleanup, fireEvent, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
 import { loadPrices } from '../../packages/optimizer/src/loadPrices.ts';
+import { leftEnglish, textsOf } from '../test/leftEnglish.ts';
 import { EN } from '../lib/i18n.ts';
 import { runSolve, type SolveRequest, type SolveResult, type SolveProgress } from '../lib/solve.ts';
 import { I18nProvider } from './I18n.tsx';
@@ -99,6 +100,9 @@ async function open(c: SharedCraft): Promise<void> {
   await waitFor(() => expect(document.querySelectorAll('ol.lv .lv-one').length).toBeGreaterThan(0), { timeout: 240_000 });
 }
 
+/** Every text of every card walked, for the last test here: numbers as 1, one of each. */
+const drawnTexts = new Set<string>();
+
 /** A ladder by its place on the page, read afresh: step 2's is drawn anew when step 1 hands it an item. */
 const lv = (i: number): Element => document.querySelectorAll('ol.lv')[i]!;
 const current = (ladder: Element) => ladder.querySelector('.lv-one')!;
@@ -181,6 +185,7 @@ async function walk(look?: (out: Element) => void): Promise<{ checked: number; w
       if (!no || seen.has(no)) return;
       seen.add(no);
       const outs = [...current(lv(li)).querySelectorAll('li.fl-out')].length;
+      for (const s of textsOf(current(lv(li)))) drawnTexts.add(s.replace(/\d+(?:\.\d+)?/g, '1'));
       for (const w of cardWrong(current(lv(li)))) wrong.push(`ladder ${li + 1}, card ${no}: ${w}`);
       for (let o = 0; o < outs; o++) {
         const out = current(lv(li)).querySelectorAll('li.fl-out')[o]!;
@@ -391,27 +396,37 @@ describe('every link on every step card opens the card holding the item it shows
   // the page by "Use this plan". The last two at cheap Fracturing and Annulment Orbs, so that they win; "first" also
   // needs the whole craft out of the way, which can do everything it does.
   it.each([
-    ['as it is', 'Not fractured yet', '0.3', 1],
-    ['fractured first', 'Not fractured yet', '0.01', 0.0001],
-    ['bought fractured', 'Already fractured', '0.3', 0.0001],
-  ])('a plan from a bought base, %s', async (way, tab, price, orbs) => {
+    ['as it is', '0.3', 1],
+    ['fractured first', '0.01', 0.0001],
+    ['bought fractured', '0.3', 0.0001],
+    ['fractured yourself', '', 0.0001],
+  ])('a plan from a bought base, %s', async (way, price, orbs) => {
     noWhole = way === 'fractured first';
     const shipped = engine.prices;
     engine.prices = { ...shipped, currency: { ...shipped.currency, fracturing: shipped.currency.fracturing! * orbs, annul: shipped.currency.annul! * orbs } };
     try {
       await open(boots([{ modId: 'Boots_dex/MovementVelocity', tierDisplay: 3 }, { modId: 'Boots_dex/IncreasedLife', tierDisplay: 3 }, { modId: 'Boots_dex/FireResistance', tierDisplay: 3 }], 'auto'));
       const user = userEvent.setup();
-      await user.click(await screen.findByRole('button', { name: 'Find bases to fracture' }, { timeout: 300_000 }));
-      await user.click(screen.getByRole('tab', { name: tab }));
-      await user.type(within(screen.getByRole('region', { name: 'Start from a bought base?' })).getByLabelText(/^Price with .*Movement Speed/), price);
-      await user.click(screen.getByRole('button', { name: 'Compare 1 base' }));
-      await screen.findByText('Everything we compared', {}, { timeout: 300_000 });
-      await user.click(screen.getByRole('button', { name: 'Use this plan' }));
-      await screen.findByText(/Includes the first base you buy/);
-      expect(document.querySelectorAll('.s-zero').length).toBe(way === 'fractured first' ? 1 : 0);
+      const fractured = way === 'bought fractured' || way === 'fractured yourself';
+      const card = within(await screen.findByRole('region', { name: fractured ? 'Which mod should be fractured?' : 'Start from a bought base?' }, { timeout: 300_000 }));
+      if (fractured) {
+        for (const box of card.getAllByRole('checkbox')) if (way === 'bought fractured' || !/Movement Speed/.test(box.getAttribute('aria-label')!)) await user.click(box);
+      } else await user.click(card.getByRole('button', { name: 'Find bases to fracture' }));
+      if (price) await user.type(card.getByLabelText(/^Price with .*Movement Speed/), price);
+      await user.click(card.getByRole('button', { name: fractured ? 'Compare 1 way' : 'Compare 1 base' }));
+      await card.findByText(fractured ? 'What each way costs' : 'Everything we compared', {}, { timeout: 300_000 });
+      await user.click(card.getAllByRole('button', { name: /^Use/ })[0]!);
+      await screen.findByText(way === 'fractured yourself' ? 'Go back to the plan you had' : /Includes the first base you buy/, { selector: way === 'fractured yourself' ? '.s-total button' : '*' });
+      expect(document.querySelectorAll('.s-zero').length).toBe(way === 'fractured first' || way === 'fractured yourself' ? 1 : 0);
       const { checked, wrong } = await walk();
       expect(wrong).toEqual([]);
       expect(checked).toBeGreaterThan(2);
     } finally { engine.prices = shipped; noWhole = false; }
   }, 900_000);
+
+  // What the cards above drew, in every other language: a text no language can say whole is one a player reads half in English.
+  it('no language leaves a word of the cards in English', () => {
+    expect(drawnTexts.size).toBeGreaterThan(50);
+    expect(leftEnglish(drawnTexts)).toEqual([]);
+  });
 });

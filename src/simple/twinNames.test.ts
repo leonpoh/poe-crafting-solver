@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
-import { isCarved, isLocked } from './StateStrip.tsx';
+import { isCarved, isLocked } from '../lib/itemMoves.ts';
 
 // A Fracturing Orb that locked an Essence's Lightning Resistance: the item can still hold a rolled one, or a low roll of it, with the
 // same words. All of them were drawn locked, so one an orb took off was not drawn as taken off (2026-12-30).

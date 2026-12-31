@@ -1,8 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { limitsOf } from '../../packages/engine/src/item.ts';
 import { runSolve, type SolveRequest } from '../lib/solve.ts';
+import { cardSentences, leftEnglish } from '../test/leftEnglish.ts';
 import { readCards, type ReadCard } from '../test/readCards.ts';
 import { withPrices } from '../test/simplePage.tsx';
+import { desecrationBoneFor } from '../../packages/engine/src/probability.ts';
+import { setBoneKind } from './words.ts';
 import { landedTexts, removedTexts } from './cardFacts.ts';
 import type { Result } from './cardResults.ts';
 import type { MiniLine } from './MiniCard.tsx';
@@ -38,6 +41,7 @@ const opens = (from: ReadCard, r: Result): string | undefined => {
 describe('every result of every card', () => {
   it.each(Object.entries(CRAFTS))('%s', (craft, [base, req]) => {
     const m = runSolve(/Lock/.test(craft) ? locks : /in the way/.test(craft) ? bones : engine, req).markov, caps = limitsOf(engine.data.bases.get(base));
+    setBoneKind(desecrationBoneFor(engine.data.bases.get(base)!.category));
     const cards = readCards(engine, m, caps);
     if (PLAYS[craft]) expect([...cards.values()].some((c) => PLAYS[craft]!.test(c.step.label))).toBe(true);
     if (/in the way/.test(craft)) expect([...cards.values()].some(({ step }) => step.node.obstacles?.some((x) => /Cooldown/.test(x.text)))).toBe(true);
@@ -53,7 +57,7 @@ describe('every result of every card', () => {
         const said = `${spot} (${step.use}), ${r.what}`;
         const { lines } = card.outcome(r);
         // A solver's own text has # for each number: a card fills in the ones asked for, in the item and in the recipe's words.
-        const words = card.inRow(r, card.diffOf({ lines }, r, r.did));
+        const words = card.rowSaid(r, card.diffOf({ lines }, r, r.did));
         for (const t of [words, r.what, ...lines.map((l) => l.t)]) if (t.includes('#')) wrong.push(`${said}: says "${t}"`);
         for (const side of ['prefix', 'suffix'] as const) {
           const n = lines.filter((l) => l.side === side && !l.removed).length, max = side === 'prefix' ? caps.prefixes : caps.suffixes;
@@ -78,6 +82,8 @@ describe('every result of every card', () => {
       }
     }
     expect(wrong).toEqual([]);
+    // Every sentence is said whole in every language.
+    expect(leftEnglish(cardSentences(cards.values()))).toEqual([]);
     expect(followed).toBeGreaterThan(5);
   }, 300_000);
 });
@@ -129,7 +135,7 @@ it('a group\'s mod that only finishes the item is said once, with its numbers', 
   const slot = { slot: 1, need: 2 }, all = ['FireResistance', 'ColdResistance', 'LightningResistance'].map((n) => ({ ...mod('Foci', n), ...slot }));
   const m = runSolve(engine, { kind: 'item', item: { baseId: 'Foci', level: 82, rarity: 'rare', prefixes: [], suffixes: [mod('Foci', 'FireResistance', 2)] }, targets: all, runes: [], effort }).markov;
   const cards = readCards(engine, m, limitsOf(engine.data.bases.get('Foci')), { base: 'Focus', wanted: (t) => [t.replace(/X/g, '(26–30)')] });
-  const said = [...cards.values()].flatMap(({ card }) => card.results.map((r) => ({ what: r.what, row: card.inRow(r, card.diffOf(card.outcome(r), r, r.did)) })));
+  const said = [...cards.values()].flatMap(({ card }) => card.results.map((r) => ({ what: r.what, row: card.rowSaid(r, card.diffOf(card.outcome(r), r, r.did)) })));
   expect(said.some((x) => /Lightning Resistance lands$/.test(x.row))).toBe(true);
   expect(said.filter((x) => /X/.test(`${x.what} ${x.row}`) || x.row.split('(26–30)% to Lightning Resistance lands').length > 2)).toEqual([]);
 }, 120_000);
@@ -147,4 +153,23 @@ it('one unwanted mod gone and another landed on the same side are marked on the 
   }
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.filter((x) => !/: suffix new, suffix removed$/.test(x))).toEqual([]);
+}, 120_000);
+
+// "Anything except mods I don't want": the solver counts the okay mods and does not follow one, so the bone's was another number on the next
+// item, and one Chaos Orb was drawn taking two mods off and landing two, a desecrated one among them (2026-12-31).
+it('an orb on an item of okay mods marks the mods it moved, and no more', () => {
+  const okay = ['LocalEvasionRatingIncreasePercent', 'LocalEvasionAndStunThreshold', 'ThornsPhysicalDamage', 'LocalEvasionRating'].map((n) => ({ ...mod('Bucklers', n, 8), slot: 1, need: 2, okay: true as const }));
+  const req: SolveRequest = { kind: 'lab', from: { baseId: 'Bucklers', level: 82 }, runes: [], baseCost: 100, effort, targets: [mod('Bucklers', 'IncreasedLife', 2), ...okay] };
+  let read = 0;
+  const wrong: string[] = [];
+  for (const { spot, step, card } of readCards(bones, runSolve(bones, req).markov, limitsOf(engine.data.bases.get('Bucklers'))).values()) {
+    if (!/^(?:Chaos|Exalt|Annul)/.test(step.label) || /Greater Exaltation/.test(step.label)) continue;
+    for (const r of card.results) {
+      const lines = card.diffOf(card.outcome(r), r, r.did), [on, off] = [lines.filter((l) => l.added), lines.filter((l) => l.removed)];
+      if (step.node.desecratedTarget) read++;
+      if (on.length > 1 || off.length > 1 || on.some((l) => l.desecrated)) wrong.push(`${spot} (${step.label}), ${r.what}: new ${on.map((l) => l.t).join()}, removed ${off.map((l) => l.t).join()}`);
+    }
+  }
+  expect(wrong).toEqual([]);
+  expect(read).toBeGreaterThan(3);
 }, 120_000);

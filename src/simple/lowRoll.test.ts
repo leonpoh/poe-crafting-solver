@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest';
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
 import { familiesOf } from '../../packages/engine/src/pool.ts';
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
+import { leftEnglish } from '../test/leftEnglish.ts';
 import { rowWords } from './rowWords.ts';
 import { lowTwin, aimWords, asDrawn, blocksWanted, isSpare, lineWords, lowLine } from './lowRoll.ts';
 import { cardOf } from './StateStrip.tsx';
@@ -98,8 +99,29 @@ describe('a mod asked for as a prefix and as a suffix', () => {
   });
   it('and in a result\'s words', () => {
     const line: MiniLine = { t: '(12–15)% increased Rarity of Items found', k: 'want', side: 'prefix', added: true };
-    const names = { name: (t: string) => named([modWords(t)]), look, cameOff: (t: string) => t, levels: false };
+    const names = { name: (t: string) => named([modWords(t)]), look, cameOff: (t: string) => t, levels: false, nextPart: 2 };
     expect(rowWords({ changes: [{ on: 'lands', as: 'want', mods: ['#% increased Rarity of Items found'] }] }, [line], names)).toBe('(12–15)% increased Rarity of Items found lands');
+  });
+});
+
+describe('a mod that blocks one you want at any tier, in the recipe view and on the map', () => {
+  // A jewel's "Upgrades Radius to Large": the words took "A different mod that blocks …" for the mod that lands, in five languages (2026-12-31).
+  it('is said in every language, alone and beside what came off', () => {
+    const radius = 'Upgrades Radius to Large, 300% reduced Effect of Small Passive Skills in Radius';
+    const names = { name: () => radius, look: { wanted: (t: string) => [t], anyTier: () => true }, cameOff: (t: string) => t, levels: false, nextPart: 2 };
+    const lands = { on: 'lands', as: 'low', mods: ['Radius'] } as const;
+    const said = [rowWords({ changes: [lands] }, [], names), rowWords({ changes: [lands, { on: 'removed', as: 'junk', side: 'prefix', n: 1 }] }, [], names)];
+    expect(said).toEqual([`A different mod that blocks ${radius} lands`, `A different mod that blocks ${radius} lands, unwanted prefix removed`]);
+    expect(leftEnglish(said)).toEqual([]);
+  });
+});
+
+describe('a second copy of a mod that a Chaos Orb takes off, in the recipe view', () => {
+  it('is said to come off once, whichever of the two the item shows gone', () => {
+    // The bone's green one went, where the words count the second copy: "unwanted prefix removed (Life), …, Life removed" read as two mods.
+    const gone: MiniLine = { t: 'Life', k: 'want', side: 'prefix', desecrated: true, removed: true }, junk: MiniLine = { t: 'Junk suffix', k: 'junk', side: 'suffix', added: true };
+    const names = { name: (t: string) => t, look: { wanted: (t: string) => [t] }, cameOff: (t: string) => t, levels: false, nextPart: 2 };
+    expect(rowWords({ changes: [{ on: 'removed', as: 'inWay', side: 'prefix', mods: ['Life'] }, { on: 'lands', as: 'junk', side: 'suffix', n: 1 }] }, [gone, junk], names)).toBe('Unwanted prefix removed (Life), unwanted suffix lands');
   });
 });
 
@@ -141,7 +163,7 @@ describe('two mods the solver can\'t tell apart, one of them green', () => {
 });
 
 describe('a roll that lands or takes one of a mod and its essence\'s copy', () => {
-  const ess: MiniLine = { id: 'made life', t: 'Life (essence)', k: 'want', side: 'prefix', tier: 'essence' };
+  const ess: MiniLine = { id: 'made life', t: 'Life (essence)', mark: ' (essence)' as const, k: 'want', side: 'prefix', tier: 'essence' };
   const rolled: MiniLine = { t: 'Life', k: 'want', side: 'prefix', tier: 5 };
   const junk: MiniLine = { t: 'Junk prefix', k: 'junk', side: 'prefix' }, copy: MiniLine = { ...junk, id: 'made life', spare: 'Life' };
   const mana: MiniLine = { t: 'Mana', k: 'want', side: 'prefix' };
@@ -153,7 +175,7 @@ describe('a roll that lands or takes one of a mod and its essence\'s copy', () =
     expect(did([ess, junk], [rolled, junk, copy])).toEqual({ added: ['Junk prefix'], removed: [], item: 3 });
   });
   it('though the essence\'s has other numbers than the tier asked for (2026-12-29)', () => {
-    const [made, speed]: MiniLine[] = [{ id: 'made speed', t: '30% increased Movement Speed (essence)', k: 'want', side: 'prefix', tier: 'essence' }, { t: '20% increased Movement Speed', k: 'want', side: 'prefix' }];
+    const [made, speed]: MiniLine[] = [{ id: 'made speed', t: '30% increased Movement Speed (essence)', mark: ' (essence)' as const, k: 'want', side: 'prefix', tier: 'essence' }, { t: '20% increased Movement Speed', k: 'want', side: 'prefix' }];
     const second: MiniLine = { id: 'made speed', t: 'Junk: second Movement Speed', k: 'junk', side: 'prefix', spare: '30% increased Movement Speed' };
     expect(did([made!], [speed!, second])).toEqual({ added: ['20% increased Movement Speed'], removed: [], item: 2 });
     expect(did([speed!, second], [made!, mana])).toEqual({ added: ['Mana'], removed: ['20% increased Movement Speed'], item: 2 });

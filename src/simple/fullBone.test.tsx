@@ -9,7 +9,7 @@ import { changedLines } from './lineChanges.ts';
 import type { MiniLine } from './MiniCard.tsx';
 import { actionWords, effectOf, itemsOf } from './words.ts';
 
-const L = (t: string, k: MiniLine['k'], side: 'prefix' | 'suffix', o: Partial<MiniLine> = {}): MiniLine => ({ t, k, side, ...o });
+const L = (t: string, k: MiniLine['k'], side: 'prefix' | 'suffix', o: Partial<MiniLine> = {}): MiniLine => ({ t, ...(t.endsWith(' (essence)') ? { mark: ' (essence)' as const } : {}), k, side, ...o });
 const life = L('Life', 'want', 'prefix'), fire = L('Fire', 'want', 'suffix'), junk = L('Junk suffix', 'junk', 'suffix');
 const speed = L('Speed', 'want', 'suffix', { desecrated: true }), boneJunk: MiniLine = { ...junk, desecrated: true };
 const before = [life, fire, junk, junk];

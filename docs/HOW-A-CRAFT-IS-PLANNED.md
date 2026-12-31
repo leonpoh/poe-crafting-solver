@@ -91,9 +91,9 @@ as **unavailable**, never as free.
 | **Omen of Whittling** | The next Chaos Orb removes the **lowest-level** mod instead of a random one. Ties are taken evenly. |
 | **Annulment Orb** | Removes one random mod. Side omens aim it; the Omen of Light removes the desecrated mod exactly. Annulment does not lower rarity. |
 | **Essence** | Magic → rare with the essence's mod. An item holds at most **one essence mod**, regular and perfect counted together. |
-| **Perfect Essence** | On a rare: forces its mod on and removes one existing mod at random (Crystallisation omens aim the removal). Gated by the mod's own item level. |
+| **Perfect Essence** | On a rare: forces its mod on and removes one existing mod at random (Crystallisation omens aim the removal). If its own side is full, the mod it removes comes from that side. Never on an item that already holds a crafted mod, even one it would remove. Gated by the mod's own item level. |
 | **Desecration (bones)** | Needs a rare. Offers **three different** mods and you keep one. One desecrated mod per item at a time. Bone grades (Gnawed, Preserved, Ancient) set the level range. Boss omens target a boss's pool, on **weapons and jewellery only**. The Omen of Echoes rerolls a bad offer. On a full item (or, with a Necromancy omen, a full side) the bone takes a random mod off first, never a fractured one. |
-| **Essence of the Abyss** | Removes a mod (as a Perfect Essence does) and puts on the Mark of the Abyssal Lord. A Desecration on a marked item removes the Mark and places its own mod ("mark, then desecrate"). |
+| **Essence of the Abyss** | Removes a mod (as a Perfect Essence does) and puts on the Mark of the Abyssal Lord. A Desecration on a marked item removes the Mark and places its own mod ("mark, then desecrate"). Never on an item that already holds a desecrated mod: the game refuses it. |
 | **Fracturing Orb** | On a rare with at least four mods: locks one mod at random, for good. Never on an item already fractured. Equal odds per mod are assumed (the source says only "random"), and the page says so. |
 | **Hinekora's Lock** | "Lock, then orb X": put the Lock on, see what the next orb would do, and use the orb only if the result is good. Never with a Desecration (the bone's offer is already the reveal). The solver reads it cautiously (it ignores the free previews of other orbs), so it can only read dear. |
 | **Omen of Catalysing Exaltation** | Rings and amulets: raise the quality with a catalyst first (to 20%, or a Breach Ring's 40%), then Exalt with the omen; mods of the catalyst's type weigh about 5x (20%) to 7.5x (40%) more, an estimate. The omen uses the quality up, so every such Exalt pays the catalysts to refill it from 0%. |
@@ -166,9 +166,13 @@ From a white base the page **does not** solve the whole craft at once (the maint
 2026-11-21): it was sometimes cheaper, but on bigger crafts it took far too long to solve.
 
 **From a bought base** ("Start from a bought base?", `boughtPlans.ts`): a Magic base holding one wanted mod is tried as the
-whole craft at once, the Fracturing Orb allowed wherever it pays, and fractured first. One bought already fractured starts
-at step 1, after its other mods are annulled. Every start over buys another at the price typed. The whole craft is solved
-here because one side at a time made a bought base look far dearer than it is (336 div against 152 on one amulet).
+whole craft at once, the Fracturing Orb allowed wherever it pays, and fractured first. Every start over buys another at the
+price typed. The whole craft is solved here because one side at a time made a bought base look far dearer than it is (336 div against 152 on one amulet).
+
+**With a chosen mod fractured** ("Which mod should be fractured?", the same `boughtPlans.ts`): for each mod the player ticks, the
+item is rolled and fractured from a white base as in "fracture first", then the rest is made both one side at a time and all at
+once, and the cheaper counts. One bought already fractured starts at step 1, after its other mods are annulled. Beside a pasted
+item these are plans that set the item aside.
 
 **From a held item:** the whole craft at once is always tried, since it is the one plan that keeps every
 mod you already have. A split is tried too, but only where the item has no wanted mod on the side step 1

@@ -12,7 +12,7 @@ import type { SolveRequest } from '../lib/solve.ts';
 import { averaged } from '../lib/okayMods.ts';
 import { buildItemState } from '../lib/engineMap.ts';
 import { onRealItems } from '../test/okayPlay.ts';
-import { isLocked } from '../simple/StateStrip.tsx';
+import { isLocked } from '../lib/itemMoves.ts';
 import { matchItem, type MatchStage } from './matchItem.ts';
 import { makeItemReader, setItemReader, type ItemGameData } from '../lib/itemTextLang.ts';
 import { makeTextTranslator } from '../lib/gameText.ts';

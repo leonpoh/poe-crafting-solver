@@ -8,9 +8,11 @@ import { bit, decodeState, FLAG_JUNK_PREFIX, FLAG_JUNK_SUFFIX, flaggedTarget, fr
 import { familiesOf } from '../../packages/engine/src/pool.ts';
 import { routeFor, type Engine } from '../lib/engine.ts';
 import type { EngineMarkovResult, EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
+import type { RealOf } from '../lib/itemMoves.ts';
 import { withFields } from '../lib/leanPlan.ts';
 import { OKAY_TEXT, okaySide } from '../lib/okayMods.ts';
 import { rollsAlike } from '../lib/rollsAlike.ts';
+import { fitsBeside } from './lowRoll.ts';
 import { modWords } from './words.ts';
 
 export interface RealFinish {
@@ -50,8 +52,8 @@ export type FinishOf = ((key: string) => readonly RealFinish[]) & {
   readonly forces?: (key: string) => string | undefined;
   /** Per wanted slot nothing fills in a state, the mods that would (on a Flux's slot, the one asked for). */
   readonly slots?: (key: string) => readonly (readonly PolicyMod[])[] | undefined;
-  /** Whether a low roll with these words, on a state's item, keeps off a mod it still needs. */
-  readonly blocks?: (key: string, text: string) => boolean;
+  /** Whether this low roll, on a state's item, keeps off a mod it still needs. */
+  readonly blocks?: (key: string, x: PolicyMod) => boolean;
   /** Of a mod in the way on a state's item (`EnginePolicyNode.obstacles`): whether a bone put it there, and whether it keeps off a mod still missing. */
   readonly wayOf?: (key: string, x: PolicyMod) => { readonly carved: boolean; readonly blocks: boolean } | undefined;
   /**
@@ -139,6 +141,9 @@ function twinsOf(eng: Engine, m: EngineMarkovResult): ReadonlyMap<string, readon
   return out;
 }
 
+/** What an Essence's mod really is, where the solver keeps it under another's words (`FinishOf.essences`): for whatever compares two items. */
+export const realIn = (f: Pick<FinishOf, 'essences'> | undefined): RealOf => (x) => (x.essence ? f?.essences?.get(modWords(x.text)) : undefined);
+
 /** Which mod each of a group's essence mods stands for (`FinishOf.essences`), read from the essences the plan uses. */
 function essencesOf(eng: Engine, m: EngineMarkovResult): ReadonlyMap<string, readonly string[]> {
   const out = new Map<string, readonly string[]>();
@@ -190,14 +195,14 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
   };
   /** A finish with the low rolls the bone `left` on it drawn as they were, not as the plain junk they count as by then. */
   const stillLow = (f: RealFinish, from: number, left: number): RealFinish => {
-    const words = new Set(t.positions.flatMap((ids, p) => (has(left, p) ? ids.map((id) => modWords(eng.data.mods.get(id)?.text ?? id)) : [])));
+    const lows = new Set(t.positions.flatMap((ids, p) => (has(left, p) ? [ids[0]] : [])));
     // The solver can name the low roll by the other of two mods it can't tell apart once one of them lands: a low Fire is a low
     // Lightning beside the Fire. It is the same mod: added again, one bone was drawn taking two mods off and landing two (2026-12-30).
     const on = [...f.node.blocked];
     const was = (routeFor(eng, m, t.keys[from]!)?.nodes[0]?.blocked ?? []).filter((x) => {
-      if (!words.has(modWords(x.text))) return false;
+      if (!lows.has(x.id)) return false;
       const like = (twins ??= twinsOf(eng, m)).get(modWords(x.text)) ?? [];
-      const i = on.findIndex((y) => y.type === x.type && (y.text === x.text || like.includes(modWords(y.text))));
+      const i = on.findIndex((y) => y.id === x.id || (y.type === x.type && like.includes(modWords(y.text))));
       if (i >= 0) on.splice(i, 1);
       return i < 0;
     });
@@ -265,6 +270,8 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
     }
     return out;
   };
+  /** Whether a plan's mod is one of these: by the place it holds in the plan, and by its element in a plan saved before its mods had ids. */
+  const isOneOf = (x: PolicyMod, ids: readonly string[]): boolean => (x.id === undefined ? ids.some((id) => x.text.includes(elementIn(id))) : (t.positions.find((p) => p[0] === x.id) ?? [x.id]).some((id) => ids.includes(id)));
   const finishAt = (key: StateKey, share: number, wanted: number): RealFinish | undefined => {
     const node = routeFor(eng, m, key)?.nodes[0];
     if (!node) return undefined;
@@ -273,8 +280,8 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
     const { flux } = m;
     const from1 = flux && ![flux.wanted, ...(flux.kept ?? [])].some(holds) ? flux.members.find(holds) : undefined;
     if (!flux || from1 === undefined) return { share, key, wanted, node, finished: node };
-    const made = m.nodes.find((n) => n.isGoal)?.present.find((x) => x.text.includes(elementIn(flux.wanted)));
-    return { share, key, wanted, node, flux: flux.name, finished: { ...node, present: node.present.map((x) => (made && !x.extra && flux.members.some((id) => x.text.includes(elementIn(id))) ? made : x)) } };
+    const made = m.nodes.find((n) => n.isGoal)?.present.find((x) => isOneOf(x, [flux.wanted]));
+    return { share, key, wanted, node, flux: flux.name, finished: { ...node, present: node.present.map((x) => (made && !x.extra && isOneOf(x, flux.members) ? made : x)) } };
   };
   let twins: ReadonlyMap<string, readonly string[]> | undefined;
   let essences: ReadonlyMap<string, readonly string[]> | undefined;
@@ -322,23 +329,27 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
       // mod filled none until 2026-12-29, so a card holding two of three said "1 of 3 wanted mods".
       const okay = ids.map(okaySide).find((x) => x !== undefined) ?? t.positions.flatMap((p, i) => (has(mask, i) ? p.map(okaySide) : [])).find((x) => x !== undefined);
       const asked = m.flux && ids.includes(m.flux.wanted) ? [m.flux.wanted] : ids;
+      const rolledToo = (text: string | null | undefined): boolean => asked.some((id) => { const mod = eng.data.mods.get(id); return mod?.text === text && mod?.source !== 'essence' && mod?.source !== 'perfect_essence'; });
       const lack: readonly PolicyMod[] = okay ? [{ text: OKAY_TEXT[okay], type: okay, okay: true }]
-        : asked.map((id) => { const mod = eng.data.mods.get(id); return { text: mod?.text ?? id, type: mod?.type ?? 'prefix' }; })
+        : asked.map((id): PolicyMod => { const mod = eng.data.mods.get(id); return { text: mod?.text ?? id, type: mod?.type ?? 'prefix', ...(rolledToo(mod?.text) ? {} : { essence: true }) }; })
           .filter((x, i, all) => all.findIndex((y) => y.text === x.text) === i);
       return Array.from({ length: short }, () => lack);
     });
   };
-  const blocks = (key: string, text: string): boolean => {
-    if (slots(key).some((g) => g.some((x) => x.text === text))) return true;
+  const blocks = (key: string, x: PolicyMod): boolean => {
+    const { text } = x, lacks = slots(key);
+    if (!fitsBeside(x, lacks) && lacks.some((g) => g.some((y) => y.text === text))) return true;
     // Short of the one asked for, a Flux finishes no item with a low roll of its resistances on it (markovFromItem.ts `fluxTurns`).
     const { present } = decodeState(key as StateKey);
     const on = (id: string): boolean => t.positions.some((ids, p) => has(present, p) && ids.includes(id));
+    // An Essence's low copy leaves room for the rolled one: it stops only the Flux, on an item that holds one for it to turn.
+    if (fitsBeside(x, lacks) && !m.flux?.members.some(on)) return false;
     return m.flux !== undefined && ![m.flux.wanted, ...(m.flux.kept ?? [])].some(on) && [m.flux.wanted, ...m.flux.members].some((id) => eng.data.mods.get(id)?.text === text);
   };
   const familiesIn = (ids: readonly string[]): string[] => ids.flatMap((id) => { const mod = eng.data.mods.get(id); return mod ? familiesOf(mod) : []; });
   const wayOf = (key: string, x: PolicyMod): { carved: boolean; blocks: boolean } | undefined => {
     const st = decodeState(key as StateKey), inWay = t.obstacles.prefix | t.obstacles.suffix;
-    const at = t.positions.findIndex((ids, p) => has(inWay, p) && has(st.present, p) && ids.map((id) => eng.data.mods.get(id)?.text ?? id).join(' or ') === x.text && eng.data.mods.get(ids[0]!)?.type === x.type);
+    const at = t.positions.findIndex((ids, p) => has(inWay, p) && has(st.present, p) && ids[0] === x.id);
     if (at < 0) return undefined;
     needs ??= needsOf();
     const own = familiesIn(t.positions[at]!), present = usable(key);

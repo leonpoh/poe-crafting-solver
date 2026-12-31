@@ -24,6 +24,7 @@ import '../simple/average.css';
 import '../simple/avoid.css';
 import '../simple/fillPrice.css';
 import '../simple/findBases.css';
+import '../simple/fractureChoice.css';
 import '../simple/stepZeroWays.css';
 import '../simple/buyItem.css';
 import './simulator.css';

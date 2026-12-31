@@ -141,10 +141,14 @@ describe('a jewel whose part 2 uses Omens of Abyssal Echoes', () => {
     expect(Math.abs(spent / off - 1)).toBeLessThan(0.005);
     // The bill has them too: each line its bones and the omens they used, whatever share of the bones that is.
     const bill = replayFrom(eng.data, step2, t, ends, at, undefined, undefined, { chance: 0.99, cost: step2.expectedCost, more: 0, again: 99 } satisfies TrueRestart, echoes)!.spendByMove;
-    const full = (xs: typeof bill) => xs.find((x) => x.label.includes('Echoes, on full prefixes'))!;
-    const [now, was] = [full(bill), full(step2.replay!.spendByMove)];
+    // Since an emotion takes one of its own full side (2026-12-31) only those endings use a bone on full prefixes: a clean
+    // start's bones nearly always throw their offer back, and these about half the time.
+    const line = (xs: typeof bill, words: string) => xs.find((x) => x.label.endsWith(words));
+    const was = line(step2.replay!.spendByMove, '(Sinistral, Omen of Abyssal Echoes)')!;
     expect(was.rerolls! / was.count).toBeGreaterThan(0.85);
-    expect(now.count).toBeGreaterThan(was.count + 2);
+    expect(line(step2.replay!.spendByMove, 'Echoes, on full prefixes)')).toBeUndefined();
+    const now = line(bill, 'Echoes, on full prefixes)')!;
+    expect(now.count).toBeGreaterThan(2);
     expect(now.rerolls! / now.count).toBeLessThan(0.7);
     expect(now.spent).toBeCloseTo(now.count * (130 + 115) + now.rerolls! * 1050, 3);
   });

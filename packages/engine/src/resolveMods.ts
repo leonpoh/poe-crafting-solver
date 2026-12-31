@@ -7,6 +7,7 @@ import { couldPrint, fitsTier, SANCTIFY_HIGH, SANCTIFY_LOW, type TierFit } from 
 import { raisedFit, raisedRange, type RaisedBy } from './raisedRoll.ts';
 import { ANY_ATTRIBUTE, attributeOf, fromTheInfinite } from './attributeWords.ts';
 import { sameSign, signedPlaces, textBelow } from './signWords.ts';
+import { unwrapped } from './unwrapped.ts';
 
 /**
  * "Which mod is this line?" — the printed text on an item -> a mod id and tier in the pools.
@@ -327,13 +328,19 @@ interface Candidate {
   readonly below?: readonly number[];
 }
 
-/** A mod's wordings: its own text, and for a number that rolls both signs the text the game prints below zero. */
+/**
+ * A mod's wordings: its own text, that text on one line where it is one sentence the game breaks over two (as this site's own
+ * cards and simulator write it), and for a number that rolls both signs the text the game prints below zero.
+ */
 function wordings(mod: Mod): Candidate[] {
   const lines = linesOf(mod);
-  const own: Candidate = { mod, re: matcher(mod), lines };
+  const re = matcher(mod);
+  // A run of whitespace matches any other, so only the number of lines differs.
+  const whole = mod.text === null ? lines : unwrapped(mod.text).split('\n').length;
+  const own: Candidate[] = [{ mod, re, lines }, ...(whole < lines ? [{ mod, re, lines: whole }] : [])];
   const below = signedPlaces(mod);
-  if (below.length === 0) return [own];
-  return [own, { mod, re: compileWords(textBelow(mod)), lines, below }];
+  if (below.length === 0) return own;
+  return [...own, { mod, re: compileWords(textBelow(mod)), lines, below }];
 }
 
 /** One attempt at a window of lines: the mods that matched it, and what they say the tier is. */

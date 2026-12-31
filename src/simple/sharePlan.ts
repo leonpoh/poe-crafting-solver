@@ -5,7 +5,7 @@
 // saved or fetched, the link still carries the craft (share.ts), and the page works it out again.
 import type { Rates } from '../lib/currency.ts';
 import type { SolveRequest, SolveResult } from '../lib/solve.ts';
-import { ON_THE_MARK } from '../lib/stateWords.ts';
+import { ABYSS_ESSENCE, ON_THE_MARK } from '../lib/stateWords.ts';
 import { openSaved, savedAs, withGraph } from '../lib/leanPlan.ts';
 import { PackedList, planPieces, planReader } from '../lib/planStream.ts';
 import type { StepZero } from './fractureFirst.ts';
@@ -159,15 +159,22 @@ async function bodyPlan(res: Response, progress: () => void): Promise<unknown> {
 /** A Desecration on the Mark of the Abyssal Lord with a Necromancy omen (`actionLabel`, engineMap.ts). */
 const SIDED_ON_MARK = new RegExp(`^Desecrate \\((?=[^)]*\\b(?:Sinistral|Dextral)\\b)[^)]*\\b${ON_THE_MARK}\\)`);
 
+/** A Perfect Essence or an Essence of the Abyss, as the solver labels them. */
+const MADE_ON_RARE = new RegExp(`^(?:Perfect Essence|${ABYSS_ESSENCE})`);
+
 /**
  * Whether a step's drawn plan holds a move the game refuses: a Necromancy omen on an item with the Mark of the
- * Abyssal Lord, which the solver played until 2026-12-23 (markovAbyss.ts). Such a step is never shown (`withoutRefused`);
+ * Abyssal Lord, which the solver played until 2026-12-23 (markovAbyss.ts), or an Essence of the Abyss on an item holding a
+ * desecrated modifier or a Perfect Essence on one holding a crafted modifier, both played for some hours of 2026-12-31. Such a step is never shown (`withoutRefused`);
  * where it can be the plan's own, the link still carries the craft, which is worked out again (the maintainer's call, 2026-12-23).
  */
-function playsRefusedMove(nodes: readonly unknown[]): boolean {
+function playsRefusedMove(nodes: readonly unknown[], twoCrafted: boolean): boolean {
   return nodes.some((x) => {
-    const n = (x ?? {}) as { action?: unknown; lockElse?: unknown; nextBest?: { action?: unknown } | null };
-    return [n.action, n.lockElse, n.nextBest?.action].some((l) => typeof l === 'string' && SIDED_ON_MARK.test(l));
+    const n = (x ?? {}) as { action?: unknown; lockElse?: unknown; nextBest?: { action?: unknown } | null; desecratedJunk?: unknown; desecratedTarget?: unknown; present?: unknown; obstacles?: unknown };
+    const carved = n.desecratedJunk !== undefined || n.desecratedTarget !== undefined;
+    // Astrid's Creativity lets an item hold two, so one of them is no bar there.
+    const made = !twoCrafted && [n.present, n.obstacles].some((l) => Array.isArray(l) && l.some((m) => (m as { essence?: unknown } | null)?.essence === true));
+    return [n.action, n.lockElse, n.nextBest?.action].some((l) => typeof l === 'string' && (SIDED_ON_MARK.test(l) || (carved && l.includes(ABYSS_ESSENCE)) || (made && MADE_ON_RARE.test(l))));
   });
 }
 
@@ -234,7 +241,7 @@ export function readPlan(x: unknown): SharedPlan | null {
     // Step 0 of fracture first, as it was priced: kept only when it reads as one (savedFracture.ts).
     const zero = readZero((s as { zero?: unknown }).zero);
     stages.push({ req: st.req as SolveRequest, result: markov === result.markov ? result : { ...result, markov }, ...(zero ? { zero } : {}) });
-    if (playsRefusedMove(markov.nodes)) refused.add(stages.at(-1)!);
+    if (playsRefusedMove(markov.nodes, JSON.stringify(st.req).includes('astrids-creativity'))) refused.add(stages.at(-1)!);
   }
   if (refused.size > 0) {
     const kept = withoutRefused(stages, refused);

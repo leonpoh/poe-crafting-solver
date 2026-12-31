@@ -8,9 +8,11 @@
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { movedMods, sameMod } from '../lib/itemMoves.ts';
 import { inWayOf } from './cardRows.ts';
+import { junkLevelsOf } from './keyLevels.ts';
 import { isReforge } from '../lib/stateWords.ts';
 import type { FinishOf } from './realFinish.ts';
-import { isCarved, isLocked, type ItemLook } from './StateStrip.tsx';
+import { type ItemLook } from './StateStrip.tsx';
+import { isCarved, isCrafted, isLocked } from '../lib/itemMoves.ts';
 import { isStartOver, LADDER_CARDS, marksOn, modWords } from './words.ts';
 
 /** The mods (by a state's words for them) known to be the pasted ones; `all`: the item is as it was pasted. */
@@ -56,14 +58,15 @@ type Step = { readonly node: EnginePolicyNode; readonly label: string; readonly 
 const only = (n: EnginePolicyNode, text: string) => { const of = n.present.filter((x) => x.text === text); return of.length === 1 ? of[0] : undefined; };
 const heldOn = (n: EnginePolicyNode): readonly PolicyMod[] => [...n.present, ...(n.obstacles ?? [])];
 /** The pasted mod of these words on an item: beside an Essence's copy, the one made as the pasted one was, or both where that isn't known. */
-function pastedOn(n: EnginePolicyNode, text: string, rules: KeptRules): readonly PolicyMod[] {
+export function pastedOn(n: EnginePolicyNode, text: string, rules: KeptRules): readonly PolicyMod[] {
   const of = heldOn(n).filter((x) => x.text === text), made = rules.made?.(text);
   return of.length === 1 || made === undefined ? of : of.filter((x) => !!x.essence === made);
 }
-/** What a player sees of an item: a move that swapped a mod and left this the same may have swapped any of them for its like. */
+/** What a player sees of an item: a move that swapped a mod and left this the same may have swapped any of them for its like. Where
+ * its junk sits against Whittling's level lines is part of the look: a junk mod that changed level is the one that was swapped (2026-12-31). */
 const seen = (n: EnginePolicyNode): string => JSON.stringify([
   n.rarity, n.present.map((x) => `${x.text}${x.essence ? '!' : ''}`).sort(), n.blocked.map((x) => x.text).sort(), n.junkPrefixes, n.junkSuffixes, inWayOf(n),
-  marksOn(n), n.abyssMark, n.craftedTarget?.text, n.allowedMod, n.craftedJunk]);
+  marksOn(n), n.abyssMark, n.craftedTarget?.text, n.allowedMod, n.craftedJunk, junkLevelsOf(n)]);
 
 /** The mods of `kept` this item holds. */
 export const keptOn = (kept: Kept, n: EnginePolicyNode, rules: KeptRules): ReadonlySet<string> =>
@@ -81,17 +84,20 @@ export function keptAfter(kept: Kept, from: EnginePolicyNode, to: EnginePolicyNo
     if (!a || !b || !to || there.includes(undefined)) return false;
     // The cards know a roll by the mod's words: beside a new copy that a bone or a lock marked, it would be drawn on that one.
     if (heldOn(to).some((y) => y.text === t && !there.includes(y) && (isCarved(to, y) || isLocked(to, y)))) return false;
-    if (isLocked(from, a) || from.fracturedAlso?.includes(t)) return true;
+    if (isLocked(from, a)) return true;
     const [was, is] = [isCarved(from, a), isCarved(to, b)];
     // A pasted desecrated mod that isn't desecrated any more was swapped for a fresh roll of the same mod: a Chaos Orb's new
     // "(16–19)% increased Rarity" opened a card with the pasted 16% (2026-12-30). An orb that only adds or removes can't have.
     if (!to.isGoal && was && !is && !/Annul|Exalt/i.test(label)) return false;
     // Only a bone makes a mod desecrated: one still so after any other move is the pasted one, whatever that move swapped.
     if (was && is && !/Desecrat|\bAlch/i.test(label)) return true;
+    // So is an Essence's: these orbs make none. After a Chaos Orb that changed nothing else, a pasted "16% increased Rarity (essence)"
+    // read "(6–10)%" (2026-12-31).
+    if (same && /^(Chaos|Annul|Exalt|Desecrat)/i.test(label) && mine.every((x) => x.essence)) return true;
     // An Orb of Alchemy replaces every mod; a Forgemark or a Bloodvial makes the mod it locks.
     if (same || /\bAlch/i.test(label) || (isReforge(label) && isLocked(to, b))) return false;
     // Taken off and made again by the same move: a bone's or an emotion's own. The drawn finished item has no marks.
-    if (!to.isGoal && ((is && !was) || (to.craftedTarget?.text === t && from.craftedTarget?.text !== t))) return false;
+    if (!to.isGoal && ((is && !was) || (isCrafted(to, b) && !isCrafted(from, a)))) return false;
     return !gone.some((x) => rules.alike(x.mod.text, t));
   }));
 }

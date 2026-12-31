@@ -36,6 +36,7 @@ import { inDivine, type PriceField } from '../simple/priceField.ts';
 import { tradeUrl } from '../lib/tradeLink.ts';
 import { BuyButton, BuyOffers, BuyPanel, BuyProvider } from '../simple/BuyInstead.tsx';
 import { FindBases, type BaseRow } from '../simple/FindBases.tsx';
+import { FractureChoice } from '../simple/FractureChoice.tsx';
 import { StepZeroWays, type ZeroPrices } from '../simple/StepZeroWays.tsx';
 import type { BoughtWay } from '../simple/stepZeroWays.ts';
 import type { BaseResult } from '../simple/compareBases.ts';
@@ -244,6 +245,22 @@ function BasesDemo() {
   );
 }
 
+// "Which mod should be fractured?": the same boots and made-up answers.
+function FractureDemo() {
+  const [data, setData] = useState<PatchData | null>(null);
+  useEffect(() => { loadEngine().then(({ data: d }) => setData(d), () => undefined); }, []);
+  if (!data) return <p className="s-muted">Loading the game data…</p>;
+  return (
+    <FractureChoice<null> rows={BASE_ROWS.map((r) => ({ ...r, self: true }))} data={data} baseId="Boots_dex_int" level={82} shown={SHOES} league="Standard" caps={{ prefixes: 3, suffixes: 3 }}
+      look={{ base: SHOES, ...(shoeArt ? { art: shoeArt } : {}), itemLevel: 82, wanted: () => ['30% increased Movement Speed'] }}
+      rates={{ divine: 400, chaos: 10 }} money={(x) => formatCost(x)} now={{ cost: 353, bound: 'exact', from: 'white' }} basePrice={1} using={null} onUse={() => undefined}
+      compare={(bases, update) => {
+        update(bases.map((base): BaseResult<null> => ({ base, shape: 'whole', way: 'first', first: base.price, state: 'done', cost: base.kind === 'self' ? (base.modId.endsWith('MovementVelocity') ? 310 : 420) : base.price + 160, plan: null })), 1);
+        return Promise.resolve();
+      }} />
+  );
+}
+
 // Step 0's three ways: a sword's +5 melee skills, with a made-up cost to roll it.
 function WaysDemo() {
   const [data, setData] = useState<PatchData | null>(null);
@@ -349,7 +366,7 @@ export function DesignApp() {
 
         <nav className="dr-toc" aria-label="On this page">
           {[['colours', 'Colours'], ['type', 'Type'], ['controls', 'Buttons and inputs'], ['nav', 'Site menu'], ['item', 'Item box'],
-            ['quality', 'Quality'], ['mini', 'Step card item'], ['step', 'Step card'], ['buy', 'Buy instead'], ['average', 'What a craft lands as'], ['fill', 'Fill in the price'], ['bases', 'Start from a bought base'], ['ways', 'Three ways to get part 0'], ['avoid', 'Mods you don’t want'], ['library', 'Library card'], ['calculating', 'Calculating'], ['rules', 'Rules']].map(([id, label]) => (
+            ['quality', 'Quality'], ['mini', 'Step card item'], ['step', 'Step card'], ['buy', 'Buy instead'], ['average', 'What a craft lands as'], ['fill', 'Fill in the price'], ['bases', 'Start from a bought base'], ['fracture', 'Which mod to fracture'], ['ways', 'Three ways to get part 0'], ['avoid', 'Mods you don’t want'], ['library', 'Library card'], ['calculating', 'Calculating'], ['rules', 'Rules']].map(([id, label]) => (
             <a key={id} href={`#${id}`}>{label}</a>
           ))}
         </nav>
@@ -498,6 +515,12 @@ export function DesignApp() {
             makes the craft cheapest. Type a price and press &ldquo;Compare&rdquo; for the answer card and the list of
             everything compared. (Costs made up.)</p>
           <div className="s-summary"><BasesDemo /></div>
+        </Section>
+
+        <Section id="fracture" title="Which mod should be fractured?" source="src/simple/FractureChoice.tsx, fractureChoice.css">
+          <p>Under a finished plan&rsquo;s cost: tick the mods to fracture yourself, type a price for one bought fractured, and
+            &ldquo;Compare&rdquo; lists what the whole craft costs each way. (Costs made up.)</p>
+          <FractureDemo />
         </Section>
 
         <Section id="ways" title="Three ways to get part 0" source="src/simple/StepZeroWays.tsx, stepZeroWays.css">

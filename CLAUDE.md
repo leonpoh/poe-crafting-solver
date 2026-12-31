@@ -44,8 +44,10 @@ code is one function, `api/feedback.ts`.
 - Profit crafts: the simple page's "Sell it?" card (`src/simple/PriceCheck.tsx`) takes the trade price a player
   types; the shared price list is `server/sellPrices.mjs`. A craft priced above its cost gets "Share it in #profit-crafts"
   (`ShareProfit.tsx`); every Profit crafts link opens the Discord (2026-12-29), and the list the server keeps (`server/profitListings.mjs`) is not shown.
-- "Start from a bought base?" (`src/simple/FindBases.tsx`): prices typed for bases that hold a wanted mod, compared with the plan
+- "Start from a bought base?" (`src/simple/FindBases.tsx`): prices typed for bases that hold a wanted mod (not fractured), compared with the plan
   from a white one: `boughtBases.ts` (what can be bought, searches), `boughtPlans.ts` (the plans), `compareBases.ts` (the solves).
+- "Which mod should be fractured?" (`src/simple/FractureChoice.tsx`): each wanted mod fractured by the player (`StartKind` `'self'`) or bought
+  fractured, its whole craft worked out by the same `boughtPlans.ts` / `compareBases.ts` (`each`: every start keeps its own cost). Only mods on the player's list.
 - Step 0's three ways (`StepZeroWays.tsx`, `stepZeroWays.ts`): on a fracture-first plan its item is rolled, bought to fracture, or bought fractured;
   a bought way keeps the later steps as solved, so its total is "at most" (`StageSpec.atMost`), and the bases card opens from there.
 - Buying a half-made item (`BuyInstead.tsx`, `buyInstead.ts`, `buyTries.ts`): "Buy this item instead" on every step card worth it, the two biggest
@@ -62,6 +64,8 @@ code is one function, `api/feedback.ts`.
 - `src/simulator/` + `simulator/index.html` — the crafting simulator (`/simulator/`, a Vite entry of its own): clicks rolled by
   `packages/engine/src/emulate.ts` (every result of a move with its exact chance, from the planners' own odds functions),
   priced through `cost.ts`'s keys. A new move goes there with a test against its odds function and the audit's `GameEmulator`.
+- `src/simple/lockedWanted.ts` — a pasted item's fractured mods join the wanted ones when it is pasted (nothing removes them; unasked, the plan could set the
+  item aside), and the form warns where one is missing. Never added to a kept or shared craft by itself.
 - `src/simple/avoidMods.ts` — "Anything except mods I don't want": the crossed-out list (`avoidList.ts`) turned into one slot group per
   side, drawn by `AvoidMods.tsx`. `src/lib/okayMods.ts` solves it: the okay mods averaged into equal stand-ins, so the solver counts them.
   **Whatever reads a solved plan again goes through `averaged`** (check, finishes, overlay), and its cost is an estimate ("about").
@@ -257,6 +261,12 @@ npm run lint && npm run type-check && npm run type-check:engine && npm run type-
   learn what a result did or where it leads. `src/test/cardRules.ts` checks every card of a plan without a page; a new rule goes there.
 - **Which mods a move landed and took off is said in one place, by which mod each one is** (`PolicyMod.id`, `src/lib/itemMoves.ts`; the lines of a card
   by `MiniLine.id`, `lineChanges.ts`), never by comparing words; a finish by the plan's own list of its real items (`EnginePolicyEdge.ends`).
+- **`oldWays.test.ts` fails on a new spot that tells mods apart by words, works out a card outside `planView`, reads a part's end outside `handOver` or joins
+  a sentence by hand**: move it over; `oldWaysAllowed.ts` is only for words that are all there is to go by. A line's name is `nameOf(l)`, two mods' `alike`.
+- **A sentence with a part in it is built by `phrase('… {mod} …', { mod })` or `inRow`** (`gameText.ts`), never by joining text: the other languages then
+  say its parts where they stand. Its English goes in every `data/i18n/phrases/*.json`; `leftEnglish` (`src/test/leftEnglish.ts`) fails on a word left in English.
+- **What one part of a craft hands the next is read in `src/simple/handOver.ts` alone** (`handOver`: every way it ends; `landsForNext`), and a plan
+  whose parts do not follow each other is not offered while another does (`partsFit`, which throws in a test).
 - **Every place that shows a plan asks `planView` (`src/simple/planView.ts`) for a card** (the cards, the recipe, the map, the overlay's strip, the
   tests): never work out again there which card an item is, what a result does, or what the heading says (`cardHead.ts`).
 - **What a step card says is worked out in `src/simple/cardResults.ts` and only drawn in `LevelLadder.tsx`**; `cardResults.test.ts` follows every

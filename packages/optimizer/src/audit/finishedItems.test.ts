@@ -150,20 +150,37 @@ describe('a swap whose own side is full', () => {
   const [rage, life] = [put('Jewels/JewelMaximumRage', 1), put('Jewels/JewelLifeCost', 1)];
   const suffix = data.bases.get('Jewels_ruby')!.pools.normal.suffixes[0]!;
 
-  it('is offered to a jewel when nothing on the other side can come off, and only then', () => {
+  it('is offered to a jewel whatever its other side holds', () => {
     expect(emotion(rare('Jewels_ruby', [rage, life], []))).toMatchObject({ currency: 'perfect-essence', via: 'Liquid Paranoia' });
     expect(emotion(rare('Jewels_ruby', [rage, life], [put(suffix, 1, { fractured: true })]))).toMatchObject({ currency: 'perfect-essence', via: 'Liquid Paranoia' });
-    // A suffix could be the one that goes, and no prefix slot would open: what the game does then is not traced.
-    expect(emotion(rare('Jewels_ruby', [rage, life], [put(suffix, 1)]))).not.toMatchObject({ currency: 'perfect-essence' });
+    // A full side makes its own room, though a suffix could go (tried in game with a Perfect Essence, 2026-12-31).
+    expect(emotion(rare('Jewels_ruby', [rage, life], [put(suffix, 1)]))).toMatchObject({ currency: 'perfect-essence', via: 'Liquid Paranoia' });
   });
 
   it('is the same for a Perfect Essence', () => {
     const id = 'Rings/PerfectEssence_MaximumManaIncreasePercent';
     const prices: Prices = { ...with_({ [`essence:perfect:${id}`]: 0.01, perfect_essence: 0.01, annul: 50, chaos: 50 }), omens: {} };
     const full = [put('Rings/IncreasedLife', 8), put('Rings/IncreasedAccuracy', 5), put('Rings/ColdDamage', 5)];
-    const first = (suffixes: PlacedMod[]) => markovFromItem(data, prices, rare('Rings', full, suffixes), [want(id, 1)], { spare: { prefixes: 2, suffixes: 3 } }).nodes.find((n) => n.isStart)!.action;
+    const solve = (suffixes: PlacedMod[]) => markovFromItem(data, prices, rare('Rings', full, suffixes), [want(id, 1)], { spare: { prefixes: 2, suffixes: 3 } });
+    const first = (suffixes: PlacedMod[]) => solve(suffixes).nodes.find((n) => n.isStart)!.action;
     expect(first([])).toMatchObject({ currency: 'perfect-essence', target: id });
-    expect(first([put('Rings/Strength', 5)])).not.toMatchObject({ target: id });
+    expect(first([put('Rings/Strength', 5)])).toMatchObject({ currency: 'perfect-essence', target: id });
+    // It lands for certain, so one essence finishes the item.
+    expect(solve([put('Rings/Strength', 5)]).expectedCost).toBeCloseTo(0.01, 9);
+  });
+
+  it('takes the prefix the essence needs, never the suffix, and each prefix as often as the next', () => {
+    const id = 'Rings/PerfectEssence_MaximumManaIncreasePercent';
+    const prices: Prices = { ...with_({ [`essence:perfect:${id}`]: 0.01, perfect_essence: 0.01, annul: 50, chaos: 50 }), omens: {} };
+    const item = rare('Rings', [put('Rings/IncreasedLife', 1), put('Rings/IncreasedAccuracy', 5), put('Rings/ColdDamage', 5)], [put('Rings/FireResistance', 1)]);
+    const r = markovFromItem(data, prices, item, [want('Rings/IncreasedLife', 1), want('Rings/FireResistance', 1), want(id, 1)], { spare: { prefixes: 1, suffixes: 2 } });
+    const start = r.nodes.find((n) => n.isStart)!;
+    expect(start.action).toMatchObject({ currency: 'perfect-essence', target: id });
+    const out = r.edges.filter((e) => e.from === start.key).map((e) => ({ p: e.prob, to: r.nodes.find((n) => n.key === e.to)! }));
+    // Two of the three prefixes are unwanted: two times in three it is finished, and Fire Resistance never goes.
+    expect(out.filter((o) => o.to.isGoal).reduce((a, o) => a + o.p, 0)).toBeCloseTo(2 / 3, 12);
+    expect(out.reduce((a, o) => a + o.p, 0)).toBeCloseTo(1, 12);
+    for (const o of out) if (!o.to.isGoal) expect(o.to.present.flat()).toContain('Rings/FireResistance');
   });
 
   for (const c of JEWELS) {

@@ -6,6 +6,7 @@
 // this four-mod item?" is answered by pricing the item as it is, then once with each of its mods locked:
 // the orb picks one of them at random, so the average of those prices plus the orb is what fracturing
 // costs. Only items holding a wanted mod are asked, and only a few per plan, so it stays cheap.
+import { isCarved } from '../lib/itemMoves.ts';
 import type { EngineBaseMods, EngineMarkovResult, EnginePolicyNode, ExistingItem, ItemModInput, TargetInput } from '../lib/engineTypes.ts';
 import type { SolveRequest } from '../lib/solve.ts';
 import { FRACTURING_KEY } from '../../packages/optimizer/src/markovFracture.ts';
@@ -72,7 +73,7 @@ export function slotsOf(node: EnginePolicyNode, targets: readonly TargetInput[],
   for (const m of node.present) {
     const t = targets.find((x) => textOf(x.modId) === m.text);
     if (!t) return null;
-    want.push({ kind: 'want', side: m.type, modId: t.modId, text: m.text, tierDisplay: t.tierDisplay, ...(node.desecratedTarget === m.text ? { desecrated: true as const } : {}) });
+    want.push({ kind: 'want', side: m.type, modId: t.modId, text: m.text, tierDisplay: t.tierDisplay, ...(isCarved(node, m) ? { desecrated: true as const } : {}) });
   }
   if (node.desecratedTarget !== undefined && !want.some((w) => w.desecrated)) return null;
   // An unwanted mod an essence made is named by the plan, so it is itself rather than a stand-in. Any other obstacle

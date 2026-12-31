@@ -40,9 +40,13 @@ rule changes, change it here, with the date.
   them. A result under half never counts as worth crafting and never lists. Three-price averages typed before stay until a
   newer price. The odds show every mod's chance of each tier, however small, never a worst/average/best table.
 - **"Start from a bought base?"** (the maintainer's call, 2026-12-27): under the cost card, the player prices bases that already
-  hold a wanted mod, not fractured or already fractured. The solver knows what a mod costs to roll, not what a base with it
+  hold a wanted mod, not fractured yet. The solver knows what a mod costs to roll, not what a base with it
   sells for. Every priced base is worked out with and without the Fracturing Orb, even when the craft has it off, and the
   plan on the page changes only on "Use this plan". Prices come from the player, or the add-on on a press.
+- **"Which mod should be fractured?"** (the maintainer's call, 2026-12-31): a section by itself, because players could not find it inside
+  "Start from a bought base?". Only mods on the player's own list, never another one. Hidden until the plan is worked out, with no
+  message in its place; then shown for every plan, a pasted item's and a fracture-first one too. Every way's whole cost is shown,
+  dearer ones too. A price is typed, or filled in by the add-on, one search a press.
 - **"Buy this item instead"** (the maintainer's call, 2026-12-28): on every step card whose item is worth buying, junk mods or
   not, and the two that save the most in the cost card. Buy when a listing costs less than the crafting it saves; where the
   next move can ruin the item, count every one the player would have to buy.

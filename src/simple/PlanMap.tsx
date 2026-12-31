@@ -2,6 +2,7 @@
 // every move, thicker where more crafts go. Opened full screen from the plan; zoom with the buttons, Ctrl and the
 // mouse wheel, or two fingers; drag to move around. A click on a card lists every result of its move and where
 // each leads; "Open this step" closes the map on that step card (PLAN_GOTO, the event the in-game overlay uses).
+import { inRow, phrase } from '../lib/gameText.ts';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import type { EngineMarkovResult } from '../lib/engineTypes.ts';
 import type { Level, WalkStep } from './words.ts';
@@ -9,7 +10,6 @@ import { chanceWords } from './words.ts';
 import { markedUse } from './cardWords.tsx';
 import { planView } from './planView.ts';
 import type { FinishOf } from './realFinish.ts';
-import { withNumbers } from './withNumbers.ts';
 import type { Caps, ItemLook } from './StateStrip.tsx';
 import { Shape } from './LevelLadder.tsx';
 import { finishTitle } from './why.ts';
@@ -142,12 +142,10 @@ export function PlanMap({ part = false, more = false, lockIn = false, m, levels,
   const maxFlow = useMemo(() => Math.max(1e-9, ...f.edges.map((e) => e.flow)), [f]);
   const folded = f.folds.reduce((a, x) => a + (x?.count ?? 0), 0);
   const named = (w: string): string => look.wanted(w).join(', ') || w;
-  // The plan's own words, with the numbers asked for in every wanted mod they name (withNumbers.ts).
-  const inNumbers = useMemo(() => withNumbers([...data.byId.values()].map((c) => c.lead.node), look.wanted, data.columns.flatMap((c) => c.aims)), [data, look.wanted]);
   const moveOf = (lead: WalkStep): string => markedUse(lead.use, lead, look);
   // Worked out once: a plan of thousands of steps is drawn again at every move of the mouse.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `moveOf` is a fresh function that says the same each draw
-  const labels = useMemo(() => new Map([...data.byId.values()].map((c) => [c.id, `Step ${c.no}: ${moveOf(c.lead)} on ${inNumbers(c.lead.have)}`])), [data, inNumbers]);
+  const labels = useMemo(() => new Map([...data.byId.values()].map((c) => [c.id, phrase('Step {n}: {move} on {item}', { n: c.no, move: moveOf(c.lead), item: c.have })])), [data]);
   const [sel, setSel] = useState<string | undefined>(undefined);
   const [hover, setHover] = useState<string | undefined>(undefined);
   // The key (what the colours and boxes mean): beside the map on a wide screen, behind a button on a phone.
@@ -343,7 +341,7 @@ export function PlanMap({ part = false, more = false, lockIn = false, m, levels,
               {data.columns.map((c, ci) => (
                 <div key={c.no} className="pm-col" style={{ left: L.cols[ci]!.x - 10, top: PAD - 6, width: L.cols[ci]!.w + 20, height: L.height - PAD * 2 + 12 }}>
                   <span className="pm-level">Goal {c.no} <span className="pm-held">· {c.held} of {data.total} wanted mods</span></span>
-                  <span className="pm-aims">{c.aims.length ? `Aims for ${c.aims.map(named).join(' or ')}` : finishTitle(lockIn ? 'roll' : more && look.nextPart !== undefined ? look.nextPart - 1 : undefined)}</span>
+                  <span className="pm-aims">{c.aims.length ? phrase('Aims for {mods}', { mods: inRow(c.aims.map(named), ' or ') }) : finishTitle(lockIn ? 'roll' : more && look.nextPart !== undefined ? look.nextPart - 1 : undefined)}</span>
                 </div>
               ))}
               <svg className="pm-edges" width={L.width} height={L.height} aria-hidden="true">
@@ -438,7 +436,7 @@ export function PlanMap({ part = false, more = false, lockIn = false, m, levels,
         </div>
 
         <aside className="pm-side" aria-live="polite">
-          {card ? <CardDetail card={card} data={data} icons={icons} words={inNumbers} moveOf={moveOf} estimate={estimate}
+          {card ? <CardDetail card={card} data={data} icons={icons} moveOf={moveOf} estimate={estimate}
             done={lockIn ? 'roll done' : more ? 'part done' : 'finished'} onPick={pick} onOpen={() => onOpen(card.lead.node.key)} onBack={() => setSel(undefined)} />
             : <MapKey />}
         </aside>
@@ -471,10 +469,10 @@ function MapKey() {
   );
 }
 
-function CardDetail({ card, data, icons, words, moveOf, estimate, done, onPick, onOpen, onBack }: {
+function CardDetail({ card, data, icons, moveOf, estimate, done, onPick, onOpen, onBack }: {
   /** What finishing reads as (`whereWords`). */
   done: string;
-  card: MapCard; data: PlanMapData; icons: (label: string) => ReactNode; words: (sentence: string) => string; moveOf: (lead: WalkStep) => string; estimate: boolean;
+  card: MapCard; data: PlanMapData; icons: (label: string) => ReactNode; moveOf: (lead: WalkStep) => string; estimate: boolean;
   onPick: (id: string) => void; onOpen: () => void; onBack: () => void;
 }) {
   const col = data.columns[card.col];
@@ -492,7 +490,7 @@ function CardDetail({ card, data, icons, words, moveOf, estimate, done, onPick, 
         <span className="pm-no">{card.no}</span> Goal {col?.no}{card.onRoute ? ' · on the main route' : ''}
         <button type="button" className="pm-d-x" onClick={onBack} aria-label="Close this step">×</button>
       </p>
-      <p className="pm-d-have">You have: {pieces(words(card.lead.have))}{card.count > 1 && ` (and ${card.count - 1} items like it)`}</p>
+      <p className="pm-d-have">You have: {pieces(card.have)}{card.count > 1 && ` (and ${card.count - 1} items like it)`}</p>
       <p className="pm-d-move">{icons(card.lead.label)}<b>{moveOf(card.lead)}</b></p>
       <p className="pm-fine">{card.visits < 0.1 ? 'Fewer than 1 craft in 10 reaches this step.' : `An average craft reaches this step about ${card.visits < 10 ? Math.round(card.visits * 10) / 10 : Math.round(card.visits)} ${card.visits >= 0.95 && card.visits < 1.05 ? 'time' : 'times'}.`}</p>
       <h3 className="pm-d-title">Every result</h3>

@@ -24,6 +24,17 @@ it('a mod the item holds twice: only the one that moved is marked, whichever of 
   expect(marks([rolled, second], [made])).toEqual(['made life', 'life REMOVED']);
 });
 
+it('beside a weaker copy the plan never counted, the good one is the one that landed or came off', () => {
+  const marks = (was: MiniLine[], now: MiniLine[]) => changedLines(was, now).map((l) => `${l.t}${l.added ? ' NEW' : l.removed ? ' REMOVED' : ''}`);
+  const [good, weak, second] = [line('recoup', 'Recouped as Life'), line('made recoup', 'Junk: Recouped as Life', 'junk'), { ...line('made recoup', 'Junk: second Recouped as Life', 'junk'), spare: 'Recouped as Life' }];
+  expect(marks([weak], [good, second])).toEqual(['Recouped as Life NEW', 'Junk: second Recouped as Life']);
+  expect(marks([good, second], [weak])).toEqual(['Junk: Recouped as Life', 'Recouped as Life REMOVED']);
+  // One as good as asked for did count: a rolled one landing beside it is the second.
+  const made = line('made recoup', 'Recouped as Life (essence)');
+  expect(marks([made], [good, second])).toEqual(['Recouped as Life', 'Junk: second Recouped as Life NEW']);
+  expect(marks([good, second], [made])).toEqual(['Recouped as Life (essence)', 'Junk: second Recouped as Life REMOVED']);
+});
+
 it('a bone’s mod and a lock stay on their mod, and a reforge’s locked mod is a new one', () => {
   const twin = (x: Partial<MiniLine> = {}): MiniLine => ({ ...line('one of fire|cold', 'Fire or Cold'), ...x });
   const marks = (was: MiniLine[], now: MiniLine[], reforge = false) => changedLines(was, now, reforge).map((l) => `${l.desecrated ? 'D' : ''}${l.fractured ? 'F' : ''}${l.added ? '+' : l.removed ? '-' : '='}`);

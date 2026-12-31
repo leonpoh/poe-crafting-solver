@@ -26,6 +26,8 @@ export const G_NONE = 0;
 export const G_OPEN2 = 1;
 /** A Whittled Chaos: offered where Whittling can read levels, and below what it is worth (`whittle.worth`). */
 export const G_WHITTLE = 2;
+/** An Essence of the Abyss asked for by its own Mark: no desecrated mod on the item. */
+export const G_NO_BONE = 3;
 /** A liquid emotion: no crafted mod on the item. */
 export const G_NO_EXTRA = 4;
 /** A Forgemark or Bloodvial on `on`: nothing fractured, and that mod on the item. */
@@ -200,6 +202,8 @@ export interface ProgramInputs {
   readonly heldMark: number;
   readonly crystallisationOk: (sd: 'prefix' | 'suffix') => boolean;
   readonly perfectTargets: readonly number[];
+  /** Whether a position is the Mark of the Abyssal Lord, asked for as a modifier. */
+  readonly isMark: (i: number) => boolean;
   readonly representativeId: (i: number) => string;
   readonly contempt: unknown;
   readonly contemptTarget: string;
@@ -345,9 +349,10 @@ export function buildProgram(x: ProgramInputs): Program {
   }
   for (const i of x.perfectTargets) {
     const target = x.representativeId(i);
-    entry(R, { currency: 'perfect-essence', target }, 8, [i, 2]);
+    const gate = x.isMark(i) ? { gate: G_NO_BONE } : {};
+    entry(R, { currency: 'perfect-essence', target }, 8, [i, 2], gate);
     for (const sd of ['prefix', 'suffix'] as const) {
-      if (x.crystallisationOk(sd)) entry(R, { currency: 'perfect-essence', target, side: sd }, 8, [i, side(sd)]);
+      if (x.crystallisationOk(sd)) entry(R, { currency: 'perfect-essence', target, side: sd }, 8, [i, side(sd)], gate);
     }
   }
   if (x.contempt !== undefined && x.priced(`essence:perfect:${x.contemptTarget}`)) {
