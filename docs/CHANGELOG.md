@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: what an average tablet craft uses (2026-12-31)
+
+- **Orbs of Alchemy are in the list of what a tablet craft uses.** They were left out, and what they cost was listed as Exalted Orbs filling the
+  finished tablet: a Ritual craft that uses 17 of them said "8.2 Exalted Orbs" where it is 0.3.
+- **Greater and Perfect orbs are named, and counted at their own price.** "19 Transmutations" is "19 Greater Transmutations" where the plan uses
+  those. The craft's cost was right all along.
+
 ### Added: a "Source code" link in the footer (2026-12-31)
 
 - **The planner and the simulator link their source code**, beside the credit to POE2_HTC, which now links to that project.

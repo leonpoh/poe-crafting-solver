@@ -3,6 +3,9 @@ import { loadPatch } from '../../packages/engine/src/index.ts';
 import { familiesOf, resolveMod } from '../../packages/engine/src/pool.ts';
 import {CURATED, CURATED_TIERS, ODDS_CREDIT, aTablet, WATCH_TIERS, listTablets, setPriceKey, ruledOutBy, searchIsLoose, summarizePlan, tradeStatsFor, watchKey, watchList, watchText, type TabletBase, spendBreakdown, plainBreakEven, standInFilters } from './tablets';
 import { shareWithin } from './profit';
+import { runSolve } from './solve';
+import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
+import { loadFrozenPrices } from '../../packages/optimizer/src/frozenPrices.ts';
 
 const data = loadPatch('data/patches/0.5.0');
 const tablets = listTablets(data);
@@ -220,6 +223,57 @@ describe('where a craft’s spend goes', () => {
   it('names one of something in the singular, and leaves out what was never used', () => {
     const lines = spendBreakdown({ regal: 1 }, 10, 2.3, priceOf);
     expect(lines.map((l) => l.name)).toEqual(['plain tablet', 'Regal Orb']);
+  });
+
+  it('gives the Orbs of Alchemy a line of their own, never as Exalted Orbs (2026-12-31)', () => {
+    const moves = { transmute: 4, alchemy: 3, exalt: 1, restart: 1 };
+    const lines = spendBreakdown(moves, 10, 10 + 4 * 1.25 + 3 * 2 + 1 + 2, (k) => (k === 'alchemy' ? 2 : priceOf(k)));
+    expect(lines.find((l) => l.name === 'Orbs of Alchemy')).toMatchObject({ count: 3, each: 2, total: 6 });
+    expect(lines.find((l) => l.name === 'Exalted Orbs filling the finished tablet')!.count).toBeCloseTo(2, 9);
+    expect(summarizePlan(moves).uses.map((u) => u.name)).toContain('Orbs of Alchemy');
+  });
+
+  it('names the strength and the omen of each orb, and counts what it really paid (2026-12-31)', () => {
+    // Greater Orbs of Transmutation at 0.05 where the plain one is 1.25: they were listed as Transmutations at 1.25.
+    const paid = [
+      { label: 'Transmute (Greater)', count: 20, spent: 1 }, { label: 'Alchemy', count: 1, spent: 2 },
+      { label: 'Exalt (Sinistral, Greater)', count: 2, spent: 60 }, { label: 'Exalt + Omen of Greater Exaltation', count: 2, spent: 40 },
+      { label: 'Chaos (Dextral)', count: 3, spent: 300 }, { label: 'Start over with a new base', count: 19, spent: 190 },
+    ];
+    const lines = spendBreakdown({ transmute: 20, alchemy: 1, exalt: 4, chaos: 3, restart: 19 }, 10, 593 + 2, priceOf, 'plain', paid);
+    expect(Object.fromEntries(lines.map((l) => [l.name, l.total]))).toEqual({
+      'plain tablets': 200, 'Greater Transmutations': 1, 'Orb of Alchemy': 2,
+      'Greater Exalted Orbs + Omen of Sinistral Exaltation': 60, 'Exalted Orbs + Omen of Greater Exaltation': 40,
+      'Chaos Orbs + Omen of Dextral Erasure': 300, 'Exalted Orbs filling the finished tablet': 2,
+    });
+    expect(lines.find((l) => l.name === 'Greater Transmutations')!.each).toBeCloseTo(0.05, 12);
+  });
+
+  it('has a named line for every orb a solved plan plays, at what the plan paid for it (2026-12-31)', () => {
+    // The 2026-12-26 report's craft and prices: Alchemy goes over a Magic tablet that missed.
+    const sheet = loadFrozenPrices();
+    const orbs: Record<string, number> = { transmute: 0.2706, augment: 0.2593, regal: 0.961, alchemy: 1.206, exalt: 1, chaos: 13.39 };
+    const prices = { ...sheet, currency: { ...sheet.currency, ...orbs } };
+    const plain = 23;
+    const r = runSolve({ data: loadShippedPatch('data/patches/0.5.0'), prices }, {
+      kind: 'lab', from: { baseId: 'Tablets_expedition', level: 100 },
+      targets: ['Tablets/MapMonsterEffectiveness', 'Tablets/ExpeditionChanceForVerisiumRemnant'].map((modId) => ({ modId, tierDisplay: 1 })),
+      baseCost: plain, spare: { prefixes: 1, suffixes: 1 }, fillOnFinish: true, excluded: ['annul'], smallLattice: true, watch: [],
+    });
+    const rp = (r.kind === 'lab' ? r.markov : undefined)!.replay!;
+    expect(rp.movesPerCraft['alchemy']).toBeGreaterThan(1);
+    // Its cheapest Transmute is a Greater one, at less than the plain orb's price.
+    expect(rp.spendByMove.map((m) => m.label)).toContain('Transmute (Greater)');
+    const lines = spendBreakdown(rp.movesPerCraft, plain, rp.meanCost, (k) => prices.currency[k], 'plain', rp.spendByMove);
+    const line = (name: string) => lines.find((l) => l.name === name);
+    const moves = rp.spendByMove.filter((m) => !m.label.startsWith('Start over'));
+    expect(line('Orbs of Alchemy')!.count).toBeCloseTo(rp.movesPerCraft['alchemy']!, 9);
+    expect(line('Orbs of Alchemy')!.each).toBeCloseTo(1.206, 9);
+    expect(line('Greater Transmutations')!.total).toBeCloseTo(moves.find((m) => m.label === 'Transmute (Greater)')!.spent, 9);
+    // The Exalts filling the finished tablet are what is left once every orb is paid, never more than its two spare slots.
+    const fill = line('Exalted Orbs filling the finished tablet')?.count ?? 0;
+    expect(fill).toBeLessThanOrEqual(2);
+    expect(lines.reduce((a, l) => a + l.total, 0)).toBeCloseTo(plain + rp.meanCost, 6);
   });
 });
 

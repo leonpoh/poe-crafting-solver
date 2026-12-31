@@ -185,3 +185,10 @@ UI and copy ideas the loop found but does not build: each waits for a mockup and
 - **2026-12-29 — Tablets, "Add your own" to the watch list.** `AddOwn` (`src/simple/TabletPlan.tsx`) offers a second modifier that can
   never share a tablet with the first (`ruledOutBy` knows them), so the row reads "turns up in 0% of crafts". Leaving those out of
   the second list changes what the page offers, so it waits for a go-ahead.
+
+- **2026-12-31 — Tablets, "Why this plan" when it mostly rolls straight up.** The sentence lists "(Transmute, Augment, Regal, Exalt)"
+  (`why.direct`, `src/simple/TabletPlan.tsx`), and such a plan can also use an Orb of Alchemy. New words on the page, so it waits.
+
+- **2026-12-31 — An item level too low for a Perfect Essence is not said before the solve.** `levelFor` (`src/simple/impossible.ts`) asks no
+  item level of a Perfect Essence's modifier, but the data gives each one a level (5 to 72) and the solver offers no essence below it. The
+  page could say so beside the modifier, as it does for a rolled one. Not measured on the page yet.

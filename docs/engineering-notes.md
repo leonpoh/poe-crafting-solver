@@ -4470,6 +4470,10 @@ is under Data pipeline and what ships.
   The orb's text says "Normal or Magic … Current modifiers are not retained", and with Alchemy over a Magic tablet that
   missed the same craft costs 28.05 (a separate simulation of that policy: 28.19 ± 0.11). When a player doubts a plan, read the
   orb's own text (RePoE `base_items`) before comparing the solver with an emulator that shares its rules.
+- **What a craft uses is read off `spendByMove`, never a list of orbs in the code** (2026-12-31). `spendBreakdown` priced six named
+  currencies at the plain orb's price and called whatever was left "Exalted Orbs filling the finished tablet". When Alchemy became a tablet
+  move (above) it was in none of the six, so 17 Orbs of Alchemy read as 8 Exalts; and a Greater Orb of Transmutation at 0.06 ex was
+  charged at the plain one's 2.17. The total was forced to be right, so the check that the lines add up saw nothing.
 - **Never an Annulment Orb on a tablet** (the maintainer's call, 2026-09-23): the tab adds `annul` to the
   exclusions on every solve. At ~7 Chaos Orbs apiece it pays only on the rarest pairs with dear plain
   tablets — crafts that lose hundreds of div anyway.

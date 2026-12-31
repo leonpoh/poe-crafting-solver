@@ -193,6 +193,20 @@ describe('the tablet planner on the Atlas crafting page', () => {
     }
   });
 
+  it('lists the Orbs of Alchemy and the Greater orbs a craft uses, each with its picture (2026-12-31)', async () => {
+    solved(markov({ replay: {
+      runs: 4000, seen: [], meanCost: 153.9, stdErr: 1, costPercentiles: [], movesPerCraft: { restart: 18, transmute: 19, alchemy: 17 },
+      spendByMove: [{ label: 'Transmute (Greater)', count: 19, spent: 1.1 }, { label: 'Alchemy', count: 17, spent: 47.8 }, { label: 'Start over with a new base', count: 18, spent: 90 }],
+    } }));
+    const user = await openTablets();
+    await user.click(screen.getByRole('button', { name: /Add .*increased Rarity of Items found in Map/ }));
+    await user.click(screen.getByRole('button', { name: 'What does it cost?' }));
+    const uses = within(await screen.findByRole('region', { name: 'Your tablet plan' })).getByRole('list', { name: 'An average craft uses' });
+    const lines = within(uses).getAllByRole('listitem').filter((li) => /Alchemy|Transmutations/.test(li.textContent));
+    expect(lines.map((li) => li.textContent).sort()).toEqual(['17 Orbs of Alchemy', '19 Greater Transmutations']);
+    for (const li of lines) expect(li.querySelector('img')).not.toBeNull();
+  });
+
   it('lists what is worth selling with its odds, and a typed price recounts the craft with it sold', async () => {
     vi.mocked(watchList).mockReturnValue([{ mods: [{ id: 'Tablets/RitualAdditionalReroll', min: 3, max: 3 }], tier: 'superJackpot' }]);
     solved(markov({ replay: { runs: 4000, seen: [0.012], meanCost: 1580, stdErr: 3, costPercentiles: Array.from({ length: 101 }, (_, i) => 1000 + i * 10), movesPerCraft: { transmute: 2, augment: 1 }, spendByMove: [] } }));

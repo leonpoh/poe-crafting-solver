@@ -12,6 +12,7 @@ import { TABLET_CATEGORY } from '../../packages/engine/src/types.ts';
 import { familiesOf, resolveMod } from '../../packages/engine/src/pool.ts';
 import type { TradeStat } from './tradeLink.ts';
 import { priceKey } from './tabletPrices.ts';
+import { START_OVER } from './stateWords.ts';
 import { FLAG_NONE, encodeState } from '../../packages/optimizer/src/markovState.ts';
 import morce from '../../data/tablets/morce-faster.json';
 import tradeStats from '../../data/tablets/trade-stats.json';
@@ -240,12 +241,33 @@ export function standInJunk(
 const MOVE_NAMES: Record<string, [string, string]> = {
   restart: ['plain tablet', 'plain tablets'],
   transmute: ['Transmutation', 'Transmutations'],
+  alchemy: ['Orb of Alchemy', 'Orbs of Alchemy'],
   augment: ['Augmentation', 'Augmentations'],
   regal: ['Regal Orb', 'Regal Orbs'],
   exalt: ['Exalted Orb', 'Exalted Orbs'],
   chaos: ['Chaos Orb', 'Chaos Orbs'],
   annul: ['Annulment Orb', 'Annulment Orbs'],
 };
+
+/** The words a move's label opens with (`actionLabel`, engineMap.ts), as the currency they play. */
+const LABEL_ORBS: Record<string, string> = {
+  Transmute: 'transmute', Augment: 'augment', Regal: 'regal', Exalt: 'exalt', Chaos: 'chaos', Annul: 'annul', Alchemy: 'alchemy',
+};
+
+/** What a one-sided omen is called for each orb: "Omen of Dextral Exaltation". */
+const SIDED: Record<string, string> = { exalt: 'Exaltation', chaos: 'Erasure', annul: 'Annulment' };
+
+/** An orb's name from its move's label, with its strength and omens: "Transmute (Greater)" is "Greater Transmutations". */
+function orbName(label: string, one: boolean): string {
+  const [, word = '', inner = '', omens = ''] = /^(\w+)(?: \(([^)]*)\))?( \+ .*)?$/.exec(label) ?? [];
+  const key = LABEL_ORBS[word] ?? '';
+  const names = MOVE_NAMES[key];
+  if (!names) return label;
+  const parts = inner.split(', ');
+  const strength = parts.find((x) => x === 'Greater' || x === 'Perfect');
+  const side = SIDED[key] ? parts.find((x) => x === 'Sinistral' || x === 'Dextral') : undefined;
+  return `${strength ? `${strength} ` : ''}${names[one ? 0 : 1]}${side ? ` + Omen of ${side} ${SIDED[key]}` : ''}${omens}`;
+}
 
 /** Name the plan's strategy from the moves it plays per craft (`ReplayResult.movesPerCraft`). */
 export function summarizePlan(moves: Readonly<Record<string, number>>, start: StartKind = 'plain'): PlanSummary {
@@ -267,24 +289,35 @@ export function summarizePlan(moves: Readonly<Record<string, number>>, start: St
  * Where one craft's average spend goes, line by line — every orb and every plain tablet the played-out
  * plan used, at its price — for the "how is this worked out" panel.
  *
+ * The orbs are read off `spendByMove`, what each move really paid, and never as a count times the plain orb's price: the
+ * plan plays whichever strength is cheapest, and a Greater Orb of Transmutation is often far cheaper than the plain one.
+ * Without it (an empty list) the counts by currency (`movesPerCraft`) are priced at `priceOf`.
+ *
  * The lines add up to exactly `plainCost + meanCost`, the spend the verdict shows: the replay counts
- * each orb it plays (`movesPerCraft`) but not the Exalts that fill a finished tablet, which it charges
+ * each orb it plays but not the Exalts that fill a finished tablet, which it charges
  * at the end, so those are the remainder — named as Exalts, counted from their price. A plain tablet is
  * bought for the first try, for each start over, and after each sale on the way.
  */
 export function spendBreakdown(
   moves: Readonly<Record<string, number>>, plainCost: number, meanCost: number,
   priceOf: (currency: string) => number | undefined, start: StartKind = 'plain',
+  spendByMove: readonly { readonly label: string; readonly count: number; readonly spent: number }[] = [],
 ): CostLine[] {
   const line = (key: string, count: number, each: number): CostLine => {
     const [one, many] = (key === 'restart' ? START_NAMES[start] : MOVE_NAMES[key]) ?? [key, key];
     return { name: Math.abs(count - 1) < 0.05 ? one : many, count, each, total: count * each };
   };
   const lines: CostLine[] = [{ ...line('restart', 1 + (moves['restart'] ?? 0) + (moves['sell'] ?? 0), plainCost), plain: true }];
-  for (const key of ['transmute', 'augment', 'regal', 'exalt', 'chaos', 'annul']) {
-    const n = moves[key] ?? 0;
-    const each = priceOf(key);
-    if (n > 0 && each !== undefined) lines.push(line(key, n, each));
+  if (spendByMove.length > 0) {
+    for (const { label, count, spent } of spendByMove) {
+      if (label === START_OVER || !(count > 0)) continue; // the plain tablets, counted above
+      lines.push({ name: orbName(label, Math.abs(count - 1) < 0.05), count, each: spent / count, total: spent });
+    }
+  } else {
+    for (const [key, n] of Object.entries(moves)) {
+      const each = key === 'restart' || key === 'sell' ? undefined : priceOf(key);
+      if (n > 0 && each !== undefined) lines.push(line(key, n, each));
+    }
   }
   const counted = lines.reduce((a, l) => a + l.total, 0);
   const fill = plainCost + meanCost - counted;

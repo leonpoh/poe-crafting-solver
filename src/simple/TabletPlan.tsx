@@ -47,9 +47,10 @@ const howMany = (n: number): string => (n >= 10 ? Math.round(n).toLocaleString('
 /** The picture for a line of what a craft uses: the orb, or the tablet for a tablet bought. */
 function artFor(name: string, tablet: string): string | undefined {
   if (/tablet/i.test(name)) return baseArtUrl(tablet);
-  const orb = /^Transmutation/.test(name) ? 'Orb of Transmutation' : /^Augmentation/.test(name) ? 'Orb of Augmentation'
-    : /^Regal/.test(name) ? 'Regal Orb' : /^Exalted/.test(name) ? 'Exalted Orb' : /^Chaos/.test(name) ? 'Chaos Orb'
-      : /^Annulment/.test(name) ? 'Orb of Annulment' : undefined;
+  const plain = name.replace(/^(?:Greater|Perfect) /, '');
+  const orb = /^Transmutation/.test(plain) ? 'Orb of Transmutation' : /^Augmentation/.test(plain) ? 'Orb of Augmentation'
+    : /^Regal/.test(plain) ? 'Regal Orb' : /^Exalted/.test(plain) ? 'Exalted Orb' : /^Chaos/.test(plain) ? 'Chaos Orb'
+      : /^Annulment/.test(plain) ? 'Orb of Annulment' : /^Orbs? of Alchemy/.test(plain) ? 'Orb of Alchemy' : undefined;
   return orb ? currencyArtUrl(orb) : undefined;
 }
 
@@ -130,7 +131,7 @@ export function TabletPlan({ solved: { tablet, chosen, watch, markov, plainCost,
   const net = sales && rp && revenue > 0 ? plainCost + rp.meanCost - revenue : undefined;
   const spread = rp?.costPercentiles.length ? rp.costPercentiles.map((c) => c + plainCost) : undefined;
   const plan = rp ? summarizePlan(rp.movesPerCraft, start) : undefined;
-  const uses = rp ? spendBreakdown(rp.movesPerCraft, plainCost, rp.meanCost, (k) => orbPrices[k], start) : [];
+  const uses = rp ? spendBreakdown(rp.movesPerCraft, plainCost, rp.meanCost, (k) => orbPrices[k], start, rp.spendByMove) : [];
   const exact = markov.bound === 'exact' && markov.feasible && Number.isFinite(markov.expectedCost);
   // A price beats the craft only when it is above what the craft can cost: a ceiling or the exact cost, never a
   // floor (at least X: the craft may cost more than the price).
@@ -325,7 +326,7 @@ export function TabletPlan({ solved: { tablet, chosen, watch, markov, plainCost,
           ) : (() => {
             const spend = net !== undefined && rp ? plainCost + rp.meanCost : cost;
             const per = sale + revenue - spend;
-            const most = rp ? plainBreakEven(spendBreakdown(rp.movesPerCraft, plainCost, rp.meanCost, (k) => orbPrices[k], start), sale + revenue) : undefined;
+            const most = rp ? plainBreakEven(spendBreakdown(rp.movesPerCraft, plainCost, rp.meanCost, (k) => orbPrices[k], start, rp.spendByMove), sale + revenue) : undefined;
             return (
               <>
                 <p className={per >= 0 ? 's-tab-pays' : 's-tab-loses'}>

@@ -182,7 +182,7 @@ export const TabletResult: React.FC<{
   const sale = targetPrice?.ex;
   // The verdict taken apart: every orb and plain tablet a craft uses, against the tablet and the sales.
   const breakdown = markov.replay && sale !== undefined ? {
-    spend: spendBreakdown(markov.replay.movesPerCraft, plainCost, markov.replay.meanCost, (k) => orbPrices[k], start),
+    spend: spendBreakdown(markov.replay.movesPerCraft, plainCost, markov.replay.meanCost, (k) => orbPrices[k], start, markov.replay.spendByMove),
     get: [
       { name: 'The tablet you asked for', count: 1, each: sale, total: sale },
       ...watch.flatMap((e, i) => {
