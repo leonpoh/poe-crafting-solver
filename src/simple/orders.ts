@@ -1,3 +1,6 @@
+import type { EngineMod, TargetInput } from '../lib/engineTypes.ts';
+import { withTwins } from './essenceTwins.ts';
+
 /** Which ways of splitting a craft the home page solves: one side first, then the other, or all at once. */
 /** `runeLastPrefixes` / `runeLastSuffixes`: that side first, the suffix rune socketed last, three steps (runeLast.ts). `fracture`: a clean Rare with one wanted mod fractured first, then the other side, then the rest (fractureFirst.ts). */
 export type Order = 'whole' | 'prefixes' | 'suffixes' | 'fracture' | 'runeLastPrefixes' | 'runeLastSuffixes';
@@ -32,6 +35,18 @@ export function placesOf(
 }
 
 /**
+ * Whether these mods, all on one side, include one that only a regular Essence adds (`all`: every mod the base takes). The planner
+ * refuses such a mod on a Rare (markovFromItem.ts), and part 2 starts from one, so this side has to be part 1. Read slot by slot, as
+ * the planner reads it: "any 1 of" an Essence's mod and one that rolls is still made on a Rare.
+ */
+export function essenceFirst(targets: readonly TargetInput[], all: readonly EngineMod[]): boolean {
+  const sourceOf = new Map(all.map((m) => [m.id, m.source]));
+  const slots = new Map<string, TargetInput[]>();
+  for (const t of withTwins(targets, all, { perfectOnly: true })) { const k = t.slot === undefined ? t.modId : `slot ${t.slot}`; slots.set(k, [...(slots.get(k) ?? []), t]); }
+  return [...slots.values()].some((ts) => new Set(ts.filter((t) => sourceOf.get(t.modId) !== 'essence').map((t) => t.copyOf ?? t.modId)).size < (ts[0]!.need ?? 1));
+}
+
+/**
  * The orders to solve for these targets, from a white base (`held` undefined) or a held item (the mod ids
  * it carries). A split solves the first side while the other side "doesn't matter yet", then starts step 2
  * from an item with only the first side on it. So a split is offered only where that is true of the held
@@ -45,6 +60,7 @@ export function ordersToTry(
   suffixIds: readonly (string | Place)[],
   held: readonly string[] | undefined,
   split: 'auto' | 'prefixes' | 'suffixes',
+  mustBeFirst?: 'prefixes' | 'suffixes',
 ): Order[] {
   if (prefixIds.length === 0 || suffixIds.length === 0) return ['whole'];
   const at = (x: string | Place): Place => (typeof x !== 'string' ? x : { on: held?.includes(x) === true, done: held?.includes(x) === true });
@@ -54,7 +70,8 @@ export function ordersToTry(
     return !first.every((x) => at(x).done) && !other.some((x) => at(x).on);
   });
   if (usable.length === 0) return ['whole'];
-  const picked: Order[] = split === 'auto' || !usable.includes(split) ? [...usable] : [split];
+  const asked = split !== 'auto' && mustBeFirst && usable.includes(mustBeFirst) ? mustBeFirst : split;
+  const picked: Order[] = asked === 'auto' || !usable.includes(asked) ? [...usable] : [asked];
   // From a held item the whole craft is weighed too: it is the one plan that keeps every held mod AND can set the
   // item aside for a new base where that pays (solve.ts `orFresh`), so the cheapest plan shown is never dearer
   // than starting over. A split's step 1 can too, but its step 2 starts from an item nobody holds yet.

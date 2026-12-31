@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "Выпало: теперь закрепите",
  "this item starts": "с этого начинается предмет",
  "Junk: low {mod} (blocks yours)": "Мусор: {mod} (низкое, блокирует ваше)",
+ "Junk: {mod} (blocks yours)": "Мусор: {mod} (блокирует ваше)",
  "+1 Suffix Modifier allowed (crafted)": "+1 разрешённое свойство суффикса (ремесленное)",
  "+1 Prefix Modifier allowed (crafted)": "+1 разрешённое свойство префикса (ремесленное)",
  "Increased Effect of Suffixes (crafted, not wanted)": "Усиленный эффект суффиксов (ремесленное, не нужно)",
@@ -866,8 +867,8 @@
  "Keep this item": "Оставьте этот предмет",
  "{n} okay prefixes": "Подходящие префиксы: {n}",
  "{n} okay suffixes": "Подходящие суффиксы: {n}",
- "Unwanted: second {mod}": "Не нужно: {mod}, повтор",
- "Junk: second {mod}": "Мусор: {mod}, повтор",
+ "Unwanted: second {mod}": "Не нужно: {mod} (повтор)",
+ "Junk: second {mod}": "Мусор: {mod} (повтор)",
  "Junk: {mod}": "Мусор: {mod}",
  "Unwanted: {mod}": "Не нужно: {mod}",
  "okay prefix": "подходящий префикс",
@@ -938,5 +939,12 @@
  "Roll done": "Бросок выполнен",
  "roll done": "бросок выполнен",
  "then: the Fracturing Orb": "затем: Раскалывающая сфера",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Все действия броска. Шаги с Раскалывающей сферой идут после него, в плане. Каждая стрелка — результат действия: чем толще, тем больше крафтов идёт этим путём."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Все действия броска. Шаги с Раскалывающей сферой идут после него, в плане. Каждая стрелка — результат действия: чем толще, тем больше крафтов идёт этим путём.",
+ "any mod, to take off later": "любой мод, который потом нужно снять",
+ "any prefix, to take off later": "любой префикс, который потом нужно снять",
+ "any suffix, to take off later": "любой суффикс, который потом нужно снять",
+ "removing that mod": "снять этот мод",
+ "Can have {n} additional Crafted Modifier": "Может иметь ещё {n} ремесленное свойство",
+ "Has {n} Charm Slot": "Имеет {n} ячейку для оберегов",
+ "random": "случайно"
 }

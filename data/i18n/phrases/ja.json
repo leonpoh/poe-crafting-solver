@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "ロール済み: ここで固定",
  "this item starts": "このアイテムの開始",
  "Junk: low {mod} (blocks yours)": "不要: 低い{mod}(目標Modを邪魔する)",
+ "Junk: {mod} (blocks yours)": "不要: {mod}(目標Modを邪魔する)",
  "+1 Suffix Modifier allowed (crafted)": "+1 サフィックスMod許可(クラフト)",
  "+1 Prefix Modifier allowed (crafted)": "+1 プレフィックスMod許可(クラフト)",
  "Increased Effect of Suffixes (crafted, not wanted)": "サフィックスの効果増加(クラフト、不要)",
@@ -938,5 +939,12 @@
  "Roll done": "ロール完了",
  "roll done": "ロール完了",
  "then: the Fracturing Orb": "次：フラクチャーオーブ",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "ロールの全操作です。フラクチャーオーブのステップはその後、プランにあります。矢印は操作の結果で、太いほど多くのクラフトがそちらへ進みます。"
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "ロールの全操作です。フラクチャーオーブのステップはその後、プランにあります。矢印は操作の結果で、太いほど多くのクラフトがそちらへ進みます。",
+ "any mod, to take off later": "何でもよいMod(あとで消す)",
+ "any prefix, to take off later": "何でもよいプレフィックス(あとで消す)",
+ "any suffix, to take off later": "何でもよいサフィックス(あとで消す)",
+ "removing that mod": "そのModを消す",
+ "Can have {n} additional Crafted Modifier": "クラフトModをさらに{n}個持てる",
+ "Has {n} Charm Slot": "チャームスロット {n}",
+ "random": "ランダム"
 }

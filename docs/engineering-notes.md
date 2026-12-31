@@ -4127,7 +4127,8 @@ is a new scan). What it found, all fixed and then four scans in a row with nothi
   for a mod is searched with no quality (`noQuality`); "at most 0" does list the items with none. A finished one keeps `sellQuality.ts`.
 - **Some bases are never for sale.** A family is drawn as its first ordinary base, and for rings that was the Abyssal Signet: no normal, Magic
   or Rare one is listed at all. `untraded-bases.json` names them: those the trade site doesn't know, those the game files under a
-  "Unique" path, and three read by hand. The Str + Dex + Int gloves, boots and helmets have one base each and Grand Manchettes had no
+  "Unique" path, those under a "Cruel" one (175 names, dead since 1.0: Bound Boots, drawn for evasion boots, had no listing at any level;
+  found on 2026-12-31 by pressing the live buttons), and three read by hand. The Str + Dex + Int gloves, boots and helmets have one base each and Grand Manchettes had no
   listing either, so their links honestly find nothing.
 
 Tried live after the fixes, one search at a time: a dagger to fracture, a Magic ring, a trap, a mace with -35% requirements, a ring with

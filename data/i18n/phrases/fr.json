@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "Obtenu : verrouillez maintenant",
  "this item starts": "cet objet commence",
  "Junk: low {mod} (blocks yours)": "Inutile : {mod} (faible, bloque le vôtre)",
+ "Junk: {mod} (blocks yours)": "Inutile : {mod} (bloque le vôtre)",
  "+1 Suffix Modifier allowed (crafted)": "+1 modificateur de suffixe autorisé (artisanal)",
  "+1 Prefix Modifier allowed (crafted)": "+1 modificateur de préfixe autorisé (artisanal)",
  "Increased Effect of Suffixes (crafted, not wanted)": "Effet des suffixes augmenté (artisanal, non voulu)",
@@ -866,8 +867,8 @@
  "Keep this item": "Gardez cet objet",
  "{n} okay prefixes": "{n} préfixes qui conviennent",
  "{n} okay suffixes": "{n} suffixes qui conviennent",
- "Unwanted: second {mod}": "Non voulu : {mod} en double",
- "Junk: second {mod}": "Inutile : {mod} en double",
+ "Unwanted: second {mod}": "Non voulu : {mod} (en double)",
+ "Junk: second {mod}": "Inutile : {mod} (en double)",
  "Junk: {mod}": "Inutile : {mod}",
  "Unwanted: {mod}": "Non voulu : {mod}",
  "okay prefix": "Préfixe qui convient",
@@ -938,5 +939,12 @@
  "Roll done": "Jet terminé",
  "roll done": "jet terminé",
  "then: the Fracturing Orb": "ensuite : l'Orbe fissurant",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Toutes les actions du jet. Les étapes de l'Orbe fissurant viennent après, dans le plan. Chaque flèche est un résultat d'une action : plus elle est épaisse, plus de crafts passent par là."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Toutes les actions du jet. Les étapes de l'Orbe fissurant viennent après, dans le plan. Chaque flèche est un résultat d'une action : plus elle est épaisse, plus de crafts passent par là.",
+ "any mod, to take off later": "n'importe quel mod, à retirer plus tard",
+ "any prefix, to take off later": "n'importe quel préfixe, à retirer plus tard",
+ "any suffix, to take off later": "n'importe quel suffixe, à retirer plus tard",
+ "removing that mod": "retirer ce mod",
+ "Can have {n} additional Crafted Modifier": "Peut avoir {n} modificateur artisanal supplémentaire",
+ "Has {n} Charm Slot": "Possède {n} Emplacement de Charme",
+ "random": "au hasard"
 }

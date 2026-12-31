@@ -68,4 +68,4 @@ export function landedAgain(lines: readonly MiniLine[]): MiniLine[] | undefined 
 
 /** The mod a "Junk: second X" line stands beside, by the words an offer has: a pick list names the mod, not what it is worth here. */
 export const offeredAs = (l: MiniLine, item: readonly MiniLine[]): string | undefined =>
-  (l.spare === undefined ? undefined : item.find((x) => x.k === 'want' && x.side === l.side && x.tier !== 'essence' && blank(x.t).split(' or ').includes(blank(l.spare!)))?.t);
+  (l.inWay ? l.t : l.spare === undefined ? undefined : item.find((x) => x.k === 'want' && x.side === l.side && x.tier !== 'essence' && blank(x.t).split(' or ').includes(blank(l.spare!)))?.t);

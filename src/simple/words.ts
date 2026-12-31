@@ -20,6 +20,15 @@ export function modWords(text: string): string {
 }
 
 /**
+ * A mod's lines from its words, which join them with "and": one line with an "and" of its own ("+X to Strength and Intelligence") is not
+ * two. It read "+X to Strength, Intelligence" (2026-12-31). `mods`: those the base can hold; words of none of them stay whole.
+ */
+export function wordLines(text: string, mods: Iterable<{ readonly text?: string | null | undefined }>): string[] {
+  for (const m of mods) if (m.text?.includes('\n') && modWords(m.text) === text) return m.text.split('\n').map(modWords).filter(Boolean);
+  return [text];
+}
+
+/**
  * A mod's words as the page names it, a letter for every number it rolls: "Adds X to Y Fire damage to Attacks", whose
  * text keeps its lowest tier's second number ("Adds # to 3 …"). To be read only: `modWords(mod.text)` stays the key the
  * plan's own texts are matched by.
@@ -142,10 +151,17 @@ export interface RecipeLine { readonly use: string; readonly aims: string; reado
 
 /** `named`: a wanted mod by its tier's own numbers, as the step cards name it ("+(200–224) to maximum Life", not "+X"). */
 export function recipeLines(plan: EnginePlan, named: (words: string) => string): RecipeLine[] {
+  // engineMap.ts names a mod rolled only to be taken off "the throwaway", and an Annulment's own target "removes X": the lines read
+  // "Aims for any modifier — a throwaway, annulled off below" and "Aims for removes the throwaway" (2026-12-31).
+  const off = (t: string): string => `removing ${/^the throwaway\b/.test(t) ? t.replace(/^the throwaway( prefix| suffix)?/, 'that mod') : modWords(t)}`;
+  const extra = (t: string): string | undefined => {
+    const side = /^any (modifier|prefix|suffix) — a throwaway\b/.exec(t)?.[1];
+    return side ? `any ${side === 'modifier' ? 'mod' : side}, to take off later` : t.startsWith('removes ') ? off(t.slice(8)) : undefined;
+  };
   return plan.steps.map((s: EngineStep) => ({
     use: actionWords(s.label),
-    aims: s.target.split(/\s{2,}|\n/).map((t) => t.trim()).filter(Boolean).map((t) => (t.startsWith('−')
-      ? `removing ${modWords(t.slice(1))}`
+    aims: s.target.split(/\s{2,}|\n/).map((t) => t.trim()).filter(Boolean).map((t) => extra(t) ?? (t.startsWith('−')
+      ? off(t.slice(1))
       : (/^\+(?=[+#\w])/.test(t) && s.target.includes('  ') ? t.slice(1) : t).split(' + ').map((x) => named(modWords(x))).join(' + '))).join(' and '),
     chance: s.prob,
   }));

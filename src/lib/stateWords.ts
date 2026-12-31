@@ -3,7 +3,7 @@
 // plan knows: which wanted mods are on the item, which are stuck below their tier, and how many mods
 // nobody asked for sit on each side.
 
-import type { EnginePolicyEdge, EnginePolicyNode } from './engineTypes';
+import type { EnginePolicyEdge, EnginePolicyNode, PolicyMod } from './engineTypes';
 import { changesBetween } from './policyPath';
 
 const WORDS = ['no', 'one', 'two', 'three'];
@@ -95,6 +95,8 @@ export function describeItem(n: EnginePolicyNode, plain: string, blockers = true
     : n.desecratedJunk ? `the unwanted ${n.desecratedJunk} came from a Desecration` : '';
   const locked = n.fracturedTarget ? `${[n.fracturedTarget, ...(n.fracturedAlso ?? [])].join(' and ')} ${n.fracturedAlso?.length ? 'are' : 'is'} fractured`
     : n.fracturedJunk ? `an unwanted ${n.fracturedJunk} is fractured` : '';
+  // A mod in the way is on the item: "nothing on it; Life is below the tier you asked" said both (2026-12-31).
+  if (!parts.length && stuck.length) return [`${kind} · ${stuck.join('; ')}`, carved, locked, whittleWords(n)].filter(Boolean).join('; ');
   return [item, ...stuck, carved, locked, whittleWords(n)].filter(Boolean).join('; ');
 }
 
@@ -177,14 +179,36 @@ export interface Change {
   readonly said?: string;
 }
 
+/** How many mods a move lands at most; undefined where it remakes the item, or may be one of two moves. */
+const landsAtMost = (action: string): number | undefined =>
+  (/^Alchemy|Hinekora/.test(action) ? undefined : /Greater Exaltation/.test(action) ? 2 : Number(/ ×(\d+) \(/.exec(action)?.[1] ?? 1));
+
+/**
+ * The wanted mods a finish landed and took off. The goal is drawn as one item: where one of several mods will do, an item finished with
+ * another of them "lost" its own mod and gained the drawn one, by a Regal Orb that lands one mod and takes nothing off: "Attribute
+ * Requirements and Spirit land" (2026-12-30). A mod that only stands in is left out, and where nothing tells which one does, no mod is named.
+ */
+function landedAtGoal(node: EnginePolicyNode, next: EnginePolicyNode, action: string, c: { readonly gained: readonly string[]; readonly lost: readonly string[] }): { gained: readonly string[]; lost: readonly string[] } {
+  const { gained, lost } = c, most = landsAtMost(action), adds = /^(Transmute|Augment|Regal|Exalt)\b/.test(action);
+  if (most === undefined || lost.length === 0) return { gained, lost };
+  const standIns = adds ? lost.length : gained.length - most;
+  // An item with two of the group "lost" both to a Chaos Orb that takes one mod off (2026-12-31): which one it took, if either, isn't known.
+  if (standIns <= 0) return { gained, lost: lost.length > most ? [] : lost };
+  const sideIn = (on: readonly PolicyMod[], t: string) => on.find((x) => x.text === t)?.type;
+  const from = new Set(lost.map((t) => sideIn(node.present, t))), like = gained.filter((t) => from.has(sideIn(next.present, t)));
+  return { gained: like.length === standIns ? gained.filter((t) => !like.includes(t)) : [], lost: [] };
+}
+
 /** What one outcome of a move did to the item, change by change, in the order they are said. Empty: nothing the plan counts. */
 export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | undefined, edge: EnginePolicyEdge): Change[] {
   if (!next || next.key === node.key) return [];
-  const c = changesBetween(node, next, edge);
-  // The goal is drawn as one item. Where one of several mods will do, an item finished with another of them "lost" its own mod and
-  // gained the drawn one, by a Regal Orb that takes nothing off (2026-12-30).
-  const stands = next.isGoal && c.lost.length > 0 && /^(Transmute|Augment|Regal|Exalt)\b/.test(edge.action);
-  const gained = stands && c.gained.length <= c.lost.length ? [] : c.gained, lost = stands ? [] : c.lost;
+  const b = changesBetween(node, next, edge), same = (m: PolicyMod, from: EnginePolicyNode): boolean => from.present.some((x) => x.text === m.text && x.type === m.type);
+  // A mod the plan counts as wanted here and as in the way there never moved: an Essence's Lightning Damage is the second copy once the
+  // rolled one lands ("any 2 of"), and an Exalted Orb read "Lightning Damage lands, Lightning Damage removed" (2026-12-31).
+  const kept = next.isGoal ? [] : [...b.inWay.landed.filter((m) => b.lost.includes(m.text) && same(m, node)), ...b.inWay.removed.filter((m) => b.gained.includes(m.text) && same(m, next))];
+  const moved = (t: string): boolean => !kept.some((m) => m.text === t);
+  const c = { ...b, gained: b.gained.filter(moved), lost: b.lost.filter(moved), inWay: { landed: b.inWay.landed.filter((m) => !kept.includes(m)), removed: b.inWay.removed.filter((m) => !kept.includes(m)) } };
+  const { gained, lost } = next.isGoal ? landedAtGoal(node, next, edge.action, c) : c;
   const all: Change[] = [];
   // A Fracturing Orb changes no mod: it locks one. Without this its results read as "nothing that helps" (the
   // lock on a wanted mod) and "an unwanted suffix is swapped" (the lock on junk), neither of which happened.
@@ -220,9 +244,9 @@ export function outcomeChanges(node: EnginePolicyNode, next: EnginePolicyNode | 
       const level = top === undefined ? {} : { level: under !== undefined ? { under: true, at: under } : { under: false, at: top } };
       if (d > 0) all.push({ on: 'lands', as: 'junk', side, n: d, ...level });
       if (d < 0) all.push({ on: 'removed', as: 'junk', side, n: -d });
-      const moved = [...junkByLine(next, side)].some(([l, c]) => c !== (junkByLine(node, side).get(l) ?? 0))
+      const shifted = [...junkByLine(next, side)].some(([l, c]) => c !== (junkByLine(node, side).get(l) ?? 0))
         || [...junkByLine(node, side)].some(([l, c]) => c !== (junkByLine(next, side).get(l) ?? 0));
-      if (d === 0 && top !== undefined && moved && !locks) all.push({ on: 'swapped', as: 'junk', side, n: 1, ...level });
+      if (d === 0 && top !== undefined && shifted && !locks) all.push({ on: 'swapped', as: 'junk', side, n: 1, ...level });
     }
   }
   return all;

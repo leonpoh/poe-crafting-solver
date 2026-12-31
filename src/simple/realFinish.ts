@@ -4,7 +4,8 @@
 // losing it for a Fire it never had, on 4 prefixes of 3; an Annulment that finishes on a Cold Resistance a Flux then
 // turns was drawn adding Fire; an Essence's own mod was "Any mod". The solved table still holds the real finish.
 import { foldedOutcomes, fullBoneAt } from '../../packages/optimizer/src/markovRoute.ts';
-import { bit, decodeState, fracturedTarget, has, isPend, popcount, secondCopies, type StateKey } from '../../packages/optimizer/src/markovState.ts';
+import { bit, decodeState, flaggedTarget, fracturedTarget, has, isPend, popcount, secondCopies, type StateKey } from '../../packages/optimizer/src/markovState.ts';
+import { familiesOf } from '../../packages/engine/src/pool.ts';
 import { routeFor, type Engine } from '../lib/engine.ts';
 import type { EngineMarkovResult, EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { withFields } from '../lib/leanPlan.ts';
@@ -51,6 +52,8 @@ export type FinishOf = ((key: string) => readonly RealFinish[]) & {
   readonly slots?: (key: string) => readonly (readonly PolicyMod[])[] | undefined;
   /** Whether a low roll with these words, on a state's item, keeps off a mod it still needs. */
   readonly blocks?: (key: string, text: string) => boolean;
+  /** Of a mod in the way on a state's item (`EnginePolicyNode.obstacles`): whether a bone put it there, and whether it keeps off a mod still missing. */
+  readonly wayOf?: (key: string, x: PolicyMod) => { readonly carved: boolean; readonly blocks: boolean } | undefined;
   /**
    * The finishes of a move behind Hinekora's Lock, told apart by who makes them: the orb, on a result the Lock showed
    * and the plan uses it on, or the move made instead. `p`: that side's chance of finishing. The drawn plan adds the two
@@ -323,7 +326,17 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
     const on = (id: string): boolean => t.positions.some((ids, p) => has(present, p) && ids.includes(id));
     return m.flux !== undefined && ![m.flux.wanted, ...(m.flux.kept ?? [])].some(on) && [m.flux.wanted, ...m.flux.members].some((id) => eng.data.mods.get(id)?.text === text);
   };
-  return Object.defineProperties(Object.assign(finishOf, { slots, blocks, lock, bars, forces, recosted: m.recosted === true }), {
+  const familiesIn = (ids: readonly string[]): string[] => ids.flatMap((id) => { const mod = eng.data.mods.get(id); return mod ? familiesOf(mod) : []; });
+  const wayOf = (key: string, x: PolicyMod): { carved: boolean; blocks: boolean } | undefined => {
+    const st = decodeState(key as StateKey), inWay = t.obstacles.prefix | t.obstacles.suffix;
+    const at = t.positions.findIndex((ids, p) => has(inWay, p) && has(st.present, p) && ids.map((id) => eng.data.mods.get(id)?.text ?? id).join(' or ') === x.text && eng.data.mods.get(ids[0]!)?.type === x.type);
+    if (at < 0) return undefined;
+    needs ??= needsOf();
+    const own = familiesIn(t.positions[at]!), present = usable(key);
+    const blocks = t.slotMasks.some((mask, k) => needs![k]! > popcount(onceEach(present) & mask) && t.positions.some((ids, p) => has(mask, p) && familiesIn(ids).some((f) => own.includes(f))));
+    return { carved: flaggedTarget(st.flagged) === at, blocks };
+  };
+  return Object.defineProperties(Object.assign(finishOf, { slots, blocks, wayOf, lock, bars, forces, recosted: m.recosted === true }), {
     twins: { get: () => (twins ??= twinsOf(eng, m)) }, essences: { get: () => (essences ??= essencesOf(eng, m)) },
   });
 }

@@ -35,6 +35,8 @@ export type MiniLine = {
   readonly blocks?: boolean;
   /** The junk second copy of a mod asked for once (lowRoll.ts `isSpare`): that mod's words. */
   readonly spare?: string;
+  /** Junk the plan tells apart from any other: a mod that isn't yours and takes the place of one that is (lowRoll.ts `inWayLine`). */
+  readonly inWay?: boolean;
   /** A resistance past the one that counts (`PolicyMod.extra`): matched as the wanted mods are, drawn as junk (lowRoll.ts `asDrawn`). */
   readonly extra?: boolean;
   /** Where Whittling puts a low roll of a wanted mod (junkLevels.ts): drawn after its words, which lines are matched by. */
@@ -58,10 +60,10 @@ function tagOf(l: MiniLine): { text: string; title: string } {
  * (a jewel's "+1 Prefix Modifier allowed") goes by its words: matched by its side it was drawn as kept and removed at once
  * when a Chaos Orb took the plain suffix beside it (2026-12-29). A low roll goes by its name alone: once the other resistance
  * landed it no longer "blocks yours", and every Chaos Orb and bone was drawn swapping it for itself (2026-12-29). The junk copy
- * an Essence made of a mod already there is its own: one landing for a junk suffix changed nothing on the card.
+ * an Essence made of a mod already there is its own: one landing for a junk suffix changed nothing on the card. So is a mod in the way.
  */
 const keyOf = (l: MiniLine, bone: boolean, reforge: boolean): string =>
-  `${l.k}|${l.side ?? ''}|${l.k === 'junk' && !l.locked && !l.crafted ? (l.spare === undefined ? '' : 'copy') : l.id ?? l.t}|${l.desecrated && (bone || l.k === 'junk') ? 'desecrated' : ''}${reforge && l.fractured ? 'fractured' : ''}`;
+  `${l.k}|${l.side ?? ''}|${l.k === 'junk' && !l.locked && !l.crafted && !l.inWay ? (l.spare === undefined ? '' : 'copy') : l.id ?? l.t}|${l.desecrated && (bone || l.k === 'junk') ? 'desecrated' : ''}${reforge && l.fractured ? 'fractured' : ''}`;
 
 /**
  * Which of the item's mods a roll took off: the lines of `before` with no match in `after`, matched by what a
@@ -95,7 +97,7 @@ export function markAdded(before: readonly MiniLine[], after: readonly MiniLine[
 /** "Prefixes 2 of 3 · Suffixes 1 of 3": the slots in use, as the item's rarity allows them. */
 function slotsWords(rarity: EnginePolicyNode['rarity'], lines: readonly MiniLine[], caps: Caps): string | undefined {
   if (rarity === 'normal') return undefined;
-  // A "+1 allowed" mod the craft put on opens a slot. One the item was held with (`locked`) is in the caps already (stageCaps.ts).
+  // A "+1 allowed" mod the craft put on opens a slot. One the item was held with (`locked`) is in the page's own caps already.
   const opened = (side: 'prefix' | 'suffix') => lines.filter((l) => l.crafted && !l.locked && !l.removed
     && l.t.startsWith(`+1 ${side === 'prefix' ? 'Prefix' : 'Suffix'} Modifier allowed`)).length;
   const cap = (side: 'prefix' | 'suffix') => (rarity === 'magic' ? magicLimits(caps)[`${side}es`] : (side === 'prefix' ? caps.prefixes : caps.suffixes) + opened(side));

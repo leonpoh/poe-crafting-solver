@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes.ts';
 import { LevelLadder } from './LevelLadder.tsx';
+import { cardOf, cardOfLines } from './StateStrip.tsx';
 import { START_OVER } from '../lib/stateWords.ts';
 import { followStep, levelsOf, walkthrough, LADDER_CARDS } from './words.ts';
 
@@ -71,5 +72,28 @@ describe('a jewel with a "+1 allowed" mod on the step cards', () => {
       const line = [...o.querySelectorAll('li')].filter((l) => /\+1 Prefix Modifier allowed/.test(l.textContent));
       for (const l of line) { expect(l).not.toHaveClass('mc-removed'); expect(l).toHaveClass('mc-fractured'); }
     }
+  });
+
+  // The finished item said nothing of the mod that made room for its third suffix, and counted no slot for it (2026-12-31).
+  describe('the finished item', () => {
+    const caps = { prefixes: 2, suffixes: 2 }, look = { base: 'Ruby', wanted: (t: string) => [t] };
+    const mod = (text: string, type: 'prefix' | 'suffix') => ({ text, tier: 1, type }) as never;
+    const three = node('G', { isGoal: true, present: [mod('Warcry Speed', 'suffix'), mod('Life Cost', 'suffix'), mod('Duration', 'suffix')] });
+    const drawn = (n: EnginePolicyNode) => { const c = cardOf(n, caps, look); return [...c.lines.map((l) => `${l.side}: ${l.lines[0]}${l.fractured ? ' (locked)' : ''}`), c.properties?.[0]]; };
+    const whole = ['prefix: +1 Suffix Modifier allowed (crafted) (locked)', 'suffix: Warcry Speed', 'suffix: Life Cost', 'suffix: Duration', 'Free slots: 1 prefix, 0 suffixes'];
+
+    it('draws the mod that made room for a third suffix, whether the finish says so or not', () => {
+      expect(drawn({ ...three, allowedMod: 'prefix' })).toEqual(whole);
+      expect(drawn(three)).toEqual(whole);
+      // One that fits the base as it is holds no such mod, as far as the plan says.
+      expect(drawn({ ...three, present: three.present.slice(0, 2) })).toEqual(['suffix: Warcry Speed', 'suffix: Life Cost', 'Free slots: 2 prefixes, 0 suffixes']);
+    });
+
+    it('and where it is drawn from the lines the item had', () => {
+      const lines = [{ t: '+1 Suffix Modifier allowed (crafted)', k: 'junk' as const, side: 'prefix' as const, crafted: true, fractured: true },
+        ...three.present.map((x) => ({ t: x.text, k: 'want' as const, side: 'suffix' as const }))];
+      const c = cardOfLines(three, lines, caps, look);
+      expect([...c.lines.map((l) => `${l.side}: ${l.lines[0]}${l.fractured ? ' (locked)' : ''}`), c.properties?.[0]]).toEqual(whole);
+    });
   });
 });

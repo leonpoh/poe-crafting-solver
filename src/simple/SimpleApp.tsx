@@ -93,7 +93,7 @@ import { RecipeHead, RecipeLayout, usePlanView } from './RecipeLayout.tsx';
 import { ModBrowser } from './ModBrowser.tsx';
 import { ItemUnread, NoModFound } from './NothingFound.tsx';
 import { readableNow, usePasteLanguages, whenReadable } from './pasteLang.ts';
-import { chanceWords, cyclesOf, itemsOf, levelsOf, lowerFirst, modName, modWords, namedStep, playsFracturingOrb, recipeLines, setBoneKind, movesOf, shoppingList, walkOf, walkthrough, withCleanItem, LADDER_CARDS } from './words.ts';
+import { chanceWords, cyclesOf, itemsOf, levelsOf, lowerFirst, modName, modWords, namedStep, playsFracturingOrb, recipeLines, setBoneKind, movesOf, shoppingList, walkOf, walkthrough, withCleanItem, wordLines, LADDER_CARDS } from './words.ts';
 import { desecrationBoneFor } from '../../packages/engine/src/probability.ts';
 import { hiddenTwin, perfectTwinsOf, twinOf, twinsOf, twinTier, withTwins } from './essenceTwins.ts';
 import { abyssMarkKeys, craftedLocked, emotionKeys, emotionSlot, notFromEssence, splitCraftedSlot, type EmotionSlot } from './craftedSlot.ts';
@@ -149,7 +149,7 @@ import { forgetOpened, keepOpened, openedHere, type OpenedLink } from './history
 import { LEFT_OUT, OPEN_FROM_PARAM, PLAN_PARAM, PLAN_PATCH_BEFORE, TODAY_PARAM, asSaved, loadPlan, savePlan, stageKey, type SharedPlan, type SharedStage } from './sharePlan.ts';
 import { servedToday } from './todayPlan.ts';
 import { BASE_PLACEHOLDER_DIV, CRAFT_KEY, NEW_CRAFT_SPARE, SHARE_PARAM, craftLink, decodeCraft, encodeCraft, fingerprint, linkedPayload, readStored, writeStored, type SharedCraft } from './share.ts';
-import { ordersToTry as chooseOrders, placesOf, type Order } from './orders.ts';
+import { essenceFirst, ordersToTry as chooseOrders, placesOf, type Order } from './orders.ts';
 import { asideOf, heldPartTwo, mayBeDearer, shapeOf, type AsideOrder } from './newBasePlans.ts';
 import { fractureRoll, fractureShape, stepZeroBuys, stepZeroCost, stepZeroPrices, stepZeroSpread, type StepZero } from './fractureFirst.ts';
 import { savedFracture, savedRestart, stepZeroOnly, todayZero, stepTwoBeforeGroups } from './savedFracture.ts';
@@ -1199,7 +1199,7 @@ function Planner({ eng }: { eng: Engine }) {
         .reduce<(typeof sib.tiers)[number] | undefined>((a, x) => (a && a.display > x.display ? a : x), undefined);
       if (sib && sibTier) return fillValues(sibTier.text ?? sib.text, sibTier.values);
       const either = eitherOf(text);
-      return either ? [[...new Set(either.map((x) => itemLook.wanted(x).join(', ')))].join(' or ')] : text.split(' and ');
+      return either ? [[...new Set(either.map((x) => itemLook.wanted(x).join(', ')))].join(' or ')] : wordLines(text, asked.modById.values());
     },
     tier: (text: string, asked: number, side?: 'prefix' | 'suffix'): GameTier => {
       const t = askedOf(text, side);
@@ -1777,13 +1777,19 @@ function Planner({ eng }: { eng: Engine }) {
   }
   const lockZeroKept = (plan: SharedPlan): boolean => !!savedFracture(plan.stages)?.zero;
 
+  /** The side part 2 can't make, for an Essence only a Magic item takes (orders.ts): undefined for neither, and for both. */
+  function mustBeFirst(): 'prefixes' | 'suffixes' | undefined {
+    const all = [...mods.prefixes, ...mods.suffixes];
+    const [pre, suf] = [essenceFirst(planPrefixT, all), essenceFirst(planSuffixT, all)];
+    return pre === suf ? undefined : pre ? 'prefixes' : 'suffixes';
+  }
   /** Which orders to solve: one side, then the other; both when asked to compare (orders.ts). */
   function ordersToTry(): Order[] {
     const heldItem = startItem ? [...startItem.prefixes, ...startItem.suffixes] : undefined;
     const asked = heldItem ? withTwins(planT, [...mods.prefixes, ...mods.suffixes], { held: heldIds, heldOnly: lockedCrafted.length > 0 }) : [];
     const side = (list: readonly Target[], type: 'prefix' | 'suffix') => (heldItem
       ? placesOf(asked.filter((t) => eng.data.mods.get(t.modId)?.type === type), new Set(list.map((t) => t.modId)), heldItem) : list.map((t) => t.modId));
-    const chosen = chooseOrders(side(planPrefixT, 'prefix'), side(planSuffixT, 'suffix'), heldItem?.map((m) => m.modId), split);
+    const chosen = chooseOrders(side(planPrefixT, 'prefix'), side(planSuffixT, 'suffix'), heldItem?.map((m) => m.modId), split, heldItem ? undefined : mustBeFirst());
     // Socketing the rune last (runeLast.ts) is weighed beside the splits, when the page picks the order.
     return runeLast && split === 'auto' ? ['runeLastPrefixes', 'runeLastSuffixes', ...chosen] : chosen;
   }
@@ -2412,7 +2418,7 @@ function Planner({ eng }: { eng: Engine }) {
       const whole = planOf('whole')?.stages[0]?.result.markov;
       const oneBase = qualityPlan(qSource, { want: endQuality, baseLimit: qualityBase, limit: qualityLimit, level: effectiveLevel, held: 0, again: 0, omen: false }, eng.prices.currency)?.cost ?? 0;
       if (best && mayBeDearer(planTotal(best).cost + besides(best), whole, asideCost + oneBase)) {
-        const more = chooseOrders(planPrefixT.map((t) => t.modId), planSuffixT.map((t) => t.modId), undefined, split);
+        const more = chooseOrders(planPrefixT.map((t) => t.modId), planSuffixT.map((t) => t.modId), undefined, split, mustBeFirst());
         const wanted = more.flatMap((order) => buildStages(order, undefined, true).map((spec, i) => ({ order: asideOf(order), i, spec })));
         // A saved plan opens as it was saved: with the white base's plans only where it holds them.
         if (!exact || wanted.every((j) => saved.has(stageKey(j.spec.req)))) {
@@ -3797,7 +3803,7 @@ function BestPlan({ eng, m: asked, rates, describe, estimate, caps, look, more =
           </div>
           <LevelLadder notYours={notYours} finishOf={finishOf} onNeed={(keys) => { if (walk.add(keys)) setAdded((n) => n + 1); }} levels={levels} steps={ladder} stage={stage} plan={plan} idPrefix={`lv-${Math.round(m.expectedCost)}`} caps={caps} look={look} estimate={estimate} more={more} tip={tip} fracture={fractureChecks} redo={redo && REDO_WORDS[redo]}
             {...(m.nodes.find((n) => n.isGoal) ? { goal: m.nodes.find((n) => n.isGoal)! } : {})}
-            icons={(label) => <Icons names={itemsOf(label).map((n) => look.essence?.(n) ?? n)} size={22} />} money={(x) => money(x, rates)} />
+            icons={(label) => <Icons names={itemsOf(label).map((n) => look.essence?.(n) ?? n)} size={22} />} money={(x) => money(x, rates)} together={(xs) => moneyTogether(xs, rates, inDivine)} />
           {map && (
             <PlanMap part={part} more={more} lockIn={!!zero} m={m} levels={levels} steps={ladder} caps={caps} look={look} estimate={estimate}
               cost={{ avg: zero ? zero.cost : m.expectedCost, ...(rp && spread.length > 90 ? { half: spread[50], ninety: spread[90], runs: rp.runs } : {}) }}

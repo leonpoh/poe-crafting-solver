@@ -27,20 +27,29 @@ export interface WhyText {
   readonly rows: readonly { readonly label: string; readonly cost: string; readonly mine?: boolean }[];
 }
 
+/** A box's costs before they are written: a number, or words of its own ("finished"). */
+type Row = Omit<WhyText['rows'][number], 'cost'> & { readonly cost: number | 'finished' };
+/** The costs of one box, all in one unit: written one by one, a box read "From here: 0.2 ex. Before this move: 0.15 div" (2026-12-30). */
+function written(rows: readonly Row[], money: (xs: readonly number[]) => readonly string[]): WhyText['rows'] {
+  const said = money(rows.flatMap((x) => (x.cost === 'finished' ? [] : [x.cost])));
+  let i = 0;
+  return rows.map((x) => ({ ...x, cost: x.cost === 'finished' ? x.cost : said[i++]! }));
+}
+
 /**
  * Why the plan plays this move here: what it does, and what finishing costs with it against the next best
  * move. A plan saved before the solver recorded the next best move has none, so the comparison is left out
  * rather than guessed.
  */
 export function moveWhy(o: {
-  node: EnginePolicyNode; use: string; effect: string; money: (x: number) => string; nextUse?: (label: string) => string; part?: PartName | undefined;
+  node: EnginePolicyNode; use: string; effect: string; money: (xs: readonly number[]) => readonly string[]; nextUse?: (label: string) => string; part?: PartName | undefined;
 }): WhyText {
   const { node, money } = o;
-  const rows: WhyText['rows'][number][] = [];
-  if (Number.isFinite(node.expectedCost)) rows.push({ label: `This move, ${toFinish(o.part)}`, cost: money(node.expectedCost), mine: true });
+  const rows: Row[] = [];
+  if (Number.isFinite(node.expectedCost)) rows.push({ label: `This move, ${toFinish(o.part)}`, cost: node.expectedCost, mine: true });
   const nb = node.nextBest;
   if (nb && Number.isFinite(nb.expectedCost) && rows.length) {
-    rows.push({ label: `Next best: ${o.nextUse ? o.nextUse(nb.action) : nb.action}`, cost: money(nb.expectedCost) });
+    rows.push({ label: `Next best: ${o.nextUse ? o.nextUse(nb.action) : nb.action}`, cost: nb.expectedCost });
   }
   const lines = [o.effect ? `${o.effect}.` : ''].filter(Boolean);
   if (nb && rows.length === 2) {
@@ -50,7 +59,7 @@ export function moveWhy(o: {
       ? 'The next best move costs about the same here; the plan takes this one because it is a little cheaper on average.'
       : `The plan picks the move that costs the least on average to finish ${partName(o.part)}.`);
   }
-  return { title: `Why ${o.use}?`, lines, rows };
+  return { title: `Why ${o.use}?`, lines, rows: written(rows, money) };
 }
 
 /** A result of a move as `chanceWhy` reads it (LevelLadder's `Result`). */
@@ -90,7 +99,8 @@ export function finishFrom(r: WhyResult): number | undefined {
  */
 export function chanceWhy(o: {
   r: WhyResult; pct: string; keeps: boolean; lead: EnginePolicyNode; others: readonly WhyResult[];
-  money: (x: number) => string; why?: string;
+  /** Costs read side by side, all in one unit (money.ts `moneyTogether`). */
+  money: (xs: readonly number[]) => readonly string[]; why?: string;
   /** What it does to the count of wanted mods on the card, where that is not `r.kind`. */
   kind?: WhyResult['kind'];
   /** On a Desecration: the mod kept with a result, as the pick list names it (fullBone.tsx `keptOf`); undefined where it says none. */
@@ -118,11 +128,11 @@ export function chanceWhy(o: {
   if (o.keeps && touchesJunk(r.did) && r.then && /Light/.test(r.then.use) && o.others.some((x) => x.kind === 'progress' || x.kind === 'done')) {
     lines.push('An Omen of Light removes desecrated junk for certain, and then the item can be desecrated again. A wanted mod kept here would hold the item’s one desecrated slot.');
   }
-  const rows: WhyText['rows'][number][] = [];
+  const rows: Row[] = [];
   const here = finishFrom(r);
   if (r.kind !== 'done' && here !== undefined) {
     // Green marks the plan's choice, so only where there is a choice to compare: what a Desecration keeps.
-    rows.push({ label: `From here, ${toFinish(o.part)}`, cost: money(here), ...(o.keeps ? { mine: true } : {}) });
+    rows.push({ label: `From here, ${toFinish(o.part)}`, cost: here, ...(o.keeps ? { mine: true } : {}) });
     if (o.keeps) {
       const said = new Set([o.keep?.(r)]);
       for (const x of o.others) {
@@ -130,11 +140,11 @@ export function chanceWhy(o: {
         const what = o.keep ? o.keep(x) : keptWords(x.what);
         if (x === r || c === undefined || x.kind === 'restart' || what === undefined || said.has(what)) continue;
         said.add(what);
-        rows.push({ label: x.kind === 'done' ? `Keep ${what}` : `Keep ${what}, ${toFinish(o.part)}`, cost: x.kind === 'done' ? 'finished' : money(c) });
+        rows.push({ label: x.kind === 'done' ? `Keep ${what}` : `Keep ${what}, ${toFinish(o.part)}`, cost: x.kind === 'done' ? 'finished' : c });
         if (rows.length >= 3) break;
       }
     }
-    if (Number.isFinite(o.lead.expectedCost)) rows.push({ label: 'Before this move', cost: money(o.lead.expectedCost) });
+    if (Number.isFinite(o.lead.expectedCost)) rows.push({ label: 'Before this move', cost: o.lead.expectedCost });
   }
-  return { title: `What ${o.pct} means`, lines, rows };
+  return { title: `What ${o.pct} means`, lines, rows: written(rows, money) };
 }

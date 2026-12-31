@@ -221,12 +221,15 @@ const pathsOf = new Map();
 for (const [path, item] of Object.entries(await repoeRes.json())) pathsOf.set(item.name, [...(pathsOf.get(item.name) ?? []), path]);
 const uniqueOnly = (name) => !/^Rune(forged|mastered) /.test(name) && (pathsOf.get(name) ?? []).length > 0
   && pathsOf.get(name).every((path) => /Unique/.test(path));
+// Nor does any "…Cruel" base drop (the ones 0.x had for its second difficulty): Bound Boots, Sleek Boots, Adherent Bow and
+// Adherent Leggings have none for sale at any item level (2026-12-31), the first of them the evasion boots every card and search named.
+const gone = (name) => (pathsOf.get(name) ?? []).length > 0 && pathsOf.get(name).every((path) => /Cruel$/.test(path));
 // The same with no such path, read by hand: a search for any normal, Magic or Rare one found nothing (2026-12-30).
 const NONE_FOR_SALE = ['Abyssal Signet', 'Garment', 'Grand Regalia'];
 const untraded = [...new Set(JSON.parse(readFileSync(join(ROOT, 'data/patches/0.5.0/base_items.json'), 'utf8')).items
-  .flatMap((b) => b.bases ?? []).filter((n) => !listed.has(n) || uniqueOnly(n) || NONE_FOR_SALE.includes(n)))].sort();
+  .flatMap((b) => b.bases ?? []).filter((n) => !listed.has(n) || uniqueOnly(n) || (!/^Rune(forged|mastered) /.test(n) && gone(n)) || NONE_FOR_SALE.includes(n)))].sort();
 writeFileSync(join(ROOT, 'data/trade/untraded-bases.json'), `${JSON.stringify({
-  about: 'Base items nobody can buy: the trade site does not list them by name (Exiled Exchange 2\'s items.ndjson, MIT), or they are only ever a unique\'s own base (RePoE\'s paths, and three read by hand on the trade site). Built by tools/refresh/gear_trade_stats.mjs.',
+  about: 'Base items nobody can buy: the trade site does not list them by name (Exiled Exchange 2\'s items.ndjson, MIT), or they are only ever a unique\'s own base or one that no longer drops (RePoE\'s paths, and three read by hand on the trade site). Built by tools/refresh/gear_trade_stats.mjs.',
   ee2Commit: EE2_COMMIT,
   names: untraded,
 }, null, 1)}\n`);

@@ -65,6 +65,26 @@ const lookOf = (n: EnginePolicyNode, caps: Caps): string =>
 /** `magic`: what the item holds a side while Magic, where it is not one and one (`magicLimits`, item.ts). */
 export interface Caps { readonly prefixes: number; readonly suffixes: number; readonly magic?: { readonly prefixes: number; readonly suffixes: number } }
 
+/** The slots of one side of the item at `n`: a jewel's "+1 … Modifier allowed" sits on one side and opens a slot on the other. */
+export const capOn = (caps: Caps, side: 'prefix' | 'suffix', n: Pick<EnginePolicyNode, 'allowedMod'>): number =>
+  (side === 'prefix' ? caps.prefixes : caps.suffixes) + (n.allowedMod && n.allowedMod !== side ? 1 : 0);
+
+/** The words of the mod Potent Liquid Contempt put on, by the side it sits on. */
+export const allowedWords = (on: 'prefix' | 'suffix'): string => `+1 ${on === 'prefix' ? 'Suffix' : 'Prefix'} Modifier allowed (crafted)`;
+/** The words of the mod Potent Liquid Ferocity put on that nobody asked for, by the side it sits on. */
+export const craftedJunkWords = (on: 'prefix' | 'suffix'): string => `Increased Effect of ${on === 'prefix' ? 'Suffixes' : 'Prefixes'} (crafted, not wanted)`;
+
+/**
+ * The plan draws every finish as one item, which does not say it holds the "+1 … Modifier allowed" that made room for it. A side
+ * past what the base holds does: only that mod opens a slot the caps do not count.
+ */
+const withAllowed = (n: EnginePolicyNode, caps: Caps, look: ItemLook): EnginePolicyNode => {
+  if (n.allowedMod || !n.isGoal) return n;
+  const used = (side: 'prefix' | 'suffix'): number => slotsOf(n, side, 0).length + lockedOn(n, look).filter((l) => l.side === side).length;
+  if (used('suffix') > caps.suffixes) return { ...n, allowedMod: 'prefix' };
+  return used('prefix') > caps.prefixes ? { ...n, allowedMod: 'suffix' } : n;
+};
+
 /** Where an instruction sends you. */
 function targetOf(text: string): number | 'done' | 'again' | 'restart' | undefined {
   if (/you are done/.test(text)) return 'done';
@@ -78,15 +98,18 @@ function targetOf(text: string): number | 'done' | 'again' | 'restart' | undefin
 export const lockedOn = (n: Pick<EnginePolicyNode, 'rarity'>, look: Pick<ItemLook, 'locked'>): readonly MiniLine[] => (n.rarity === 'rare' ? look.locked ?? [] : []);
 
 /** The item at one state, as the game would draw it: wanted mods with their numbers, then the rest. */
-export function cardOf(n: EnginePolicyNode, caps: Caps, look: ItemLook, made: readonly MiniLine[] = []): CardItem {
+export function cardOf(at: EnginePolicyNode, caps: Caps, look: ItemLook, made: readonly MiniLine[] = []): CardItem {
+  const n = withAllowed(at, caps, look);
   const lines: CardLine[] = [];
   for (const side of ['prefix', 'suffix'] as const) {
-    for (const sl of slotsOf(n, side, side === 'prefix' ? caps.prefixes : caps.suffixes, look.slotOf)) {
+    for (const sl of slotsOf(n, side, capOn(caps, side, n), look.slotOf)) {
       if (sl.kind === 'want') lines.push({ lines: look.wanted(sl.text, side), side, ...(sl.tier ? { tier: look.tier?.(sl.text, sl.tier, side) ?? sl.tier } : {}), ...(sl.carved || look.desecrated?.(sl.text) ? { desecrated: true } : {}), ...(look.fractured?.(sl.text, side) ? { fractured: true } : {}) });
       else if (sl.kind === 'low') lines.push({ lines: look.wanted(sl.text, side), side, kind: 'low', note: 'below the tier you want' });
       else if (sl.kind === 'junk') lines.push({ lines: [`A ${side} you didn’t ask for`], kind: 'junk', ...(sl.carved ? { desecrated: true } : {}) });
     }
     for (const l of lockedOn(n, look)) if (l.side === side) lines.push({ lines: [l.t], side, ...(l.tier ? { tier: l.tier } : {}), ...(l.k === 'junk' ? { kind: 'junk' as const } : {}), fractured: true });
+    if (n.allowedMod === side) lines.push({ lines: [allowedWords(side)], side, kind: 'junk', fractured: true });
+    if (n.craftedJunk === side) lines.push({ lines: [craftedJunkWords(side)], side, kind: 'junk' });
   }
   // A mod step 1's essence made reads as the essence's (`made`, essenceCarried.ts), not as the rolled one.
   lines.forEach((l, i) => {
@@ -95,7 +118,8 @@ export function cardOf(n: EnginePolicyNode, caps: Caps, look: ItemLook, made: re
   });
   // The Mark's side is not tracked (the bone's side is free either way), so it is drawn without one.
   if (n.abyssMark) lines.push({ lines: [MARK_LINE], kind: 'junk' });
-  const open = (side: 'prefix' | 'suffix') => slotsOf(n, side, side === 'prefix' ? caps.prefixes : caps.suffixes).filter((x) => x.kind === 'empty').length - lockedOn(n, look).filter((l) => l.side === side).length;
+  const open = (side: 'prefix' | 'suffix') => slotsOf(n, side, capOn(caps, side, n)).filter((x) => x.kind === 'empty').length - lockedOn(n, look).filter((l) => l.side === side).length
+    - (n.allowedMod === side ? 1 : 0) - (n.craftedJunk === side ? 1 : 0);
   const p = open('prefix'), q = open('suffix');
   return {
     rarity: n.rarity === 'normal' ? 'normal' : n.rarity,
@@ -113,15 +137,16 @@ export function cardOf(n: EnginePolicyNode, caps: Caps, look: ItemLook, made: re
 export function cardOfLines(goal: EnginePolicyNode, all: readonly MiniLine[], caps: Caps, look: ItemLook): CardItem {
   const lines = all.filter((l) => !l.removed);
   const wanted = (l: MiniLine): boolean => l.k === 'want' && !l.extra;
-  const other = (side: 'prefix' | 'suffix'): number => lines.filter((l) => !l.locked && l.side === side).length;
-  const { desecratedJunk: _j, desecratedTarget: _t, desecratedSide: _s, abyssMark: _m, ...rest } = goal;
-  const card = cardOf({ ...rest, present: [], blocked: [], obstacles: [], junkPrefixes: other('prefix'), junkSuffixes: other('suffix') }, caps, look);
+  const allowed = lines.find((l) => l.crafted && l.side && l.t === allowedWords(l.side));
+  const other = (side: 'prefix' | 'suffix'): number => lines.filter((l) => !l.locked && l.side === side && l !== allowed).length;
+  const { desecratedJunk: _j, desecratedTarget: _t, desecratedSide: _s, abyssMark: _m, allowedMod: _a, craftedJunk: _c, ...rest } = goal;
+  const card = cardOf({ ...rest, present: [], blocked: [], obstacles: [], junkPrefixes: other('prefix'), junkSuffixes: other('suffix'), ...(allowed?.side ? { allowedMod: allowed.side } : {}) }, caps, look);
   const order = (l: MiniLine): number => (l.side === 'suffix' ? 2 : 0) + (wanted(l) ? 0 : 1);
   return {
     ...card,
     lines: [...lines].sort((a, b) => order(a) - order(b)).map((l): CardLine => ({
-      lines: [wanted(l) || l.locked || !l.side ? l.t : `A ${l.side} you didn’t ask for`],
-      ...(l.side && (wanted(l) || l.locked) ? { side: l.side } : {}),
+      lines: [wanted(l) || l.locked || l === allowed || !l.side ? l.t : `A ${l.side} you didn’t ask for`],
+      ...(l.side && (wanted(l) || l.locked || l === allowed) ? { side: l.side } : {}),
       ...(wanted(l) && l.tier ? { tier: l.tier } : {}), ...(wanted(l) ? {} : { kind: 'junk' as const }),
       ...(l.desecrated ? { desecrated: true } : {}), ...(l.fractured ? { fractured: true } : {}),
     })),

@@ -22,6 +22,9 @@ const CRAFTS: Record<string, SolveRequest> = {
   'a wand that plays the Fracturing Orb': { kind: 'lab', from: { baseId: 'Wands', level: 82 }, targets: [spell, cast], runes: [], baseCost: 20, effort: { ...effort, fractureOrb: true } },
   'a held ring that can start over': { kind: 'lab', from: { item: { baseId: 'Rings', level: 82, rarity: 'rare', prefixes: [life], suffixes: [] } }, targets: [life, ringFire], runes: [], baseCost: 20, effort },
   'a held item with its mod fractured': { kind: 'item', item: { baseId: 'Boots_dex', level: 82, rarity: 'rare', prefixes: [{ ...speed, fractured: true }], suffixes: [] }, targets: [speed, fire], runes: [], effort },
+  // A finish on another mod of the group than the goal is drawn with once said a Regal Orb landed two (2026-12-30).
+  'boots where any of three suffixes will do': { kind: 'lab', from: { baseId: 'Boots_dex', level: 82 }, runes: [], baseCost: 20, effort, spare: { prefixes: 2, suffixes: 2 },
+    targets: [speed, ...[boots('Dexterity', 5), boots('LifeRegeneration', 5), boots('LocalAttributeRequirements', 4)].map((x) => ({ ...x, slot: 1 }))] },
   'a ring behind Hinekora\'s Lock': { kind: 'lab', from: { baseId: 'Rings', level: 82 }, targets: [ring('IncreasedLife', 3), ring('FireResistance', 3)], runes: [], baseCost: 200, effort },
 };
 

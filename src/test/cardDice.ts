@@ -5,15 +5,15 @@
 import { fluxRoute } from '../../packages/optimizer/src/flux.ts';
 import { addDraws, desecrationCandidates, moveOutcomes, type BoneCandidate, type EmuMove } from '../../packages/engine/src/emulate.ts';
 import { forgemarkFloor } from '../../packages/engine/src/forgemarks.ts';
-import { sideCap } from '../../packages/engine/src/item.ts';
+import { limitsOf, sideCap } from '../../packages/engine/src/item.ts';
 import { excluded, familiesOf, floorFor, itemFamilies } from '../../packages/engine/src/pool.ts';
 import { abyssMarkFloor } from '../../packages/engine/src/probability.ts';
 import { CATALYST_BY_ID, omenMultiplier } from '../../packages/engine/src/quality.ts';
-import { comesFractured, markFractured } from '../../packages/engine/src/comesFractured.ts';
+import { ALLOWED_PREFIX_MOD, ALLOWED_SUFFIX_MOD, comesFractured, markFractured } from '../../packages/engine/src/comesFractured.ts';
 import { withRunes } from '../../packages/engine/src/runes.ts';
 import type { ItemState, Mod, PatchData, PlacedMod } from '../../packages/engine/src/types.ts';
-import type { McAction } from '../../packages/optimizer/src/markovActions.ts';
-import { flagLowOf, blockedLowOf, decodeState, flaggedTarget, fracJunkSide, FRAC_FLAGGED_JUNK, has, isPend, lockedTargets, lowAt, secondCopies, tracksBlocked, type McState } from '../../packages/optimizer/src/markovState.ts';
+import { CONTEMPT_TARGET, type McAction } from '../../packages/optimizer/src/markovActions.ts';
+import { FRAC_MULTI_DEAD, craftedTargetOf, extraOn, flagLowOf, blockedLowOf, decodeState, flaggedTarget, fracJunkSide, FRAC_FLAGGED_JUNK, has, isPend, lockedTargets, lowAt, secondCopies, tracksBlocked, type McState, type StateKey } from '../../packages/optimizer/src/markovState.ts';
 import { toTierTargets } from '../lib/engineMap.ts';
 import type { Engine } from '../lib/engine.ts';
 import type { EngineMarkovResult, EnginePolicyNode } from '../lib/engineTypes.ts';
@@ -31,7 +31,7 @@ export const kindOf = (a: McAction): string => {
   if (a.currency === 'lock') return `lock ${kindOf(a.orb)}${a.else ? ` or ${kindOf(a.else)}` : ''}`;
   const x = a as Record<string, unknown>;
   return [a.currency, ...['side', 'strength', 'double', 'light', 'whittle', 'ancient', 'gnawed', 'boss', 'echoes', 'mark', 'altered', 'via'].filter((k) => x[k]).map((k) => (x[k] === true ? k : String(x[k]))),
-    ...(x.catalyst ? ['catalyst'] : []), ...(x.over !== undefined ? ['full'] : [])].join(' ');
+    ...(x.catalyst ? ['catalyst'] : []), ...((x.alsoOn as unknown[] | undefined)?.length ? [`with ${(x.alsoOn as unknown[]).length} more`] : []), ...(x.over !== undefined ? ['full'] : [])].join(' ');
 };
 
 export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { kind: 'lab' }>, m: EngineMarkovResult, cards: Iterable<ReadCard>, o: { perMove?: number; draws?: number; only?: string } = {}): DiceReport {
@@ -57,15 +57,16 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
   const name = (text: string): string => twins?.get(modWords(text))?.join('|') ?? modWords(text);
 
   // ── Items as words: what a card draws and what the dice leave are compared by these ──
-  interface Seen { rarity: string; want: string[]; low: string[]; way: string[]; jp: number; js: number; bone: string; lock: string; mark: boolean; held: string; lo?: string }
-  const sig = (x: Seen): string => `${x.rarity} [${x.want.sort().join(' + ')}] low[${x.low.sort().join(' + ')}] way[${x.way.sort().join(' + ')}] ${x.jp}P${x.js}S${x.bone ? ` bone:${x.bone}` : ''}${x.lock ? ` lock:${x.lock}` : ''}${x.mark ? ' mark' : ''}`;
+  interface Seen { rarity: string; want: string[]; low: string[]; way: string[]; jp: number; js: number; bone: string; lock: string; mark: boolean; held: string; made: string; lo?: string }
+  const sig = (x: Seen): string => `${x.rarity} [${x.want.sort().join(' + ')}] low[${x.low.sort().join(' + ')}] way[${x.way.sort().join(' + ')}] ${x.jp}P${x.js}S${x.bone ? ` bone:${x.bone}` : ''}${x.lock ? ` lock:${x.lock}` : ''}${x.mark ? ' mark' : ''}${x.made ? ` made:${x.made}` : ''}`;
   /** With how low its junk sits, on a plan with the Omen of Whittling: another state, at another cost, that a card may draw the same. */
   const full = (x: Seen): string => sig(x) + (x.lo ? `§${x.lo}` : '');
   const finished = (want: readonly string[], left = ''): string => `DONE [${[...want].sort().join(' + ')}]${left}`;
   const ofNode = (n: EnginePolicyNode): Seen => ({
     rarity: n.rarity, want: n.present.map((x) => name(x.text) + (x.essence ? '(e)' : '')), low: n.blocked.map((x) => name(x.text)), way: (n.obstacles ?? []).map((x) => modWords(x.text)),
     jp: n.junkPrefixes, js: n.junkSuffixes, bone: n.desecratedTarget !== undefined ? name(n.desecratedTarget) : n.desecratedJunk ?? '',
-    lock: [...(n.fracturedTarget !== undefined ? [name(n.fracturedTarget) + (n.fracturedMade ? '(e)' : '')] : []), ...(n.fracturedAlso ?? []).map(name)].sort().join(',') || (n.fracturedJunk ?? ''), mark: n.abyssMark === true, held: '',
+    lock: [...(n.fracturedTarget !== undefined ? [name(n.fracturedTarget) + (n.fracturedMade ? '(e)' : '')] : []), ...(n.fracturedAlso ?? []).map(name)].sort().join(',') || (n.fracturedJunk ?? (decodeState(n.key as StateKey).frac === FRAC_MULTI_DEAD ? 'dead' : '')), mark: n.abyssMark === true, held: '',
+    made: n.allowedMod ? `room ${n.allowedMod}` : n.craftedJunk ? `other ${n.craftedJunk}` : n.craftedTarget ? name(n.craftedTarget.text) : '',
   });
   const isEssence = (mod: Mod): boolean => mod.source === 'essence' || mod.source === 'perfect_essence';
   /** The position a mod fills or blocks. */
@@ -80,11 +81,15 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     return hit.length === 1 ? { as: 'low', i: hit[0]!.i } : { as: 'junk', i: -1 };
   };
   const ofItem = (it: ItemState, mark = false): Seen => {
-    const s: Seen = { rarity: it.rarity, want: [], low: [], way: [], jp: 0, js: 0, bone: '', lock: '', mark, held: '' };
+    const s: Seen = { rarity: it.rarity, want: [], low: [], way: [], jp: 0, js: 0, bone: '', lock: '', mark, held: '', made: '' };
     const locks: string[] = [], lo: string[] = [];
     const twice = secondCopies([...it.prefixes, ...it.suffixes].map(readMod).reduce((x, r) => (r.as === 'want' ? x | (1 << r.i) : x), 0), t.copies ?? []);
     for (const side of SIDES) for (const p of it[side === 'prefix' ? 'prefixes' : 'suffixes']) {
+      // An emotion's mod that nobody asked for sits outside the junk counts.
+      if (p.modId === ALLOWED_PREFIX_MOD || p.modId === ALLOWED_SUFFIX_MOD) { s.made = `room ${side}`; continue; }
       const { as, i } = readMod(p);
+      if (p.crafted === true && i < 0) { s.made = `other ${side}`; continue; }
+      if (p.crafted === true) s.made = name(P[i]!.text);
       const said = as === 'want' || as === 'low' ? name(P[i]!.text) : side;
       if (as === 'want' && has(twice, i)) s.way.push(modWords(P[i]!.text));
       else if (as === 'want') s.want.push(said + (isEssence(P[i]!.mod) ? '(e)' : ''));
@@ -99,7 +104,9 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
       // One that always comes fractured is drawn locked, and the plan keeps no lock for it.
       if (p.fractured && !comesFractured(mods.get(p.modId)!)) locks.push(as === 'way' ? modWords(P[i]!.text) : said + (i >= 0 && isEssence(P[i]!.mod) ? '(e)' : ''));
     }
-    s.lock = locks.sort().join(','); s.lo = lo.sort().join(',');
+    // Several marks reforged together: every lock a wanted mod, or the item is given up on, whatever they made.
+    const dead = locks.length > 1 && [...it.prefixes, ...it.suffixes].some((p) => p.fractured && !comesFractured(mods.get(p.modId)!) && readMod(p).as !== 'want');
+    s.lock = dead ? 'dead' : locks.sort().join(','); s.lo = lo.sort().join(',');
     return s;
   };
   /** The plan's cost from an item, by its words: which offer of a bone is kept hangs on it. */
@@ -110,12 +117,14 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     return [...SIDES.flatMap((side) => LINES.flatMap((_, b) => Array<string>(lowAt(st.lo, K, side, b)).fill(`${side}${b}`))), ...(f >= 0 && (st.flagged === 1 || st.flagged === 2) ? [`bone${f}`] : []),
       ...(tracksBlocked(K, P.length) ? P.flatMap((x) => { const b = has(st.blocked, x.i) ? blockedLowOf(st.lo, K, x.i) : -1; return b >= 0 ? [`low${x.i}:${b}`] : []; }) : [])].sort().join(',');
   };
+  const madeOf = (st: McState): string => { const i = craftedTargetOf(st), sd = extraOn(st); return i >= 0 ? name(P[i]!.text) : sd ? `${st.extra! > 0 ? 'room' : 'other'} ${sd}` : ''; };
   const seenOf = (st: McState): Seen => {
     const on = (mask: number, junk: boolean) => P.filter((x) => has(mask, x.i) && x.junk === junk);
     const f = flaggedTarget(st.flagged), locked = P.filter((x) => has(lockedTargets(st.frac), x.i)), twice = secondCopies(st.present, t.copies ?? []);
     return { rarity: st.rarity, want: on(st.present & ~twice, false).map((x) => name(x.text) + (isEssence(x.mod) ? '(e)' : '')), low: on(st.blocked, false).map((x) => name(x.text)), way: P.filter((x) => has(st.present, x.i) && (x.junk || has(twice, x.i))).map((x) => modWords(x.text)),
       jp: st.jp, js: st.js, bone: f >= 0 ? (P[f]!.junk ? P[f]!.side : name(P[f]!.text)) : st.flagged === 1 ? 'prefix' : st.flagged === 2 ? 'suffix' : '',
-      lock: locked.map((x) => (x.junk ? modWords(x.text) : name(x.text) + (isEssence(x.mod) ? '(e)' : ''))).sort().join(',') || (fracJunkSide(st) ?? ''), mark: st.mark === true, held: '', lo: loOf(st) };
+      lock: locked.map((x) => (x.junk ? modWords(x.text) : name(x.text) + (isEssence(x.mod) ? '(e)' : ''))).sort().join(',') || (fracJunkSide(st) ?? (st.frac === FRAC_MULTI_DEAD ? 'dead' : '')), mark: st.mark === true, held: '',
+      made: madeOf(st), lo: loOf(st) };
   };
   // Two states can read the same (which twin of a low roll sits there): of those, the one this very move lands on.
   const viaCopy = new Set<string>();
@@ -157,11 +166,18 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     return out;
   };
   const draw = <T extends { w: number }>(xs: readonly T[], rng: () => number): T => { let r = rng() * xs.reduce((a, x) => a + x.w, 0); for (const x of xs) if ((r -= x.w) < 0) return x; return xs.at(-1)!; };
+  // ── A jewel's liquid emotions ──
+  /** The base with the slot Potent Liquid Contempt's mod on `side` opens on the other. */
+  const roomier = (side: Side): typeof base => { const l = limitsOf(base); return { ...base, limits: { ...l, ...(side === 'prefix' ? { suffixes: l.suffixes + 1 } : { prefixes: l.prefixes + 1 }) } }; };
+  const contemptMod = (side: Side): PlacedMod => { const id = side === 'prefix' ? ALLOWED_SUFFIX_MOD : ALLOWED_PREFIX_MOD; return { modId: id, tierName: mods.get(id)!.tiers[0]!.name, crafted: true, fractured: true }; };
+  /** The two mods of an emotion that adds one of two (Potent Liquid Ferocity). */
+  const pairOf = (emotion: string): Mod[] => Object.entries(base.emotions ?? {}).filter(([, e]) => e === emotion).map(([id]) => mods.get(id)!);
+  const otherMod = (side: Side): PlacedMod => { const mod = (base.pairedEmotions ?? []).flatMap(pairOf).find((x) => x.type === side)!; return { modId: mod.id, tierName: mod.tiers[0]!.name, crafted: true }; };
   /** The item of a state, once for each junk it can hold (`draws` of them where they are many), each with its share. */
   const real = (st: McState, draws: number): { p: number; item: ItemState }[] => {
     const pre: PlacedMod[] = [], suf: PlacedMod[] = [];
     const locked = lockedTargets(st.frac), f = flaggedTarget(st.flagged);
-    const flags = (i: number) => ({ ...(has(locked, i) ? { fractured: true as const } : {}), ...(f === i ? { desecrated: true as const } : {}) });
+    const flags = (i: number) => ({ ...(has(locked, i) ? { fractured: true as const } : {}), ...(f === i ? { desecrated: true as const } : {}), ...(craftedTargetOf(st) === i ? { crafted: true as const } : {}) });
     for (const x of P) {
       const to = x.side === 'prefix' ? pre : suf;
       if (has(st.present, x.i)) to.push({ modId: x.mod.id, tierName: x.mod.tiers[x.junk ? 0 : minOf.get(x.mod.id) ?? 0]!.name, ...flags(x.i) });
@@ -170,7 +186,9 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
         to.push({ modId: make(`low#low${x.i}`, { type: x.side, family: x.mod.family, ...(x.mod.families ? { families: x.mod.families } : {}), source: 'normal' }, b >= 0 ? LINES[b]! - 1 : 101), tierName: 'T', ...flags(x.i) });
       }
     }
-    const bareItem = markFractured(data, { base, level: at.level, rarity: st.rarity, prefixes: pre, suffixes: suf });
+    const extra = extraOn(st);
+    if (extra) (extra === 'prefix' ? pre : suf).push(st.extra! > 0 ? contemptMod(extra) : otherMod(extra));
+    const bareItem = markFractured(data, { base: st.extra === 1 || st.extra === 2 ? roomier(extra!) : base, level: at.level, rarity: st.rarity, prefixes: pre, suffixes: suf });
     const slots = SIDES.flatMap((side) => {
       const n = side === 'prefix' ? st.jp : st.js;
       const bone = st.flagged === (side === 'prefix' ? 1 : 2), lock = fracJunkSide(st) === side, same = st.frac === FRAC_FLAGGED_JUNK;
@@ -245,9 +263,9 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
   };
   /** Everything a bone can offer where the emulator has no grade for it: on the Mark, and the Altered Collarbone's. */
   const offers = (it: ItemState, a: Extract<McAction, { currency: 'desecrate' }>): BoneCandidate[] => {
-    if (!a.mark && !a.altered) return desecrationCandidates(data, it, { kind: 'desecrate', grade: a.ancient ? 'ancient' : a.gnawed ? 'gnawed' : 'preserved', ...(a.side ? { side: a.side } : {}), ...(a.boss ? { boss: a.boss } : {}) });
+    if ((!a.mark || a.boss) && !a.altered) return desecrationCandidates(data, it, { kind: 'desecrate', grade: a.ancient ? 'ancient' : a.gnawed ? 'gnawed' : 'preserved', ...(a.side ? { side: a.side } : {}), ...(a.boss ? { boss: a.boss } : {}) });
     const floor = a.mark ? Math.max(abyssMarkFloor(at.level), a.ancient ? 40 : 0) : 0, on = itemFamilies(data, it);
-    return SIDES.filter((s) => (!a.side || a.side === s) && it[s === 'prefix' ? 'prefixes' : 'suffixes'].length < sideCap(base, 'rare', s)).flatMap((side) => {
+    return SIDES.filter((s) => (!a.side || a.side === s) && it[s === 'prefix' ? 'prefixes' : 'suffixes'].length < sideCap(it.base, 'rare', s)).flatMap((side) => {
       const k = side === 'prefix' ? 'prefixes' as const : 'suffixes' as const;
       return [...base.pools.normal[k], ...base.pools.desecrated[k], ...(a.altered ? base.pools.altered?.[k] ?? [] : [])].flatMap((id) => {
         const mod = mods.get(id)!;
@@ -294,17 +312,47 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
           for (const x of all) add(out, end(x.item, true), x.p);
           return out;
         }
-        if (a.via) return 'a liquid emotion';
+        if (a.via !== undefined) {
+          // A random mod goes, then the emotion's: its one, or one of two on a side with room.
+          for (const x of moveOutcomes(data, it, { kind: 'annul' })) {
+            const free = (side: Side): boolean => x.item[side === 'prefix' ? 'prefixes' : 'suffixes'].length < sideCap(it.base, 'rare', side);
+            const had = itemFamilies(data, x.item);
+            const adds: PlacedMod[] = a.target === CONTEMPT_TARGET ? SIDES.filter(free).map(contemptMod)
+              : (base.pairedEmotions?.includes(a.via) ? pairOf(a.via) : [mods.get(a.target)!]).filter((m2) => free(m2.type) && !excluded(m2, had))
+                .map((m2) => ({ modId: m2.id, tierName: m2.tiers[minOf.get(m2.id) ?? 0]!.name, crafted: true }));
+            if (adds.length === 0) { if (a.target !== CONTEMPT_TARGET && !base.pairedEmotions?.includes(a.via)) return 'refused'; add(out, end(x.item), x.p); }
+            for (const pm of adds) {
+              const side = mods.get(pm.modId)!.type, k = side === 'prefix' ? 'prefixes' as const : 'suffixes' as const;
+              add(out, end({ ...x.item, ...(a.target === CONTEMPT_TARGET ? { base: roomier(side) } : {}), [k]: [...x.item[k], pm] }), x.p / adds.length);
+            }
+          }
+          return out;
+        }
         return listed(data, { kind: 'perfect-essence', modId: a.target, ...omen(a.side) }) ? out : 'refused';
       }
       case 'forgemark': {
-        if (a.alsoOn?.length) return 'several marks';
-        const on = a.on, side = typeof on === 'number' ? P[on]!.side : on, list = it[side === 'prefix' ? 'prefixes' : 'suffixes'];
-        // The player marks the junk that sits highest.
-        const spots = list.map((p, j) => ({ j, r: readMod(p), lv: mods.get(p.modId)!.tiers.find((x) => x.name === p.tierName)!.ilvl })).filter(({ r }) => (typeof on === 'number' ? r.as === 'low' && r.i === on : r.as === 'junk')).sort((x, y) => y.lv - x.lv);
-        if (spots.length === 0) return 'nothing to mark';
-        const mid = without(it, side, spots[0]!.j), ds = addDraws(data, mid, forgemarkFloor(a.strength), 'rare'), W = ds.reduce((s, x) => s + x.w, 0);
-        for (const x of ds) add(out, end(put(mid, x.mod, x.tierName, { fractured: true })), x.w / W);
+        let mid = it;
+        for (const on of [a.on, ...(a.alsoOn ?? [])]) {
+          const side = typeof on === 'number' ? P[on]!.side : on, list = mid[side === 'prefix' ? 'prefixes' : 'suffixes'];
+          // The player marks the junk that sits highest.
+          const spots = list.map((p, j) => ({ j, r: readMod(p), lv: mods.get(p.modId)!.tiers.find((x) => x.name === p.tierName)!.ilvl })).filter(({ r }) => (typeof on === 'number' ? r.as === 'low' && r.i === on : r.as === 'junk')).sort((x, y) => y.lv - x.lv);
+          if (spots.length === 0) return 'nothing to mark';
+          mid = without(mid, side, spots[0]!.j);
+        }
+        // One new mod for each mark, the earlier ones already on, every one locked.
+        let from = [{ item: mid, p: 1 }];
+        for (let n = 0; n < 1 + (a.alsoOn?.length ?? 0); n++) {
+          const next = new Map<string, { item: ItemState; p: number }>();
+          for (const x of from) {
+            const ds = addDraws(data, x.item, forgemarkFloor(a.strength), 'rare'), W = ds.reduce((q, d) => q + d.w, 0);
+            for (const d of ds) {
+              const as = readMod({ modId: d.mod.id, tierName: d.tierName }).as, k = `${[...x.item.prefixes, ...x.item.suffixes].map((q) => `${q.modId} ${q.tierName}`).sort().join()} ${d.mod.id} ${as}`, had = next.get(k);
+              next.set(k, { item: had?.item ?? put(x.item, d.mod, d.tierName, { fractured: true }), p: (had?.p ?? 0) + x.p * d.w / W });
+            }
+          }
+          from = [...next.values()];
+        }
+        for (const x of from) add(out, end(x.item), x.p);
         return out;
       }
       case 'bloodmark': {
@@ -347,7 +395,6 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     const st = decodeState(t.keys[i]!), kin = `${kind}${st.jp + st.js === 0 ? ' exact' : ''}`;
     if ((per.get(kin) ?? 0) >= (o.perMove ?? Infinity)) continue;
     per.set(kin, (per.get(kin) ?? 0) + 1);
-    if (st.extra) { skip('a jewel with moved slots'); continue; }
     const at0 = `card ${spot} ${s.label} on ${sig(seenOf(st))}`;
     // The card's own item is the state's.
     if (sig(ofNode(s.node)) !== sig(seenOf(st))) report.wrong.push(`${at0}: the card draws ${sig(ofNode(s.node))}`);
@@ -355,14 +402,23 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
     const rolled = new Set<string>();
     const items = real(st, o.draws ?? 60);
     if (items.length === 0) { skip('no junk to make it with'); continue; }
-    const dice = (mv: McAction): Dist | string => { const sum: Dist = new Map(); for (const x of items) { const d = play(mv, i, x.item); if (typeof d === 'string') return d; for (const [k, p] of d) { rolled.add(k); add(sum, k.split('§')[0]!, p * x.p); } } return sum; };
+    const everyRoll = (mv: McAction): Dist | string => { const sum: Dist = new Map(); for (const x of items) { const d = play(mv, i, x.item); if (typeof d === 'string') return d; for (const [k, p] of d) { rolled.add(k); add(sum, k, p * x.p); } } return sum; };
+    const looks = (d: Dist): Dist => { const sum: Dist = new Map(); for (const [k, p] of d) add(sum, k.split('§')[0]!, p); return sum; };
+    const dice = (mv: McAction): Dist | string => { const d = everyRoll(mv); return typeof d === 'string' ? d : looks(d); };
     const said = (rs: typeof card.results): Dist => { const d: Dist = new Map(); for (const r of rs) { const n = r.fin?.node ?? r.item; const x = ofNode(n); add(d, (r.kind === 'done' && !r.then) || goals.has(sig(x)) ? finished(x.want) : sig(x), r.p); } return d; };
     let got = said(card.results), want: Dist | string;
     if (a.currency === 'lock') {
-      const shown = said(card.results.filter((r) => r.by === 'shown')), orb = dice(a.orb), other = a.else ? dice(a.else) : 'no other move';
+      // The orb is used on a result by the very state it leaves, how low its junk sits included: two that are drawn alike may differ.
+      const orb = everyRoll(a.orb), other = a.else ? dice(a.else) : 'no other move';
       if (typeof orb === 'string' || typeof other === 'string') { skip(`${kind}: ${[orb, other].find((x) => typeof x === 'string') as string}`); continue; }
-      want = new Map(); let used = 0;
-      for (const k of shown.keys()) { const p = orb.get(k) ?? 0; used += p; add(want, k, p); }
+      const shown = new Set<string>();
+      for (const o of [{ node: s.nextNode, shown: s.nextShown }, ...s.otherwise]) if (o.shown && o.node) {
+        const x = seenOf(decodeState(o.node.key as StateKey));
+        shown.add(o.node.isGoal || goals.has(sig(x)) ? 'DONE' : full(x));
+      }
+      const uses: Dist = new Map(); let used = 0;
+      for (const [k, p] of orb) if (shown.has(k.startsWith('DONE') ? 'DONE' : k)) { used += p; add(uses, k, p); }
+      want = looks(uses);
       for (const [k, p] of other) add(want, k, p * (1 - used));
       got = said(card.results);
     } else want = dice(a);
@@ -376,7 +432,9 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
       for (const as of ['want', 'low'] as const) {
         const lands = said1('lands', as), gone = said1('removed', as), [b0, b1] = [bareName(was[as]), bareName(now[as])];
         const fresh = (x: string, had: readonly string[]): string => x.split(' + ').filter((q) => q && !(as === 'want' && had.includes(q))).join(' + ');
-        const [up, down] = [fresh(minus(b1, b0), b0), fresh(minus(b0, b1), b1)];
+        // One the plan counted as wanted and now as in the way, or the other way round, never moved.
+        const turned = (x: string, from: readonly string[], to: readonly string[]): string => x.split(' + ').filter((q) => q && !(as === 'want' && bareName(to).includes(q) && !bareName(from).includes(q))).join(' + ');
+        const [up, down] = [turned(fresh(minus(b1, b0), b0), now.way, was.way), turned(fresh(minus(b0, b1), b1), was.way, now.way)];
         // A mod the item has already, once from an Essence and once rolled, is no use twice: drawn as an extra one.
         if (minus(lands, gone) !== up && !(as === 'want' && b0.includes(up))) bad(`says ${as} "${lands.join(' + ')}" lands, the item gained "${up}"`);
         // A low roll a Chaos Orb or a bone took off is not in the roll's words: the item drawn shows it gone (below).
@@ -385,7 +443,7 @@ export function cardsAgainstDice(engine: Engine, req: Extract<SolveRequest, { ki
       const drawn = card.diffOf(card.outcome(r), r, r.did), n = (side: Side, f: (l: (typeof drawn)[number]) => boolean): number => drawn.filter((l) => l.side === side && f(l)).length;
       // A jewel's crafted mod nobody asked for is a line of its own, outside the plan's junk counts.
       if (![s.node, r.fin?.node ?? r.item].some((n1) => n1.craftedJunk !== undefined)) for (const side of SIDES) {
-        const total = (x: Seen, nd: EnginePolicyNode): number => nd.present.filter((y) => y.type === side).length + nd.blocked.filter((y) => y.type === side).length + (nd.obstacles ?? []).filter((y) => y.type === side).length + (side === 'prefix' ? x.jp : x.js);
+        const total = (x: Seen, nd: EnginePolicyNode): number => nd.present.filter((y) => y.type === side).length + nd.blocked.filter((y) => y.type === side).length + (nd.obstacles ?? []).filter((y) => y.type === side).length + (side === 'prefix' ? x.jp : x.js) + (nd.allowedMod === side ? 1 : 0);
         const end1 = total(now, r.fin?.node ?? r.item), start = total(was, s.node);
         if (n(side, (l) => !l.removed) !== end1) bad(`draws ${n(side, (l) => !l.removed)} ${side} lines, the item has ${end1}`);
         if (start + n(side, (l) => l.added === true) - n(side, (l) => l.removed === true) !== end1) bad(`marks +${n(side, (l) => l.added === true)} -${n(side, (l) => l.removed === true)} ${side}, it went from ${start} to ${end1}`);

@@ -51,7 +51,7 @@ const TIE = 1e-6;
 export function keepNote(offers: readonly Offer[], why?: string, last: readonly string[] = []): ReactNode {
   const plain = (o: Offer): string => {
     const got = o.lines.filter((l) => l.added);
-    return got.map((l) => (l.k === 'junk' && l.side ? `any other ${l.side}` : l.t)).join(' and ') || o.what;
+    return got.map((l) => (l.k === 'junk' && l.side && !l.inWay ? `any other ${l.side}` : l.t)).join(' and ') || o.what;
   };
   const name = leveled([offers], plain, (o) => o.lines.filter((l) => l.added));
   const tiers: { left: number; names: string[] }[] = [];

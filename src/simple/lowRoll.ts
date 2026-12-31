@@ -39,6 +39,13 @@ const lowWords = (named: string, how: 'low ' | 'second ' | '' = 'low ', percent 
 export const spareLine = (mod: string, twin = false): string => lowWords(mod, twin ? '' : 'second ');
 
 /**
+ * A mod in the way (`EnginePolicyNode.obstacles`), named by its own words: a bone's "+X to Strength and Intelligence" on a craft that
+ * wants both. Drawn as "Junk suffix" it read as plain junk: two results of one bone, and of the Orb of Annulment after it, were the
+ * same picture and went on with different moves (2026-12-30).
+ */
+export const inWayLine = (text: string): string => lowWords(modWords(text).replace(/\bX\b/g, '1'), '');
+
+/**
  * A line as the card draws it. A resistance past the one that counts (`MiniLine.extra`) is junk, named: a state with plain junk in
  * its place has a card of its own, and the plan can still turn this one with its Flux once the counted one is gone.
  */
@@ -53,9 +60,9 @@ export const asDrawn = (l: MiniLine): MiniLine => {
  * `drawn`: on the result itself, a second copy the item held before the orb keeps its name, or the orb seemed to change it.
  */
 export const leftover = (l: MiniLine, drawn = false): MiniLine => {
-  if (drawn && l.spare !== undefined && !l.added) return l;
-  if (l.removed || (l.k !== 'low' && l.spare === undefined)) return l;
-  const { id: _i, spare: _s, note: _n, blocks: _b, ...rest } = l;
+  if (drawn && (l.spare !== undefined || l.inWay) && !l.added) return l;
+  if (l.removed || (l.k !== 'low' && l.spare === undefined && !l.inWay)) return l;
+  const { id: _i, spare: _s, inWay: _w, note: _n, blocks: _b, ...rest } = l;
   return { ...rest, t: `Junk ${l.side}`, k: 'junk' };
 };
 

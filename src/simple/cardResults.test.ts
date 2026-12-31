@@ -10,7 +10,7 @@ import type { MiniLine } from './MiniCard.tsx';
 // EVERY CARD OF REAL PLANS, READ AS THE PAGE READS IT. SimpleApp.everyLink.test.tsx clicks through a page for this; here nothing is
 // drawn, so every result of every card is followed, in seconds.
 // Priced low, or no plan here plays a Fracturing Orb and its cards go unread.
-const engine = withPrices({ fracturing: 20 }), locks = withPrices({ hinekora_lock: 3 });
+const engine = withPrices({ fracturing: 20 }), locks = withPrices({ hinekora_lock: 3 }), bones = withPrices({ desecrate: 1 });
 const effort = { maxMillis: 120_000, maxNodes: 50, stepRoutes: false } as const;
 const mod = (base: string, name: string, tierDisplay = 4) => ({ modId: `${base}/${name}`, tierDisplay });
 const speed = mod('Boots_dex', 'MovementVelocity'), fire = mod('Boots_dex', 'FireResistance'), cold = mod('Boots_dex', 'ColdResistance');
@@ -19,6 +19,8 @@ const CRAFTS: Record<string, readonly [string, SolveRequest]> = {
   'boots, the second part': ['Boots_dex', { kind: 'item', item: { baseId: 'Boots_dex', level: 82, rarity: 'rare', prefixes: [speed], suffixes: [] }, targets: [speed, fire, cold], runes: [], effort }],
   'a wand that plays the Fracturing Orb': ['Wands', { kind: 'lab', from: { baseId: 'Wands', level: 82 }, targets: [mod('Wands', 'WandMoreSpellDamage', 6), mod('Wands', 'IncreasedCastSpeed', 5)], runes: [], baseCost: 20, effort: { ...effort, fractureOrb: true } }],
   'a ring behind Hinekora\'s Lock': ['Rings', { kind: 'lab', from: { baseId: 'Rings', level: 82 }, targets: [mod('Rings', 'IncreasedLife', 3), mod('Rings', 'FireResistance', 3)], runes: [], baseCost: 200, effort }],
+  // A bone's "Grenade Skills have +1 Cooldown Uses" is a prefix, and takes the place of the suffix asked for.
+  'a crossbow a bone can put a mod in the way of': ['Crossbows_cannon', { kind: 'item', item: { baseId: 'Crossbows_cannon', level: 82, rarity: 'rare', prefixes: [], suffixes: [mod('Crossbows_cannon', 'Dexterity')] }, targets: [mod('Crossbows_cannon', 'Dexterity'), mod('Crossbows_cannon', 'GrenadeCooldownUse', 3), mod('Crossbows_cannon', 'LocalColdDamage')], runes: [], effort }],
 };
 /** The move a craft is here for: a price that moves on would leave its cards unread. */
 const PLAYS: Record<string, RegExp> = { 'a wand that plays the Fracturing Orb': /^Fracturing/, 'a ring behind Hinekora\'s Lock': /Hinekora/ };
@@ -35,13 +37,16 @@ const opens = (from: ReadCard, r: Result): string | undefined => {
 
 describe('every result of every card', () => {
   it.each(Object.entries(CRAFTS))('%s', (craft, [base, req]) => {
-    const m = runSolve(/Lock/.test(craft) ? locks : engine, req).markov, caps = limitsOf(engine.data.bases.get(base));
+    const m = runSolve(/Lock/.test(craft) ? locks : /in the way/.test(craft) ? bones : engine, req).markov, caps = limitsOf(engine.data.bases.get(base));
     const cards = readCards(engine, m, caps);
     if (PLAYS[craft]) expect([...cards.values()].some((c) => PLAYS[craft]!.test(c.step.label))).toBe(true);
+    if (/in the way/.test(craft)) expect([...cards.values()].some(({ step }) => step.node.obstacles?.some((x) => /Cooldown/.test(x.text)))).toBe(true);
     const wrong: string[] = [];
     let followed = 0;
     for (const at of cards.values()) {
       const { card, spot, step } = at;
+      // Two results that draw the same item, marks and all, go on to the same place: a player can't tell which one is theirs.
+      const drawn = new Map<string, { what: string; to: string }>();
       const all = card.results.reduce((t, r) => t + r.p, 0);
       if (Math.abs(all - 1) > 1e-6) wrong.push(`${spot}: chances add up to ${all}`);
       for (const r of card.results) {
@@ -58,6 +63,10 @@ describe('every result of every card', () => {
         if (!dest) { wrong.push(`${said}: leads nowhere`); continue; }
         if (dest.k === 'finished' && r.kind !== 'done') wrong.push(`${said}: "finished" on a result that is not`);
         const to = opens(at, r);
+        const picture = JSON.stringify([r.by, card.outcome(r).rarity, card.diffOf({ lines }, r, r.did).map((l) => [l.t, l.note, l.side, l.blocks, l.desecrated, l.fractured, l.added, l.removed]).sort()]);
+        const goes = `${dest.k} ${to ?? ''} ${r.fin?.flux ?? ''} ${r.then?.use ?? ''}`, was = drawn.get(picture);
+        if (was && was.to !== goes) wrong.push(`${said}: draws the same item as "${was.what}", and goes to ${goes}, not ${was.to}`);
+        drawn.set(picture, { what: r.what, to: goes });
         if (to === undefined) continue;
         const there = cards.get(to);
         if (!there) { wrong.push(`${said}: opens ${to}, which is no card`); continue; }
@@ -123,4 +132,19 @@ it('a group\'s mod that only finishes the item is said once, with its numbers', 
   const said = [...cards.values()].flatMap(({ card }) => card.results.map((r) => ({ what: r.what, row: card.inRow(r, card.diffOf(card.outcome(r), r, r.did)) })));
   expect(said.some((x) => /Lightning Resistance lands$/.test(x.row))).toBe(true);
   expect(said.filter((x) => /X/.test(`${x.what} ${x.row}`) || x.row.split('(26–30)% to Lightning Resistance lands').length > 2)).toEqual([]);
+}, 120_000);
+
+// A mod in the way and plain junk are both drawn "Junk suffix": a Chaos Orb that took one off as the other landed said so in words and
+// marked nothing on the item (2026-12-30).
+it('one unwanted mod gone and another landed on the same side are marked on the item', () => {
+  const req: SolveRequest = { kind: 'lab', from: { baseId: 'Crossbows', level: 80 }, runes: [], baseCost: 20, effort, spare: { prefixes: 3, suffixes: 0 },
+    targets: [mod('Crossbows', 'Desecrated_GrenadeCooldownUse', 1), mod('Crossbows', 'Dexterity', 6), mod('Crossbows', 'LocalAttributeRequirements', 4)] };
+  const seen: string[] = [];
+  for (const { spot, card } of readCards(engine, runSolve(engine, req).markov, limitsOf(engine.data.bases.get('Crossbows'))).values()) for (const r of card.results) {
+    if (!/^unwanted suffix removed \(.*\), unwanted suffix lands$/.test(r.what)) continue;
+    const marked = card.diffOf(card.outcome(r), r, r.did).filter((l) => l.added || l.removed);
+    seen.push(`${spot}: ${marked.map((l) => `${l.side} ${l.added ? 'new' : 'removed'}`).sort().join(', ')}`);
+  }
+  expect(seen.length).toBeGreaterThan(0);
+  expect(seen.filter((x) => !/: suffix new, suffix removed$/.test(x))).toEqual([]);
 }, 120_000);

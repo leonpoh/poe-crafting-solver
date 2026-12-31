@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "Rolado: agora fixe",
  "this item starts": "este item começa",
  "Junk: low {mod} (blocks yours)": "Lixo: {mod} (baixo, bloqueia o seu)",
+ "Junk: {mod} (blocks yours)": "Lixo: {mod} (bloqueia o seu)",
  "+1 Suffix Modifier allowed (crafted)": "+1 Modificador de Sufixo permitido (criado)",
  "+1 Prefix Modifier allowed (crafted)": "+1 Modificador de Prefixo permitido (criado)",
  "Increased Effect of Suffixes (crafted, not wanted)": "Efeito Aumentado de Sufixos (criado, não desejado)",
@@ -866,8 +867,8 @@
  "Keep this item": "Fique com este item",
  "{n} okay prefixes": "{n} prefixos que servem",
  "{n} okay suffixes": "{n} sufixos que servem",
- "Unwanted: second {mod}": "Indesejado: {mod} repetido",
- "Junk: second {mod}": "Lixo: {mod} repetido",
+ "Unwanted: second {mod}": "Indesejado: {mod} (repetido)",
+ "Junk: second {mod}": "Lixo: {mod} (repetido)",
  "Junk: {mod}": "Lixo: {mod}",
  "Unwanted: {mod}": "Indesejado: {mod}",
  "okay prefix": "Um prefixo que sirva",
@@ -938,5 +939,12 @@
  "Roll done": "Rolagem feita",
  "roll done": "rolagem feita",
  "then: the Fracturing Orb": "depois: o Orbe Talhador",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Todas as ações da rolagem. As etapas do Orbe Talhador vêm depois, no plano. Cada seta é um resultado de uma ação: quanto mais grossa, mais crafts seguem por ali."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Todas as ações da rolagem. As etapas do Orbe Talhador vêm depois, no plano. Cada seta é um resultado de uma ação: quanto mais grossa, mais crafts seguem por ali.",
+ "any mod, to take off later": "qualquer mod, para remover depois",
+ "any prefix, to take off later": "qualquer prefixo, para remover depois",
+ "any suffix, to take off later": "qualquer sufixo, para remover depois",
+ "removing that mod": "remover esse mod",
+ "Can have {n} additional Crafted Modifier": "Pode ter {n} modificador criado adicional",
+ "Has {n} Charm Slot": "Tem {n} espaço de patuá",
+ "random": "aleatório"
 }

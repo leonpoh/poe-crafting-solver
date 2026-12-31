@@ -24,6 +24,13 @@ describe('what the item is, in words', () => {
     expect(describeItem(stuck, 'x', false)).toBe('Rare · one prefix, none of them wanted');
   });
 
+  // "Magic · nothing on it; Life is below the tier you asked" said both of one item (2026-12-31).
+  it('never calls an item empty that holds a mod in the way', () => {
+    expect(describeItem(node({ rarity: 'magic', blocked: [mod('Life')] }), 'x')).toBe('Magic · Life is below the tier you asked');
+    expect(describeItem(node({ blocked: [mod('Life')], obstacles: [mod('Rarity')] }), 'x')).toBe('Rare · Life is below the tier you asked; Rarity blocks a mod you want');
+    expect(describeItem(node(), 'x')).toBe('Rare · nothing on it');
+  });
+
   // An essence's mod shares no family with a rolled one, so it blocks nothing: only a rolled one is said to.
   it('says an unwanted mod blocks a wanted one only where it does', () => {
     expect(describeItem(node({ present: [mod('Life')], obstacles: [mod('Rarity')] }), 'x')).toBe('Rare · Life; Rarity blocks a mod you want');
@@ -179,5 +186,45 @@ describe('a low roll beside the same mod from an Essence', () => {
   it('says it came off, and says nothing of it where a good roll takes its place', () => {
     expect(outcomeWords(before, node({ key: 'n', present: [made] }), edge('n'))).toBe('The low roll of Fire Resistance is removed');
     expect(outcomeWords(before, node({ key: 'n', present: [mod('Fire Resistance', 'suffix'), made] }), edge('n'))).not.toMatch(/low roll/);
+  });
+});
+
+// The goal is drawn as one item, holding one mod of an "any of" group: a Regal Orb that finished an item with another of them read
+// "Attribute Requirements and Spirit land" (2026-12-30).
+describe('a finish on an item with another mod of the group than the one the goal is drawn with', () => {
+  const goal = node({ key: 'goal', isGoal: true, present: [mod('Attribute Requirements', 'suffix'), mod('Spirit'), mod('Evasion')] });
+  const to = (action: string) => ({ ...edge('goal'), action });
+  const held = node({ present: [mod('Life Regeneration', 'suffix'), mod('Evasion')] });
+  it('names only the mod the orb landed', () => {
+    expect(outcomeWords(held, goal, to('Regal (Greater)'))).toBe('Spirit lands — finished');
+    expect(outcomeWords(held, goal, to('Chaos'))).toBe('Spirit lands — finished');
+    expect(outcomeWords(held, goal, to('Desecrate (Sinistral)'))).toBe('Spirit lands — finished');
+    expect(outcomeWords(node({ present: [mod('Life Regeneration', 'suffix')] }), goal, to('Exalt + Omen of Greater Exaltation'))).toBe('Spirit and Evasion land — finished');
+  });
+  it('names none where the mod that landed can\'t be told from the one that stands in', () => {
+    const two = node({ ...goal, present: [mod('Attribute Requirements', 'suffix'), mod('Cast Speed', 'suffix')] });
+    expect(outcomeWords(node({ present: [mod('Life Regeneration', 'suffix')] }), two, to('Regal'))).toBe('This part’s goal is reached');
+  });
+  it('names no mod as taken off where the item held more of the group than one orb takes', () => {
+    const drawn = node({ ...goal, present: [mod('Attribute Requirements', 'suffix'), mod('Spirit')] });
+    const three = node({ present: [mod('Attribute Requirements', 'suffix'), mod('Life Regeneration', 'suffix'), mod('Fire Resistance', 'suffix')] });
+    expect(outcomeWords(three, drawn, to('Chaos'))).toBe('Spirit lands — finished');
+  });
+  it('still names a mod a Chaos Orb took off as the last one landed', () => {
+    expect(outcomeWords(node({ present: [mod('Attribute Requirements', 'suffix'), mod('Evasion'), mod('Life')] }), goal, to('Chaos'))).toBe('Spirit lands · Life is removed — finished');
+  });
+});
+
+// "Any 2 of" with an Essence's Lightning Damage on the item: the rolled one lands, and the Essence's is then the second copy, in the way.
+// It never moved, and an Exalted Orb takes nothing off (2026-12-31).
+describe('a mod that turns from wanted to in the way without moving', () => {
+  const made = mod('Adds # to # Lightning Damage'), rolled = mod('Adds 1 to # Lightning Damage'), cold = mod('Cold Damage');
+  const one = node({ key: 'one', present: [made, cold] }), two = node({ key: 'two', present: [rolled, cold], obstacles: [made] });
+  it('is neither removed nor landed', () => {
+    expect(outcomeWords(one, two, { ...edge('two'), action: 'Exalt' })).toBe('Adds 1 to # Lightning Damage lands');
+    expect(outcomeWords(two, one, { ...edge('one'), action: 'Annul' })).toBe('Adds 1 to # Lightning Damage is removed');
+  });
+  it('and one that did land or come off is still said', () => {
+    expect(outcomeWords(node({ present: [cold] }), node({ key: 'n', present: [cold], obstacles: [made] }), { ...edge('n'), action: 'Exalt' })).toBe('A prefix you did not ask for lands (Adds # to # Lightning Damage)');
   });
 });

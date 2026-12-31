@@ -823,6 +823,8 @@ claim on it has to say which is which.
   same cost, as a junk mod there (`foldUseless`), and its odds are counted in the junk result.
 - **"(blocks yours)"** on a low roll: only while a wanted mod of its engine family is still missing (`blocksWanted`, lowRoll.ts), or a Flux
   still waits for the low roll to go (`blocks`, realFinish.ts).
+- **"(blocks yours)"** on a junk mod named by its own words ("Junk: Strength and Intelligence"): only on a mod the solver tracks by itself (`obstacles`,
+  markovSiblings.ts) whose engine family is that of a mod still missing (`wayOf`, realFinish.ts). The desecrated mark is on it where the bone put it there.
 - **The overlay's "past changing"** (`ov.dead`): only on an item whose copy says Corrupted or Mirrored (`matchItem`).
 - **"This plan starts over on about N new bases and raises each one first, so the cost above counts about M of these catalysts"**
   (`quality.omenAll`): M is one fill a base (`OmenFill.all`), and the saving is the part no move holds (`extra`), so it is what raising the

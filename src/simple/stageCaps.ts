@@ -2,7 +2,6 @@
 // socketed in that step. Not the page's runes: a plan that sockets Serle's Triumph last (runeLast.ts) runs its first
 // two steps on the base without the rune, three suffixes, and only its last step has the fourth (2026-12-09).
 import type { PatchData } from '../../packages/engine/src/types.ts';
-import { roomierBy } from '../../packages/engine/src/comesFractured.ts';
 import { limitsOf } from '../../packages/engine/src/item.ts';
 import { RUNE_BY_ID, withRunes } from '../../packages/engine/src/runes.ts';
 import type { SolveRequest } from '../lib/solve.ts';
@@ -24,7 +23,8 @@ export function stageCaps(data: PatchData, req: SolveRequest): Caps {
   const baseId = req.kind === 'item' ? req.item.baseId : 'item' in req.from ? req.from.item.baseId : req.from.baseId;
   const base = data.bases.get(baseId);
   const runes = stageRunes(req);
-  const held = req.kind === 'item' ? req.item : 'item' in req.from ? req.from.item : undefined;
-  const l = roomierBy(limitsOf(base ? withRunes(base, runes) : undefined), [...(held?.prefixes ?? []), ...(held?.suffixes ?? [])].map((m) => m.modId));
+  // Not the slot a held "+1 Suffix Modifier allowed" opens: each state says it holds that mod (`allowedMod`) and every reader
+  // of these caps adds its slot there (`capOn`, StateStrip.tsx). Added here too, a jewel's three read "2 of 4" (2026-12-31).
+  const l = limitsOf(base ? withRunes(base, runes) : undefined);
   return { prefixes: l.prefixes, suffixes: l.suffixes, ...(l.magic ? { magic: l.magic } : {}) };
 }

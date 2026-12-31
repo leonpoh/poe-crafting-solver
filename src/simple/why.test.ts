@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import type { Did } from './cardFacts.ts';
+import { moneyTogether } from './money.ts';
 import { keptWords, chanceWhy, finishFrom, finishTitle, moveWhy, toFinish, type WhyResult } from './why.ts';
 
 const node = (expectedCost: number, extra: Partial<EnginePolicyNode> = {}): EnginePolicyNode => ({
   key: `k${expectedCost}`, present: [], blocked: [], junkPrefixes: 0, junkSuffixes: 0, rarity: 'rare',
   isStart: false, isGoal: false, depth: 1, visitRate: 1, expectedCost, ...extra,
 });
-const money = (x: number) => `${Math.round(x)} ex`;
+const money = (xs: readonly number[]) => xs.map((x) => `${Math.round(x)} ex`);
 
 describe('moveWhy', () => {
   it('compares the plan\'s move with the next best one, by their costs to finish', () => {
@@ -92,5 +93,13 @@ describe('chanceWhy', () => {
   it('costs nothing more from a result that finishes the item', () => {
     expect(finishFrom({ kind: 'done', p: 1, what: 'x', did: { changes: [] }, item: node(0) })).toBe(0);
     expect(chanceWhy({ r: { kind: 'done', p: 1, what: 'x', did: { changes: [] }, item: node(0) }, pct: '100%', keeps: false, lead, others: [], money }).rows).toEqual([]);
+  });
+
+  it('writes every cost of one box in one unit', () => {
+    const inDiv = (xs: readonly number[]) => moneyTogether(xs, { divine: 350 }, true);
+    // 0.2 ex is too little for divines, and "Before this move" alone is 0.15 div.
+    const near: WhyResult = { kind: 'onward', p: 0.5, what: 'x', did: { changes: [] }, item: node(0.2) };
+    expect(chanceWhy({ r: near, pct: '50%', keeps: false, lead: node(52), others: [], money: inDiv }).rows.map((x) => x.cost)).toEqual(['0.2 ex', '52 ex']);
+    expect(moveWhy({ node: node(3, { nextBest: { action: 'Chaos', expectedCost: 5 } }), use: 'x', effect: '', money: inDiv }).rows.map((x) => x.cost)).toEqual(['3.0 ex', '5.0 ex']);
   });
 });

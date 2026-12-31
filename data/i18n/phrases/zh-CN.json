@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "洗好了：现在锁定",
  "this item starts": "这件物品的起点",
  "Junk: low {mod} (blocks yours)": "垃圾：低阶 {mod}（挡住你要的）",
+ "Junk: {mod} (blocks yours)": "垃圾：{mod}（挡住你要的）",
  "+1 Suffix Modifier allowed (crafted)": "+1 允许的后缀词缀（工艺）",
  "+1 Prefix Modifier allowed (crafted)": "+1 允许的前缀词缀（工艺）",
  "Increased Effect of Suffixes (crafted, not wanted)": "后缀效果提高（工艺，不需要）",
@@ -938,5 +939,12 @@
  "Roll done": "洗词缀完成",
  "roll done": "洗词缀完成",
  "then: the Fracturing Orb": "接着：破溃宝珠",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "洗词缀的所有操作。破溃宝珠的步骤在这之后，见计划。每个箭头是一个操作的结果：越粗，走这条路的制作越多。"
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "洗词缀的所有操作。破溃宝珠的步骤在这之后，见计划。每个箭头是一个操作的结果：越粗，走这条路的制作越多。",
+ "any mod, to take off later": "任意词缀（之后移除）",
+ "any prefix, to take off later": "任意前缀（之后移除）",
+ "any suffix, to take off later": "任意后缀（之后移除）",
+ "removing that mod": "移除那个词缀",
+ "Can have {n} additional Crafted Modifier": "可额外拥有 {n} 个工艺词缀",
+ "Has {n} Charm Slot": "有 {n} 个护符槽",
+ "random": "随机"
 }

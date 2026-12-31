@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ordersToTry, placesOf } from './orders';
+import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
+import { listMods } from '../lib/engine.ts';
+import { essenceFirst, ordersToTry, placesOf } from './orders';
 
 const P = ['fire', 'cold', 'lightning'];
 const S = ['crit', 'critDmg', 'melee', 'speed'];
@@ -60,5 +62,28 @@ describe('a held item with a side already done another way', () => {
     // Two copies of one mod are one of the group.
     const copies = [...any(2), { modId: 'Essence_fire', tierDisplay: 2, slot: 1, need: 2, copyOf: 'fire' }];
     expect(orders(copies, [{ modId: 'fire', tierDisplay: 3 }, { modId: 'Essence_fire', tierDisplay: 1 }])).toEqual(['suffixes', 'whole']);
+  });
+});
+
+// A wand's "% more Spell Damage" comes from a regular Essence alone, and part 2 starts from a Rare, which takes none. With "Suffixes
+// first" picked, part 1 was priced and ended on "Go on to part 2", and part 2 had no plan (2026-12-31).
+describe('a side only a regular Essence can finish', () => {
+  const data = loadShippedPatch('data/patches/0.5.0');
+  const { prefixes, suffixes } = listMods(data, 'Wands_fire');
+  const all = [...prefixes, ...suffixes];
+  const essence = { modId: 'Wands_fire/Essence_WeaponCasterDamagePrefix', tierDisplay: 1 };
+  const mana = { modId: 'Wands/IncreasedMana', tierDisplay: 3 };
+
+  it('knows such a side, and not one another mod can finish', () => {
+    expect(essenceFirst([mana, essence], all)).toBe(true);
+    expect(essenceFirst([mana], all)).toBe(false);
+    expect(essenceFirst([{ ...mana, slot: 1 }, { ...essence, slot: 1 }], all)).toBe(false);
+    expect(essenceFirst([{ ...mana, slot: 1, need: 2 }, { ...essence, slot: 1, need: 2 }], all)).toBe(true);
+  });
+
+  it('makes that side first, whichever order was picked', () => {
+    expect(ordersToTry(P, S, undefined, 'suffixes', 'prefixes')).toEqual(['prefixes']);
+    expect(ordersToTry(P, S, undefined, 'prefixes', 'prefixes')).toEqual(['prefixes']);
+    expect(ordersToTry(P, S, undefined, 'auto', 'prefixes')).toEqual(['prefixes', 'suffixes']);
   });
 });

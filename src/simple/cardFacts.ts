@@ -78,6 +78,8 @@ export const landsOrLoses = (did: Did): boolean => some(did, 'lands') || some(di
 export const touchesJunk = (did: Did): boolean => did.changes.some((c) => c.on === 'swapped' || ((c.on === 'lands' || (c.on === 'removed' && !c.bone)) && isJunk(c)));
 /** The side whose unwanted mod was swapped for another, where that is told. */
 export const swappedSide = (did: Did): 'prefix' | 'suffix' | undefined => did.changes.find((c) => c.on === 'swapped' && !c.bone)?.side;
+/** The side one unwanted mod came off as another landed on it, told as two changes: a mod in the way is named, plain junk is not. */
+export const tradedSide = (did: Did): 'prefix' | 'suffix' | undefined => did.changes.find((c) => c.on === 'removed' && isJunk(c) && !c.bone && did.changes.some((d) => d.on === 'lands' && isJunk(d) && d.side === c.side))?.side;
 /** The mods a result landed, low rolls included, by their words. */
 export const landedTexts = (did: Did, as: 'want' | 'low'): readonly string[] => did.changes.flatMap((c) => (c.on === 'lands' && c.as === as ? c.mods ?? [] : []));
 export const removedTexts = (did: Did, as: 'want' | 'low'): readonly string[] => did.changes.flatMap((c) => (c.on === 'removed' && c.as === as ? c.mods ?? [] : []));

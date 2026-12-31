@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "Tirado: ahora fíjalo",
  "this item starts": "este objeto empieza",
  "Junk: low {mod} (blocks yours)": "Basura: {mod} (bajo, bloquea el tuyo)",
+ "Junk: {mod} (blocks yours)": "Basura: {mod} (bloquea el tuyo)",
  "+1 Suffix Modifier allowed (crafted)": "+1 modificador de sufijo permitido (de fabricación)",
  "+1 Prefix Modifier allowed (crafted)": "+1 modificador de prefijo permitido (de fabricación)",
  "Increased Effect of Suffixes (crafted, not wanted)": "Efecto aumentado de sufijos (de fabricación, no deseado)",
@@ -866,8 +867,8 @@
  "Keep this item": "Quédate con este objeto",
  "{n} okay prefixes": "{n} prefijos que valen",
  "{n} okay suffixes": "{n} sufijos que valen",
- "Unwanted: second {mod}": "No deseado: {mod} repetido",
- "Junk: second {mod}": "Basura: {mod} repetido",
+ "Unwanted: second {mod}": "No deseado: {mod} (repetido)",
+ "Junk: second {mod}": "Basura: {mod} (repetido)",
  "Junk: {mod}": "Basura: {mod}",
  "Unwanted: {mod}": "No deseado: {mod}",
  "okay prefix": "un prefijo que valga",
@@ -938,5 +939,12 @@
  "Roll done": "Tirada hecha",
  "roll done": "tirada hecha",
  "then: the Fracturing Orb": "después: el Orbe fracturante",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Todas las acciones de la tirada. Los pasos del Orbe fracturante vienen después, en el plan. Cada flecha es un resultado de una acción: cuanto más gruesa, más crafteos van por ahí."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Todas las acciones de la tirada. Los pasos del Orbe fracturante vienen después, en el plan. Cada flecha es un resultado de una acción: cuanto más gruesa, más crafteos van por ahí.",
+ "any mod, to take off later": "cualquier mod, para quitarlo después",
+ "any prefix, to take off later": "cualquier prefijo, para quitarlo después",
+ "any suffix, to take off later": "cualquier sufijo, para quitarlo después",
+ "removing that mod": "quitar ese mod",
+ "Can have {n} additional Crafted Modifier": "Puede tener {n} modificador de fabricación adicional",
+ "Has {n} Charm Slot": "Tiene {n} espacio para vial",
+ "random": "al azar"
 }

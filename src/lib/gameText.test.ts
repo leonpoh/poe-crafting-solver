@@ -71,6 +71,18 @@ describe('saying the page in German', () => {
     expect(plain(ru.say('a prefix you did not ask for lands · a suffix you did not want is removed'))).toBe('выпал лишний префикс · удалён лишний суффикс');
   });
 
+  // Lock it in's annul card: Korean and Japanese write the count last, and "Next: 3" was taken for the count (2026-12-31).
+  it('says the next move with its count', async () => {
+    const said = async (l: 'ko' | 'ja' | 'de') => plain(makeTextTranslator((await import(`../../data/i18n/game/${l}.json`) as { default: GameData }).default, (await import(`../../data/i18n/phrases/${l}.json`) as { default: Phrases }).default).say('Next: 3 Orbs of Annulment'));
+    expect(await said('ko')).toBe('다음: 소멸의 오브 3개');
+    expect(await said('ja')).toBe('次: 消去のオーブ3個');
+    expect(await said('de')).toBe('Als Nächstes: 3 Sphären der Annullierung');
+  });
+  it('says the rarity of an item that holds only a low roll apart from the mod', async () => {
+    const ja = makeTextTranslator((await import('../../data/i18n/game/ja.json') as { default: GameData }).default, (await import('../../data/i18n/phrases/ja.json') as { default: Phrases }).default);
+    expect(plain(ja.say('go to step 6 (Magic · +(120–139) to maximum Life is below the tier you asked)'))).toBe('ステップ6へ(マジック · 「最大ライフ +(120–139)」は希望ティア未満)');
+  });
+
   // The quality step before the first card names the item's quality line: without a type it stayed English in every
   // language ("Quality: +20%" on a German page, 2026-12-30).
   it('an item’s quality line, with its type and without', () => {

@@ -6,7 +6,7 @@ import { FORGEMARKS } from '../../packages/engine/src/forgemarks.ts';
 import { makeTextTranslator, rememberLow, type GameData, type Phrases } from '../lib/gameText.ts';
 import { I18nContext } from './I18n.tsx';
 import { FluxCard } from './QualityCards.tsx';
-import { lowLine, spareLine } from './lowRoll.ts';
+import { inWayLine, lowLine, noted, spareLine } from './lowRoll.ts';
 import { REDO_WORDS } from './stageSpec.ts';
 import { effectOf } from './words.ts';
 import { EN, makeT, type Catalog } from '../lib/i18n.ts';
@@ -23,6 +23,7 @@ const FIRE = '+(31–35)% to Fire Resistance', LIFE = '+(60–79) to maximum Lif
 const low = lowLine({}, FIRE, (w) => w[0]!);
 const second = spareLine(FIRE);
 const either = lowLine({}, `${FIRE} or ${COLD}`, (w) => w[0]!);
+const inWay = ['+# to Strength and Intelligence', 'Grenade Skills have +1 Cooldown Uses'].map(inWayLine);
 const S = 'Omen of Sinistral', D = 'Omen of Dextral';
 const MOVES = ['Transmute', 'Augment', 'Regal', 'Exalt', `Exalt + ${S} Exaltation`, 'Exalt + Omen of Greater Exaltation', 'Annul', `Annul + ${D} Annulment`, 'Annul + Omen of Light', 'Chaos',
   `Chaos + ${S} Erasure`, 'Chaos + Omen of Whittling', 'Alchemy', 'Fracturing', 'Perfect Essence', `Perfect Essence + ${S} Crystallisation`, 'Essence of the Abyss', 'Liquid Ferocity', 'Liquid Contempt',
@@ -32,6 +33,7 @@ const MOVES = ['Transmute', 'Augment', 'Regal', 'Exalt', `Exalt + ${S} Exaltatio
 const SAID: readonly string[] = [
   'Done?', '↻ again', `Incurable Hide on the ${low.replace('Junk: ', '')}`, 'Incurable Hide on the mod that blocks Fire Resistance', 'Next best: Incurable Hide on another mod below its tier', 'start over',
   `Here ${LIFE} counts as junk: going on from there costs the same as from a junk mod.`,
+  ...inWay, ...inWay.map(noted), inWay[0]!.replace('Junk', 'Unwanted'), `If it took off ${inWay[0]!}, pick the first one you’re offered:`,
   second, second.replace('Junk', 'Unwanted'), low, `${low} (blocks yours)`, either, `${low} (under modifier level 46: Whittling takes it before your mods)`,
   'Junk suffix (under modifier level 46: Whittling takes it before your mods)', 'Junk prefix (modifier level 46+: Whittling takes it before your mods)',
   'Junk prefix (modifier level 46+: Whittling could take your maximum Life instead)', 'Junk suffix (modifier level 46+)', 'Junk suffix (under modifier level 46)', '2 okay prefixes', '3 okay suffixes', '(modifier level 46+: Whittling could take your maximum Life instead)', '(modifier level 46+)', '(under modifier level 46: Whittling takes it before your mods)',

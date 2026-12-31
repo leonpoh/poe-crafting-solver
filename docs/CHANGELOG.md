@@ -18,6 +18,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **The planner and the simulator link their source code**, beside the credit to POE2_HTC, which now links to that project.
 
+### Fixed: an order that could not be finished (2026-12-31)
+
+- **"Suffixes first" on an item whose prefix only a regular Essence adds** (and the other way round) gave you a priced part 1 that ended on "Go on to part 2",
+  and no part 2: it starts from a Rare item, and a regular Essence needs a Magic one. The Essence's side is now made first.
+
+### Fixed: step cards name a mod that takes the place of one of yours (2026-12-31)
+
+- **"Junk: Strength and Intelligence (blocks yours)".** A bone's mod can keep two of your mods off at once, or one of them from the item's other
+  side. It was drawn as "Junk suffix", so two results of one bone or Orb of Annulment looked the same and led to different cards.
+  The list of mods to pick names it too, apart from "any other suffix".
+- **The recipe says "Strength and Intelligence", as the game does**, not "Strength, Intelligence".
+
 ### Fixed: "Anything except mods I don't want" in two parts (2026-12-30)
 
 - **Some of these crafts had no second part.** It said only "internal: desecrate from … not in the lattice", and "Go on to part 2" opened nothing.
@@ -29,6 +41,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed: step card words (2026-12-30)
 
+- **"Show every outcome" and the plan map no longer say one orb landed two mods.** Where any of several mods will do, a Regal Orb that finished
+  the item read "Attribute Requirements and Spirit land". It landed Spirit; the item had another mod of the group.
+  Nor that a Chaos Orb took two mods off, on an item that held three of the group.
+- **"Show every outcome" and the plan map no longer say an orb or a bone that only adds took a mod off.** On an "any 2 of" item
+  with an Essence's Lightning Damage, landing the rolled one read "Lightning Damage lands, Lightning Damage removed, unwanted prefix lands". It says the rolled one lands.
+- **A Chaos Orb that swaps one unwanted mod for another marks both on the item.** Where the first was one the plan names (a weaker Grenade
+  Cooldown in the way of the one you want), the card said "Unwanted suffix removed, unwanted suffix lands" and nothing on the item was marked.
+- **A jewel you hold with "+1 Suffix Modifier allowed" reads "Suffixes 2 of 3"**, not "2 of 4": the slot was counted twice on every step card.
+  And the finished item shows that mod, and the slot it opens, where it was left out.
+
+- **The box behind a chance or a move writes its costs in one unit.** It could say "From here: 0.2 ex. Before this move: 0.15 div".
+- **"Show every outcome" no longer calls an item empty that holds a low roll**: "Magic · +(120–139) to maximum Life is below the tier you
+  asked". It said "Magic · nothing on it; +(120–139) to maximum Life is below the tier you asked".
+- **The fixed recipes say plainly when a mod is only there to come off again**: "Aims for any mod, to take off later", then "Aims for removing
+  that mod". They said "Aims for any modifier — a throwaway, annulled off below" and "Aims for removes the throwaway", in English in every language.
+  "Can have 1 additional Crafted Modifier" and, in Chinese, "Has 1 Charm Slot" are translated too.
+- **"Next: 3 Orbs of Annulment" reads right in Korean and Japanese** on the lock-in cards: it said "after the Orb of Annulment: 3".
+- **A second copy of a mod reads as a note after it in German, French, Spanish, Portuguese and Russian**: "Ballast: Fügt X bis X physischen
+  Schaden hinzu (doppelt)". The word stood bare at the end, as if it were part of the mod.
 - **A Forgemark or Bloodvial card says which mod to mark** when two or three of your item's mods rolled below the tier you asked for: "Incurable
   Hide on the low Cold Resistance". It said "on a mod below its tier", though the choice is yours and only one is the plan's.
 - **"Show every outcome" names your mods with the numbers you asked for**, as the cards do, not "X% increased Movement Speed". So does what

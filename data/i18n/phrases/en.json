@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "Rolled: now lock it in",
  "this item starts": "this item starts",
  "Junk: low {mod} (blocks yours)": "Junk: low {mod} (blocks yours)",
+ "Junk: {mod} (blocks yours)": "Junk: {mod} (blocks yours)",
  "+1 Suffix Modifier allowed (crafted)": "+1 Suffix Modifier allowed (crafted)",
  "+1 Prefix Modifier allowed (crafted)": "+1 Prefix Modifier allowed (crafted)",
  "Increased Effect of Suffixes (crafted, not wanted)": "Increased Effect of Suffixes (crafted, not wanted)",
@@ -938,5 +939,12 @@
  "Roll done": "Roll done",
  "roll done": "roll done",
  "then: the Fracturing Orb": "then: the Fracturing Orb",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.",
+ "any mod, to take off later": "any mod, to take off later",
+ "any prefix, to take off later": "any prefix, to take off later",
+ "any suffix, to take off later": "any suffix, to take off later",
+ "removing that mod": "removing that mod",
+ "Can have {n} additional Crafted Modifier": "Can have {n} additional Crafted Modifier",
+ "Has {n} Charm Slot": "Has {n} Charm Slot",
+ "random": "random"
 }

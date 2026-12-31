@@ -14,14 +14,14 @@ export interface CardRow {
 }
 
 /**
- * How many mods in the way sit on each side ("1:0"). Drawn as junk on their side, and left out of the junk counts: by
- * their number alone an item with a junk prefix and one with a junk suffix shared a card (2026-12-27). One that is a second copy of
- * a mod on the item is drawn by its name: "second added Fire Damage" opened the card of a "second added Physical Damage" (2026-12-30).
+ * The mods in the way on each side ("1+… Strength and Intelligence:0"). Drawn as junk on their side, and left out of the junk counts: by
+ * their number alone an item with a junk prefix and one with a junk suffix shared a card (2026-12-27). Each is drawn by its name, or by
+ * that of the mod on the item it is a second copy of: "second added Fire Damage" opened the card of a "second added Physical Damage" (2026-12-30).
  */
 export const inWayOf = (n: EnginePolicyNode): string =>
   (['prefix', 'suffix'] as const).map((s) => {
     const on = (n.obstacles ?? []).filter((x) => x.type === s);
-    return [on.length, ...on.flatMap((x) => copiedBy(n, x)?.text ?? []).sort()].join('+');
+    return [on.length, ...on.map((x) => copiedBy(n, x)?.text ?? x.text).sort()].join('+');
   }).join(':');
 
 /**

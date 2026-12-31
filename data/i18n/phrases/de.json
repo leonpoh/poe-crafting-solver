@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "Gerollt: jetzt fixieren",
  "this item starts": "dieser Gegenstand beginnt",
  "Junk: low {mod} (blocks yours)": "Ballast: {mod} (niedrig, blockiert deinen)",
+ "Junk: {mod} (blocks yours)": "Ballast: {mod} (blockiert deinen)",
  "+1 Suffix Modifier allowed (crafted)": "+1 Suffix-Modifikator erlaubt (angefertigt)",
  "+1 Prefix Modifier allowed (crafted)": "+1 Präfix-Modifikator erlaubt (angefertigt)",
  "Increased Effect of Suffixes (crafted, not wanted)": "Erhöhte Wirkung von Suffixen (angefertigt, nicht gewollt)",
@@ -866,8 +867,8 @@
  "Keep this item": "Behalte diesen Gegenstand",
  "{n} okay prefixes": "{n} okaye Präfixe",
  "{n} okay suffixes": "{n} okaye Suffixe",
- "Unwanted: second {mod}": "Unerwünscht: {mod} doppelt",
- "Junk: second {mod}": "Ballast: {mod} doppelt",
+ "Unwanted: second {mod}": "Unerwünscht: {mod} (doppelt)",
+ "Junk: second {mod}": "Ballast: {mod} (doppelt)",
  "Junk: {mod}": "Ballast: {mod}",
  "Unwanted: {mod}": "Unerwünscht: {mod}",
  "okay prefix": "Okayes Präfix",
@@ -938,5 +939,12 @@
  "Roll done": "Rollen fertig",
  "roll done": "Rollen fertig",
  "then: the Fracturing Orb": "danach: die Brüchige Sphäre",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Jeder Zug beim Rollen. Die Schritte mit der Brüchigen Sphäre kommen danach, im Plan. Jeder Pfeil ist ein Ergebnis eines Zugs: je dicker, desto mehr Crafts gehen diesen Weg."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "Jeder Zug beim Rollen. Die Schritte mit der Brüchigen Sphäre kommen danach, im Plan. Jeder Pfeil ist ein Ergebnis eines Zugs: je dicker, desto mehr Crafts gehen diesen Weg.",
+ "any mod, to take off later": "irgendein Mod, der später wieder entfernt wird",
+ "any prefix, to take off later": "irgendein Präfix, das später wieder entfernt wird",
+ "any suffix, to take off later": "irgendein Suffix, das später wieder entfernt wird",
+ "removing that mod": "diesen Mod entfernen",
+ "Can have {n} additional Crafted Modifier": "Kann {n} zusätzlichen angefertigten Modifikator haben",
+ "Has {n} Charm Slot": "Hat {n} Phiolen-Platz",
+ "random": "zufällig"
 }

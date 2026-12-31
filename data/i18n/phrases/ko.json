@@ -120,6 +120,7 @@
  "Rolled: now lock it in": "굴림 완료: 이제 고정하세요",
  "this item starts": "이 아이템의 시작",
  "Junk: low {mod} (blocks yours)": "잡옵: 낮은 {mod} (원하는 옵션을 막음)",
+ "Junk: {mod} (blocks yours)": "잡옵: {mod} (원하는 옵션을 막음)",
  "+1 Suffix Modifier allowed (crafted)": "+1 접미어 옵션 허용 (제작)",
  "+1 Prefix Modifier allowed (crafted)": "+1 접두어 옵션 허용 (제작)",
  "Increased Effect of Suffixes (crafted, not wanted)": "접미어 효과 증가 (제작, 원하지 않음)",
@@ -938,5 +939,12 @@
  "Roll done": "굴리기 완료",
  "roll done": "굴리기 완료",
  "then: the Fracturing Orb": "다음: 분열의 오브",
- "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "굴리기의 모든 행동입니다. 분열의 오브 단계는 그다음에 계획에 나옵니다. 화살표는 행동의 결과이며, 굵을수록 그쪽으로 가는 제작이 많습니다."
+ "Every move of the roll. The Fracturing Orb’s steps come after it, in the plan. Each arrow is a result of a move: the thicker, the more crafts go that way.": "굴리기의 모든 행동입니다. 분열의 오브 단계는 그다음에 계획에 나옵니다. 화살표는 행동의 결과이며, 굵을수록 그쪽으로 가는 제작이 많습니다.",
+ "any mod, to take off later": "아무 옵션 (나중에 제거)",
+ "any prefix, to take off later": "아무 접두어 (나중에 제거)",
+ "any suffix, to take off later": "아무 접미어 (나중에 제거)",
+ "removing that mod": "그 옵션 제거",
+ "Can have {n} additional Crafted Modifier": "제작 옵션을 {n}개 더 가질 수 있음",
+ "Has {n} Charm Slot": "호신부 슬롯 {n}개",
+ "random": "무작위"
 }

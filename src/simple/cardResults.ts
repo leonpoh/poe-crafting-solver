@@ -4,7 +4,7 @@
 import type { EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import { changesBetween } from '../lib/policyPath.ts';
 import { isReforge } from '../lib/stateWords.ts';
-import { didNoWanted, didOfMods, goKey, landedTexts, landsOrLoses, removedTexts, rollWords, startsAnew, unlevelledDid, type Did, type End, type Go } from './cardFacts.ts';
+import { didNoWanted, didOfMods, goKey, landedTexts, landsOrLoses, removedTexts, rollWords, startsAnew, tradedSide, unlevelledDid, type Did, type End, type Go } from './cardFacts.ts';
 import { inWayOf, modsOf, ruinedAlike } from './cardRows.ts';
 import { moveName, onOwnItem, partWords, wantedCount } from './cardWords.tsx';
 import { asMade } from './essenceCarried.ts';
@@ -12,13 +12,13 @@ import { foldUseless, keptOf, ownWords, roomSide, type BoneEnd } from './fullBon
 import { levelNotes, lowRollNotes } from './junkLevels.ts';
 import { junkLevelsOf } from './keyLevels.ts';
 import { lockMoves, type Move } from './lockGroups.tsx';
-import { blocksWanted, copiedBy, foldFinishes, isSpare, leftover, lowLine, namedOn, numberless, spareLine } from './lowRoll.ts';
+import { blocksWanted, copiedBy, foldFinishes, inWayLine, isSpare, leftover, lowLine, namedOn, numberless, spareLine } from './lowRoll.ts';
 import { markAdded, removedLines, type MiniLine } from './MiniCard.tsx';
 import { keptAfter, NONE, type KeptRules } from './ownKept.ts';
 import { alikeDrawn, perWanted, type FinishOf, type RealFinish } from './realFinish.ts';
 import { lacking } from './resultNotes.tsx';
 import { rowWords } from './rowWords.ts';
-import { isCarved, isLocked, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
+import { allowedWords, capOn, craftedJunkWords, isCarved, isLocked, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
 import { copyKept, landedAgain, markedAlike } from './twinNames.ts';
 import { saysUnwanted, unwantedLine, type CrossedOut } from './unwantedWords.ts';
 import type { WhyResult } from './why.ts';
@@ -294,6 +294,10 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     const lines = alch ? bySide([...now.map((l) => ({ ...l, added: true })), ...was.map((l) => ({ ...l, removed: true }))])
       : bySide(copyKept([...newAtLevel(markAdded(was, now, true, reforge), saysLevel(lead) ? did : undefined), ...removedLines(was, now, true, reforge)], was, now));
     if (!alch && !reforge && !lines.some((l) => l.added || l.removed)) {
+      // A mod in the way and plain junk are drawn alike, and the words say one came off and the other landed.
+      const traded = tradedSide(r.did), junk = (l: MiniLine): boolean => l.side === traded && l.k === 'junk' && !l.fractured && !l.crafted;
+      const [off, on] = [was, lines].map((ls) => ls.filter(junk).at(-1));
+      if (traded && off && on) return bySide([...lines.map((l) => (l === on ? { ...l, added: true } : l)), { ...off, removed: true }]);
       const swap = levelSwap(before, lines), to = r.item;
       // The two names the other way round, not a junk mod that landed at another level.
       const turned = (to.desecratedTarget !== lead.node.desecratedTarget || to.fracturedTarget !== lead.node.fracturedTarget);
@@ -332,7 +336,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
       // A bone on a full item does the same.
       if (/Chaos/i.test(by(r).use) || roomBy(r)) {
         for (const side of ['prefix', 'suffix'] as const) {
-          const cap = side === 'prefix' ? caps.prefixes : caps.suffixes;
+          const cap = capOn(caps, side, lead.node);
           if (lines.filter((l) => l.side === side).length <= cap) continue;
           const loose = (l: MiniLine) => l.side === side && (l.k === 'junk' || l.k === 'low') && !l.crafted;
           const lowOf = new Set(until.filter((m) => sideOf.get(m) === side && landed!.includes(m)).map((m) => lowLine(look, m, named)));
@@ -377,7 +381,7 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     for (const side of ['prefix', 'suffix'] as const) {
       const used = (ls: readonly MiniLine[]) => ls.filter((l) => l.side === side).length;
       const want = lacks.filter((g) => g.every((x) => x.type === side));
-      const cap = (side === 'prefix' ? caps.prefixes : caps.suffixes) + (to.allowedMod && to.allowedMod !== side ? 1 : 0);
+      const cap = capOn(caps, side, to);
       const free = cap - used(now);
       if ((!held && used(now) <= used(was)) || free >= want.length) continue;
       // Named where it is one: with two missing it named the first, as if the other still fitted (2026-12-30).
@@ -551,20 +555,20 @@ export function linesReader(look: ItemLook, named: (w: readonly string[]) => str
     // A Desecration can land a wanted mod below its tier: that low roll is the item's desecrated mod (green),
     // and the reason a plan reaches for the Omen of Light (a player's report, 2026-11-20).
     ...n.blocked.map((x, i) => ({ id: lowId(x), t: lowLine(look, modWords(x.text), named, x.type), k: 'low' as const, side: x.type, ...(!look.anyTier?.(modWords(x.text), x.type) && (blocksWanted(x, lacks, look.families) || finishOf?.blocks?.(n.key, x.text) === true) ? { blocks: true } : {}), ...(levels ? { note: lowRollNotes(n, look, keepsLow)[i] } : {}), ...(isCarved(n, x) ? { desecrated: true } : {}), ...(isLocked(n, x) || n.fracturedAlso?.includes(x.text) ? { fractured: true } : {}) })),
-    ...junkLines(n, 'prefix', levels ? levelNotes(n, 'prefix', look) : [], look.later === 'prefix' ? nextPart : 0, copyName),
-    ...junkLines(n, 'suffix', levels ? levelNotes(n, 'suffix', look) : [], look.later === 'suffix' ? nextPart : 0, copyName),
+    ...junkLines(n, 'prefix', levels ? levelNotes(n, 'prefix', look) : [], look.later === 'prefix' ? nextPart : 0, copyName, finishOf?.wayOf),
+    ...junkLines(n, 'suffix', levels ? levelNotes(n, 'suffix', look) : [], look.later === 'suffix' ? nextPart : 0, copyName, finishOf?.wayOf),
     ...lockedOn(n, look),
     // A jewel's crafted mod from Potent Liquid Contempt: it takes a slot on its side and opens one on the other,
     // and it comes fractured (comesFractured.ts): nothing takes it off, so it is drawn locked.
-    ...(n.allowedMod ? [{ t: n.allowedMod === 'prefix' ? '+1 Suffix Modifier allowed (crafted)' : '+1 Prefix Modifier allowed (crafted)', k: 'junk' as const, side: n.allowedMod, crafted: true, fractured: true }] : []),
+    ...(n.allowedMod ? [{ t: allowedWords(n.allowedMod), k: 'junk' as const, side: n.allowedMod, crafted: true, fractured: true }] : []),
     // The Mark's side is not tracked (the bone's side is free either way), so it is drawn without one.
     ...(n.abyssMark ? [{ t: MARK_LINE, k: 'junk' as const, crafted: true }] : []),
-    ...(n.craftedJunk ? [{ t: n.craftedJunk === 'prefix' ? 'Increased Effect of Suffixes (crafted, not wanted)' : 'Increased Effect of Prefixes (crafted, not wanted)', k: 'junk' as const, side: n.craftedJunk, crafted: true }] : []),
+    ...(n.craftedJunk ? [{ t: craftedJunkWords(n.craftedJunk), k: 'junk' as const, side: n.craftedJunk, crafted: true }] : []),
   ]); };
 }
 
-/** One side's junk lines: wanted mods of another kind in the way first, then plain junk, each with its level note. */
-function junkLines(n: EnginePolicyNode, side: 'prefix' | 'suffix', notes: readonly string[], later = 0, copyName: (n: EnginePolicyNode, x: PolicyMod) => string | undefined = () => undefined): MiniLine[] {
+/** One side's junk lines: the mods in the way first, by name, then plain junk, each with its level note. */
+function junkLines(n: EnginePolicyNode, side: 'prefix' | 'suffix', notes: readonly string[], later = 0, copyName: (n: EnginePolicyNode, x: PolicyMod) => string | undefined = () => undefined, wayOf?: FinishOf['wayOf']): MiniLine[] {
   // A split craft's first step aims for one side only: a mod on the other side may be one you want, and the next
   // step works on that side. Calling it junk read as if a fire resistance you asked for were thrown away (2026-12-09).
   const word = later ? partWords(side, later) : side === 'prefix' ? 'Junk prefix' : 'Junk suffix';
@@ -573,13 +577,18 @@ function junkLines(n: EnginePolicyNode, side: 'prefix' | 'suffix', notes: readon
   // A Fracturing Orb can lock a mod in the way too: the solver names that one, where plain junk is only a side.
   const locked = (i: number): boolean => { const x = inWay[i]?.text; return x !== undefined && (n.fracturedTarget === x || n.fracturedAlso?.includes(x) === true); };
   const all = obstacles + (side === 'prefix' ? n.junkPrefixes : n.junkSuffixes);
+  const facts = inWay.map((x) => wayOf?.(n.key, x));
+  // The bone's junk is the one in the way where the plan says so, else the last plain one.
+  const bones = facts.findIndex((f) => f?.carved), carved = bones >= 0 ? bones : all - 1;
   return Array.from({ length: all }, (_, i) => {
     // A fractured junk mod never leaves, so no note on where Whittling puts it.
     const note = i >= obstacles && !(n.fracturedJunk === side && i === obstacles) ? notes[i - obstacles] : undefined;
-    const copy = i < obstacles ? copyName(n, inWay[i]!) : undefined;
+    const copy = i < obstacles ? copyName(n, inWay[i]!) : undefined, way = i < obstacles && copy === undefined ? inWay[i]! : undefined;
     return {
-      t: copy !== undefined ? spareLine(copy) : note && !later ? `${word} (${note})` : word, k: 'junk' as const, side, ...(copy !== undefined ? { spare: copy } : {}), ...(later && i >= obstacles ? { later: true } : {}), ...(note && later ? { note } : {}),
-      ...(n.desecratedJunk === side && i === all - 1 ? { desecrated: true } : {}),
+      t: copy !== undefined ? spareLine(copy) : way ? inWayLine(way.text) : note && !later ? `${word} (${note})` : word, k: 'junk' as const, side,
+      ...(copy !== undefined ? { spare: copy } : {}), ...(way ? { id: `in the way ${way.text}`, inWay: true, ...(facts[i]?.blocks ? { blocks: true } : {}) } : {}),
+      ...(later && i >= obstacles ? { later: true } : {}), ...(note && later ? { note } : {}),
+      ...(n.desecratedJunk === side && i === carved ? { desecrated: true } : {}),
       ...((n.fracturedJunk === side && i === obstacles) || locked(i) ? { fractured: true } : {}),
     };
   });

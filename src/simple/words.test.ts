@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { EngineMarkovResult, EnginePlan, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes';
 import { EN } from '../lib/i18n.ts';
-import { LADDER_CARDS, actionWords, chanceWords, itemsOf, lowerFirst, matchesSearch, playsFracturingOrb, recipeLines, shoppingList, walkthrough, aimsIn, modWords } from './words.ts';
+import { LADDER_CARDS, actionWords, chanceWords, itemsOf, lowerFirst, matchesSearch, playsFracturingOrb, recipeLines, shoppingList, walkthrough, aimsIn, modWords, wordLines } from './words.ts';
 
 describe('the mod search', () => {
   it('matches every word, in any order', () => {
@@ -29,7 +29,13 @@ describe('a fixed recipe', () => {
     expect(aims('+# to maximum Life')).toBe('+(200–224) to maximum Life');
     expect(aims('++# to maximum Life  ++#% to Fire Resistance')).toBe('+(200–224) to maximum Life and +(36–40)% to Fire Resistance');
     expect(aims('+# to maximum Life + +#% to Fire Resistance')).toBe('+(200–224) to maximum Life + +(36–40)% to Fire Resistance');
-    expect(aims('any prefix — a throwaway for the next step to remove')).toBe('any prefix — a throwaway for the next step to remove');
+    // A mod rolled only to be taken off, and the steps that take one off: "Aims for removes the throwaway" (2026-12-31).
+    expect(aims('any prefix — a throwaway for the next step to remove')).toBe('any prefix, to take off later');
+    expect(aims('any modifier — a throwaway, annulled off below')).toBe('any mod, to take off later');
+    expect(aims('removes the throwaway')).toBe('removing that mod');
+    expect(aims('removes the throwaway suffix')).toBe('removing that mod');
+    expect(aims('removes +# to maximum Life')).toBe('removing +X to maximum Life');
+    expect(aims('++# to maximum Life  −the throwaway prefix (random)')).toBe('+(200–224) to maximum Life and removing that mod (random)');
   });
 });
 
@@ -276,4 +282,12 @@ describe('a result after "If", in the list of every outcome', () => {
       'Nothing that helps — the item counts the same as before', 'Every mod the reforge makes is fractured'].map((t) => lowerFirst(t).slice(0, 4))).toEqual(['two ', 'a pr', 'the ', 'the ', 'this', 'noth', 'ever']);
     for (const t of ['The final bolt of Crossbow Attacks inflicts Bleeding on Hit lands', 'Adds X to Y Fire Damage lands', 'Life lands']) expect(lowerFirst(t)).toBe(t);
   });
+});
+
+// A bone's "+# to Strength and Intelligence" was split at its own "and" and drawn "+X to Strength, Intelligence" (2026-12-31).
+it('a mod\'s words are split into its lines, never at an "and" of its own', () => {
+  const mods = [{ text: '+# to Strength and Intelligence' }, { text: '#% more Spell Damage\nMinions deal #% increased Damage' }, {}];
+  expect(wordLines(modWords(mods[0]!.text!), mods)).toEqual(['+X to Strength and Intelligence']);
+  expect(wordLines(modWords(mods[1]!.text!), mods)).toEqual(['X% more Spell Damage', 'Minions deal X% increased Damage']);
+  expect(wordLines('+X to Strength and Dexterity', mods)).toEqual(['+X to Strength and Dexterity']);
 });

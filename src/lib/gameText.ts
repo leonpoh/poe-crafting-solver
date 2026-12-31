@@ -38,7 +38,7 @@ interface Template { readonly re: RegExp; readonly names: readonly string[]; rea
 
 function compile(phrases: Phrases): { exact: Map<string, string>; templates: Template[] } {
   const exact = new Map<string, string>();
-  const templates: Template[] = [];
+  const templates: (Template & { readonly fixed: number })[] = [];
   for (const [en, to] of Object.entries(phrases)) {
     if (en.startsWith('@')) continue;
     if (!/\{\w+\}/.test(en)) { exact.set(en, to); continue; }
@@ -47,12 +47,14 @@ function compile(phrases: Phrases): { exact: Map<string, string>; templates: Tem
       const m = /^\{(\w+)\}$/.exec(part);
       if (!m) return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       names.push(m[1]!);
-      return '(.+?)';
+      // A count is never the start of a sentence and its number: "Next: 3 Orbs of Annulment" is "Next:" and a move, not "{n} Orbs of
+      // Annulment", which Korean and Japanese write number last ("소멸의 오브 다음: 3개", "after the Orb of Annulment: 3", 2026-12-31).
+      return m[1] === 'n' ? '((?:(?!: ).)+?)' : '(.+?)';
     }).join('');
-    templates.push({ re: new RegExp(`^${src}$`, 's'), names, to });
+    templates.push({ re: new RegExp(`^${src}$`, 's'), names, to, fixed: en.replace(/\{\w+\}/g, '').length });
   }
   // The most specific sentence first: the one with the most fixed words.
-  templates.sort((a, b) => b.re.source.replace(/\(\.\+\?\)/g, '').length - a.re.source.replace(/\(\.\+\?\)/g, '').length);
+  templates.sort((a, b) => b.fixed - a.fixed);
   return { exact, templates };
 }
 
@@ -194,6 +196,12 @@ export function makeTextTranslator(game: GameData | undefined, phrases: Phrases 
       const row = s.split(' · ');
       if (row.length > 1 && row.every((x) => RESULT.test(x))) {
         const said = all(row, depth);
+        if (said) return said.join(phrases?.['@dot'] ?? ' · ');
+      }
+      // An item that holds only a mod in the way ("Magic · Life is below the tier you asked"): its rarity is no part of the mod's name.
+      const kind = /^(Magic|Rare) · ([^;·]+ (?:is below the tier you asked|blocks a mod you want|is not one you asked for))$/s.exec(s);
+      if (kind) {
+        const said = all([kind[1]!, kind[2]!], depth);
         if (said) return said.join(phrases?.['@dot'] ?? ' · ');
       }
       const low = LOW.get(s);

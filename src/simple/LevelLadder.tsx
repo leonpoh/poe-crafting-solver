@@ -10,7 +10,7 @@ import { flushSync } from 'react-dom';
 import type { EnginePolicyNode } from '../lib/engineTypes.ts';
 import type { Level, WalkStep } from './words.ts';
 import { aimsIn, besideBone, chanceWords, effectOf, isStartOver, lockEffect, modWords, wrongLock } from './words.ts';
-import { cardOf, cardOfLines, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
+import { capOn, cardOf, cardOfLines, lockedOn, type Caps, type ItemLook } from './StateStrip.tsx';
 import { ItemCard } from './ItemCard.tsx';
 import { useI18n } from './I18n.tsx';
 import { BuyButton, BuyPanel, useBuyAgain } from './BuyInstead.tsx';
@@ -79,7 +79,7 @@ export function Shape({ node, caps, look }: { node: EnginePolicyNode; caps: Caps
       ...Array.from({ length: t === 'prefix' ? node.junkPrefixes : node.junkSuffixes }, () => 'junk'),
       ...(look ? lockedOn(node, look) : []).filter((x) => x.side === t).map((x) => x.k),
     ];
-    while (cells.length < (t === 'prefix' ? caps.prefixes : caps.suffixes) + (node.allowedMod && node.allowedMod !== t ? 1 : 0)) cells.push('empty');
+    while (cells.length < capOn(caps, t, node)) cells.push('empty');
     return cells;
   };
   const words = (cells: string[]) => `${cells.filter((c) => c === 'want').length} wanted, ${cells.filter((c) => c === 'junk' || c === 'low').length} other, ${cells.filter((c) => c === 'empty').length} free`;
@@ -93,7 +93,7 @@ export function Shape({ node, caps, look }: { node: EnginePolicyNode; caps: Caps
   );
 }
 
-export function LevelLadder({ levels, steps, caps, look, icons, money, estimate, goal, idPrefix = 'lv', more = false, fracture, redo, tip: tipHere = true, stage = 0, plan = 0, finishOf, onNeed, notYours }: {
+export function LevelLadder({ levels, steps, caps, look, icons, money, together = (xs) => xs.map(money), estimate, goal, idPrefix = 'lv', more = false, fracture, redo, tip: tipHere = true, stage = 0, plan = 0, finishOf, onNeed, notYours }: {
   /**
    * Said on the first card while it is not drawn from the item the player finished the part before with, and whether the plan
    * starts over with theirs: said only above the ladder, it was off the screen the jump scrolls to (2026-12-30).
@@ -126,6 +126,8 @@ export function LevelLadder({ levels, steps, caps, look, icons, money, estimate,
   look: ItemLook;
   icons: (label: string) => ReactNode;
   money: (exalts: number) => string;
+  /** Costs read side by side, all in one unit (money.ts `moneyTogether`). */
+  together?: (exalts: readonly number[]) => readonly string[];
   estimate: boolean;
 }) {
   const unwanted = useContext(UnwantedWords);
@@ -424,7 +426,7 @@ export function LevelLadder({ levels, steps, caps, look, icons, money, estimate,
     <ol className="lv" ref={box}>
       {levels.map((L, li) => (
         <LevelBand key={L.have} goal={goal} madeOn={madeOn} ownOn={ownOn} rules={rules} part={stage} buy={plan === 0} idp={idPrefix} spots={spots} trail={trail} more={more} fracture={fracture} redo={redo} finishOf={finishOf} onEnd={onEnd} L={L} li={li} last={li === levels.length - 1} all={steps} total={total} named={named} lockIn={startLock} lockFirst={`${lastNo}.${lastRows + 1}`}
-          levelOfStep={levelOfStep} spotOfStep={spotOfStep} notedSpots={notedSpots} twinOf={twinOf} keepsLow={keepsLow} moveAt={moveAt} nextPart={nextPart} caps={caps} look={look} icons={icons} money={money} estimate={estimate} />
+          levelOfStep={levelOfStep} spotOfStep={spotOfStep} notedSpots={notedSpots} twinOf={twinOf} keepsLow={keepsLow} moveAt={moveAt} nextPart={nextPart} caps={caps} look={look} icons={icons} money={money} together={together} estimate={estimate} />
       ))}
       {lockIn && locks.length > 0 && (
         <LockInBand cards={locks} spots={lockSpots} cur={cur ?? (levels.length === 0 ? lockSpots[0] : undefined)} whole={whole} no={lastNo} idp={idPrefix} look={look} caps={caps} icons={icons} part={stage} level={levels.length}
@@ -530,7 +532,7 @@ const anewWords = (from: EnginePolicyNode, to: EnginePolicyNode | undefined): st
 /** What to take for that start: a white base, or what the plan makes or buys again (`REDO_WORDS`, stageSpec.ts). */
 const againWords = (redo: string, base: string): string => (/^redo parts? 1/.test(redo) ? `Take a new white ${base}.` : `${redo.charAt(0).toUpperCase()}${redo.slice(1)}.`);
 
-function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onEnd, part, buy, idp, spots, trail, more, fracture, redo, L, li, last, all, total, named, levelOfStep, spotOfStep, notedSpots, twinOf, keepsLow, caps, look, icons, money, estimate, lockIn, lockFirst }: {
+function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onEnd, part, buy, idp, spots, trail, more, fracture, redo, L, li, last, all, total, named, levelOfStep, spotOfStep, notedSpots, twinOf, keepsLow, caps, look, icons, money, together, estimate, lockIn, lockFirst }: {
   /** The mods an essence made in the part before that an item still holds (essenceCarried.ts). */
   madeOn: (n: EnginePolicyNode) => MiniLine[]; ownOn: (n: EnginePolicyNode) => ReadonlySet<string>; rules: KeptRules;
   moveAt: ReadonlyMap<string, string>; nextPart: number;
@@ -542,7 +544,7 @@ function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onE
   lockIn?: ((item: LockItem) => void) | undefined; lockFirst?: string;
   levelOfStep: (n: number) => number;
   spotOfStep: ReadonlyMap<number, string>; notedSpots: ReadonlySet<string>; twinOf: (n: EnginePolicyNode) => WalkStep | undefined; keepsLow: boolean;
-  caps: Caps; look: ItemLook; icons: (label: string) => ReactNode; money: (x: number) => string; estimate: boolean;
+  caps: Caps; look: ItemLook; icons: (label: string) => ReactNode; money: (x: number) => string; together: (xs: readonly number[]) => readonly string[]; estimate: boolean;
 }) {
   const recipe = useRecipe();
   const unwanted = useContext(UnwantedWords);
@@ -954,7 +956,7 @@ function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onE
                   // A card standing for several look-alike items explains the one it draws.
                   // Behind Hinekora's Lock, the card names the results to use the orb on and the move to make instead.
                   const does = besideBone(lockEffect(lead, look.essence) ?? effectOf(lead.label), lead.node);
-                  const text = moveWhy({ node: lead.node, use, effect: does, money, nextUse: (l) => nextBestName(actionWords(l), lead, look), part: ofPart });
+                  const text = moveWhy({ node: lead.node, use, effect: does, money: together, nextUse: (l) => nextBestName(actionWords(l), lead, look), part: ofPart });
                   const cat = catalystsOf(lead.label);
                   return <><Why text={text}><b>{cat ? cat.orb : use}</b></Why>{cat && <CatalystSteps {...cat} lock={/Hinekora/.test(lead.label)} />}{does && (!recipe.on || locks || lead.label.endsWith(HINEKORA_LOCK)) && <span className="fl-effect">{does}</span>}</>;
                 })()}
@@ -976,7 +978,7 @@ function LevelBand({ goal, madeOn, ownOn, rules, moveAt, nextPart, finishOf, onE
                         // The chance's "why" button passes a plain click on: tapping the chance still follows the result.
                         {...(act ? { onClick: (e: MouseEvent) => { if (!(e.target as HTMLElement).closest('button:not(.why)')) act(); } } : {})}>
                         <div className="fl-pct">
-                          <Why text={chanceWhy({ r, part: ofPart, kind: toneIn(r), pct: pct(r.p), keeps: !!lead.node.keepsOne, lead: lead.node, others: lead.node.keepsOne ? mates(r).filter((x) => keeps(x).lost === keeps(r).lost) : rs, keep: (x) => keeps(x).name, money, why: roomWhy(r).trim() || undefined })}>{pct(r.p)}</Why>
+                          <Why text={chanceWhy({ r, part: ofPart, kind: toneIn(r), pct: pct(r.p), keeps: !!lead.node.keepsOne, lead: lead.node, others: lead.node.keepsOne ? mates(r).filter((x) => keeps(x).lost === keeps(r).lost) : rs, keep: (x) => keeps(x).name, money: together, why: roomWhy(r).trim() || undefined })}>{pct(r.p)}</Why>
                           {overCard(r) && <span className="fl-over-tag">Start over</span>}
                           {!recipe.on && <span className="fl-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, Math.max(2, r.p * 100))}%` }} /></span>}
                         </div>

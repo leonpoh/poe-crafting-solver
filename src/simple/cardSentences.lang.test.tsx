@@ -2,7 +2,7 @@
 // each piece is looked up alone (GameTextLayer.tsx). Until 2026-12-30 "Fracture here?" read "A Brüchige Sphäre (about".
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { makeTextTranslator, type GameData, type Phrases } from '../lib/gameText.ts';
+import { makeTextTranslator, rememberLow, type GameData, type Phrases } from '../lib/gameText.ts';
 import { FracturePanel } from './LevelLadder.tsx';
 import { LEFT_OUT } from './sharePlan.ts';
 import { SocketStep } from './SocketStep.tsx';
@@ -44,5 +44,22 @@ describe('a card\'s sentences are said in every language', () => {
   it('the button of a bought item that got the wrong mod locked, and why a saved plan is left out', async () => {
     const { container } = render(<><button type="button">Buy another</button><p>{LEFT_OUT}</p></>);
     expect(await left(container)).toEqual([]);
+  });
+
+  // In German the mod's own words end in a verb: "Fügt X bis X physischen Schaden hinzu doppelt" (2026-12-31).
+  it('a second copy of a mod, its note in brackets as a low roll\'s', async () => {
+    rememberLow('added Physical Damage', 'Adds (17–27) to (30–45) Physical Damage');
+    const said = async (l: (typeof LANGS)[number], s: string) => makeTextTranslator((await import(`../../data/i18n/game/${l}.json`)).default as GameData, (await import(`../../data/i18n/phrases/${l}.json`)).default as Phrases).say(s);
+    expect(await said('de', 'Junk: second added Physical Damage')).toBe('Ballast: Fügt X bis X physischen Schaden hinzu (doppelt)');
+    for (const l of ['de', 'fr', 'es', 'pt-BR', 'ru'] as const) for (const s of ['Junk', 'Unwanted']) expect(await said(l, `${s}: second added Physical Damage`)).toMatch(/ \(\p{L}[^()]*\)$/u);
+  });
+
+  // The fixed recipes' lines stayed in English in every language, as did these two lines of an item (2026-12-31).
+  it('a fixed recipe line that takes a mod off, and the lines the game data lacks', async () => {
+    for (const l of LANGS) {
+      const tr = makeTextTranslator((await import(`../../data/i18n/game/${l}.json`)).default as GameData, (await import(`../../data/i18n/phrases/${l}.json`)).default as Phrases);
+      for (const s of ['Aims for any mod, to take off later', 'Aims for any prefix, to take off later', 'Aims for any suffix, to take off later', 'Aims for removing that mod', 'Aims for +X to maximum Life and removing that mod (random)', 'Can have 1 additional Crafted Modifier', 'Has 1 Charm Slot'])
+        expect(tr.say(s), `${l}: ${s}`).not.toMatch(/\b(?:any|take|off|removing|that|and|random|have|Crafted Modifier|Has|Slot)\b/);
+    }
   });
 });

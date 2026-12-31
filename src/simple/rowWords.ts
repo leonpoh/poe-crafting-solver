@@ -18,7 +18,7 @@ export interface RowNames {
 
 /** An essence's mod reads like the rolled one: named without where it came from. */
 const plain = (t: string): string => t.replace(/ \((?:essence|crafted)\)$/, '');
-const asJunk = (l: MiniLine): string => (l.k === 'junk' && !l.later && l.side && (l.spare !== undefined || /^Junk (prefix|suffix)/.test(l.t)) ? `unwanted ${l.side}` : l.t);
+const asJunk = (l: MiniLine): string => (l.k === 'junk' && !l.later && l.side && (l.spare !== undefined || l.inWay || /^Junk (prefix|suffix)/.test(l.t)) ? `unwanted ${l.side}` : l.t);
 
 /** `shown`: the lines of the item the result leaves, as the card marks them. */
 export function rowWords(did: Did, shown: readonly MiniLine[], { name, look, cameOff, levels }: RowNames): string {
