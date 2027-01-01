@@ -201,4 +201,17 @@ describe('lines players pasted', () => {
     expect(read('+61 to spirit fractured', 'Body_Armours_str')).toEqual(read('+61 to spirit (fractured)', 'Body_Armours_str'));
     expect(read('+61 to spirit fractured', 'Body_Armours_str')).toEqual({ mods: ['BaseSpirit'], unread: [] });
   });
+
+  it('reads a guide’s remark on priority, "add level to", a list’s slowing potency and a line with the next item glued on (2027-01-01)', () => {
+    expect(read('- attack speed (low priority)', 'Bows')).toEqual({ mods: ['LocalIncreasedAttackSpeed'], unread: [] });
+    expect(read('add level to melee skills', 'Gloves_str')).toEqual(read('+ to level of all melee skills', 'Gloves_str'));
+    expect(read('add level to melee skills', 'Gloves_str')).toEqual({ mods: ['GlobalIncreaseMeleeSkillGemLevel'], unread: [] });
+    // Melee or attack: not said.
+    expect(read('- + to level of melee / attack', 'Gloves_str').unread).toHaveLength(1);
+    expect(read('6. #% increased slowing potency of debuffs on you', 'Boots_str')).toEqual(read('#% reduced slowing potency of debuffs on you', 'Boots_str'));
+    expect(read('#% reduced slowing potency of debuffs on you', 'Boots_str').unread).toEqual([]);
+    // With a number it says the opposite of what the modifier does.
+    expect(read('20% increased slowing potency of debuffs on you', 'Boots_str').unread).toHaveLength(1);
+    expect(read('25% chance to gain onslaught on killiitem class: daggers', 'Daggers').unread).toEqual([]);
+  });
 });

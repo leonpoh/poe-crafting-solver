@@ -26,6 +26,8 @@ export const MEANS: Readonly<Record<string, readonly string[]>> = {
   ice: ['ice', 'cold'], casting: ['cast'], resistencia: ['resistance'],
   // 2026-12-29.
   faster: ['faster', 'speed'], pyh: ['physical'],
+  // 2027-01-01. "energy she": "sheild", half typed.
+  allied: ['allies'], pys: ['physical'], pjy: ['physical'], she: ['shield'],
 };
 /** Words that say nothing about which modifier: they never rule one out. */
 export const FILLER = new Set(['flat', 'the', 'a', 'an', 'of', 'to', 'with', 'and', 'or', 'for', 'on', 'in', 'my', 'more', 'increased', 'increase', 'inc',

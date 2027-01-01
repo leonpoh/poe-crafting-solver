@@ -72,6 +72,14 @@ describe('a modifier search in the player’s own words', () => {
   it('knows "faster cast" and a slipped "phy" (2026-12-29)', () => {
     expect(searchTexts(texts('Wands'), 'faster cast')).toContain('#% increased Cast Speed');
     expect(searchTexts(texts('Rings'), 'pyh')).toContain('Adds # to 3 Physical Damage to Attacks');
+    // 2027-01-01.
+    for (const q of ['pys', 'pjy']) expect(searchTexts(texts('Rings'), q), q).toContain('Adds # to 3 Physical Damage to Attacks');
+    expect([...searchTexts(texts('Helmets_int'), 'energy she')]).toContain('#% increased Energy Shield');
+    for (const q of ['allird', 'allird in yo', 'allird in your presence deal']) {
+      const found = [...searchTexts(texts('Sceptres'), q)];
+      expect(found.length, q).toBeGreaterThan(0);
+      expect(found.every((t) => /Allies/.test(t)), q).toBe(true);
+    }
   });
   it('reads a pasted line only when it can mean one modifier', () => {
     const all = texts('Rings');

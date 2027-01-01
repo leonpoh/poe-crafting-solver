@@ -797,21 +797,29 @@ function Planner({ eng }: { eng: Engine }) {
   };
   /** The player pastes, or edits, the item they start from: its fractured mods are wanted, as nothing takes them off. */
   const pasteText = useRef(startText);
+  const takeLocks = (text: string): void => {
+    const r = readStart(eng, text, baseId, level, runes);
+    const next = wantLocked(named, lockedAdded, r, lockAsk(r));
+    if (next.targets !== named) setTargets(next.targets);
+    setLockedAdded(next.added);
+  };
+  // As the page is by then: a mod added while another language's words were loading went again when they came (2026-12-31).
+  const takeLocksNow = useRef(takeLocks);
+  useEffect(() => { takeLocksNow.current = takeLocks; });
   const changeStart = (text: string): void => {
     setStartText(text);
     pasteText.current = text;
     whenReadable(text, () => {
       // Another language's words can load after the next paste.
-      if (pasteText.current !== text) return;
-      const r = readStart(eng, text, baseId, level, runes);
-      const next = wantLocked(named, lockedAdded, r, lockAsk(r));
-      if (next.targets !== named) setTargets(next.targets);
-      setLockedAdded(next.added);
+      if (pasteText.current === text) takeLocksNow.current(text);
     });
   };
-  const readTarget = (text = targetText, onBase = effectiveBase, atLevel = effectiveLevel): void => {
+  const readTarget = (text: string): void => {
+    // Read here, not taken from the last render: the words that let the held item be read may have loaded since (2027-01-01).
+    const held = startMode === 'paste' ? readStart(eng, startText, baseId, level, runes) : null;
+    const onBase = held?.baseId ?? baseId, atLevel = held?.level ?? level;
     // A plain item held can't become one the Genesis Tree grew: a wanted copy's tree mods are then said to be unread.
-    const heldPlain = startMode === 'paste' && startReading?.baseId !== undefined && eng.data.bases.get(onBase)?.genesis === undefined;
+    const heldPlain = held?.baseId !== undefined && eng.data.bases.get(onBase)?.genesis === undefined;
     const r = readAgainstData(heldPlain ? withoutTree(eng.data) : eng.data, text, onBase, atLevel, runes);
     if (!r) { visitSteps.problem('unread'); setSolveError({ k: 'err.notItem' }); return; }
     setSolveError(null);
@@ -824,27 +832,33 @@ function Planner({ eng }: { eng: Engine }) {
     const said = runesInText(text, eng.data.bases.get(r.baseId ?? onBase));
     const header = readPastedItem(eng.data, text) !== null;
     const needed = runesOfMods(eng.data.mods, r.rows.flatMap((row) => row.modId ?? row.assumed?.modId ?? []));
-    setRunes([...new Set([...said, ...runes.filter((id) => !header || needed.includes(id))])]);
+    const socketed = [...new Set([...said, ...runes.filter((id) => !header || needed.includes(id))])];
+    setRunes(socketed);
     // A line the text leaves open (two mods print it alike) still becomes a target, as its first
     // candidate (`PasteRow.assumed`): the player sees it in the list and can swap it.
     // Potent Liquid Contempt's "+1 allowed" mod is a means, not a target: no plan aims for it, so it is said to be unread.
     const wanted = r.rows.filter((row) => row.modId === undefined || (row.modId !== ALLOWED_SUFFIX_MOD && row.modId !== ALLOWED_PREFIX_MOD));
     const settled = wanted.filter((row) => row.assumed);
     // An essence mod that also rolls is listed (and kept) as the rolled one; the solve asks for either.
-    const list = [...mods.prefixes, ...mods.suffixes];
+    // Looked for on the base the paste brings along: on the one picked before, a ring's Essence Life found no rolled one (2027-01-01).
+    const on = offeredMods(eng.data, startMode === 'white' && r.baseId ? r.baseId : onBase, socketed);
+    const list = [...on.prefixes, ...on.suffixes];
     const asked: Target[] = settled.map((row) => {
       const t = { modId: row.assumed!.modId, tierDisplay: row.tierDisplay ?? row.assumed!.best };
-      const mod = modById.get(t.modId);
+      const mod = list.find((m) => m.id === t.modId);
       const twin = mod?.source === 'essence' ? twinOf(mod, list) : undefined;
       const tier = mod && twin ? twinTier(mod, t.tierDisplay, twin) : undefined;
       return twin && tier !== undefined ? { modId: twin.id, tierDisplay: tier } : t;
     });
     // The item it is made from keeps its fractured mods, whether or not the pasted target has them.
-    const withLocks = startMode === 'paste' ? wantLocked(asked, [], startReading, lockAsk(startReading)) : { targets: asked, added: [] };
+    const withLocks = startMode === 'paste' ? wantLocked(asked, [], held, lockAsk(held)) : { targets: asked, added: [] };
     setTargets(withLocks.targets); setLockedAdded(withLocks.added);
     // Say which lines were not read, rather than leave them off the list in silence.
     setUnread([...r.unresolved, ...r.rows.filter((row) => !row.assumed || !wanted.includes(row)).map((row) => row.lines.join(' / '))]);
   };
+  // As the page is by then, as `takeLocksNow`.
+  const readTargetNow = useRef(readTarget);
+  useEffect(() => { readTargetNow.current = readTarget; });
 
   const [picked, setPicked] = useState<string[]>([]);
   const groupable = picked.length >= 2 && new Set(picked.map((id) => sideOf(id))).size === 1;
@@ -2837,7 +2851,7 @@ function Planner({ eng }: { eng: Engine }) {
             <b>{T.t('s2.unreadTitle')}</b> {unread.join(' · ')}. {T.t('s2.unreadBody')}
           </div>
         )}
-        <div className="s-row"><button className="s-secondary" onClick={() => whenReadable(targetText, () => readTarget())} disabled={!targetText.trim()}>{T.t('s2.read')}</button></div>
+        <div className="s-row"><button className="s-secondary" onClick={() => whenReadable(targetText, () => readTargetNow.current(targetText))} disabled={!targetText.trim()}>{T.t('s2.read')}</button></div>
         <div className="s-search-row">
           <input className="s-search" data-jump-first type="text" placeholder={T.t('s2.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           <button type="button" className="s-secondary" aria-expanded={browseMods} onClick={() => setBrowseMods(!browseMods)}>{T.t(browseMods ? 'browse.close' : 'browse.open')}</button>

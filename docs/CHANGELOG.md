@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a finished item read while your own item's language loads (2027-01-01)
+
+- **An item you own and a finished item pasted one after the other in another language are now both read in full.** When "Read these mods" was pressed
+  before that language's words had loaded, your item's fractured modifier went missing from the list, and bare modifier lines were read on the
+  base picked before instead of your item's.
+
+### Fixed: the cost of a pasted finished item no longer depends on the base picked before (2027-01-01)
+
+- **A finished item you paste under "The item you want" is now read the same whichever base was picked before.** Its base came along, but a modifier marked
+  "(crafted)" was listed as "From an essence only, never rolled" even where that base can roll it, so parts of the plan never tried to. A Sapphire Ring
+  with such a Life, a Mana and two resistances cost about 25 divine orbs with a bow picked before, and about 12 with the ring picked.
+
+### Fixed: mods changed while a pasted item in another language loads (2026-12-31)
+
+- **What you do to your list of mods right after pasting an item in another language now stays.** The page first loads that language's words, and when they
+  came it put the item's fractured modifier into your list as it was when you pasted: a mod added meanwhile was gone, and one taken out was back.
+
 ### Fixed: a Perfect Essence on an empty Rare item in the simulator (2026-12-31)
 
 - **The simulator now lets you use a Perfect Essence or Alloy on a Rare item with no modifiers.** It adds its own modifier and removes nothing, as

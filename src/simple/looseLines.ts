@@ -51,12 +51,20 @@ const OR_BETTER = /\s+or better$/i;
 const MARK_AFTER = /(?<=\d.*)\s+(fractured|desecrated|crafted)$/i;
 /** "x to y", the two numbers of a list's "# to #". */
 const X_TO_Y = /(?<=^|\s)x to y(?=\s)/i;
+/** A guide's own remark behind a modifier: "attack speed (low priority)". */
+const PRIORITY = /\s*\((?:low|medium|high|top|lowest|highest) priority\)$/i;
+/** A second item pasted right behind the last line of the first: "… on killiItem Class: Daggers". */
+const NEXT_ITEM = /(?<=\S)\s*item class:.*$/i;
+/** "add level to melee skills": a level is the "+# to Level of" of the game. */
+const ADD_LEVEL = /^add(?:s|ed)?\s+(?=levels?\s+(?:to|of)\b)/i;
+/** A list's "#% increased Slowing Potency": the game only has it reduced. With a number it would say the opposite, so only for "#". */
+const SLOWING = /^#% increased (?=slowing potency of debuffs on you$)/i;
 /** `41-45%` or `41% - 45%`, a range written without the game's brackets. */
 const BARE_RANGE = /(^|[\s+])\+?(\d+(?:\.\d+)?)%?\s*[-–—]\s*(\d+(?:\.\d+)?)(%?)(?=\s)/;
 
 /** One pasted line with what a site or a person puts around a modifier taken off. */
 export function bareLine(line: string): string {
-  let l = line.trim().replace(BULLET, '').replace(OR_BETTER, '');
+  let l = line.trim().replace(BULLET, '').replace(NEXT_ITEM, '').replace(OR_BETTER, '').replace(PRIORITY, '').replace(ADD_LEVEL, '').replace(SLOWING, '#% reduced ');
   l = l.replace(SIDE_LABEL, '').replace(TIER_BEFORE, '').replace(TIER_AFTER, '').replace(LOCAL, '').replace(MARK_AFTER, ' ($1)').replace(X_TO_Y, '# to #');
   return l.replace(BARE_RANGE, (_m, before: string, lo: string, hi: string, unit: string) => `${before}(${lo}-${hi})${unit}`).trim();
 }
