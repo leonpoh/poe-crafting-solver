@@ -18,6 +18,7 @@ import { blocksWanted, copiedBy, foldFinishes, inWayLine, isSpare, leftover, low
 import { changedLines, nameOf } from './lineChanges.ts';
 import type { MiniLine } from './MiniCard.tsx';
 import { keptAfter, NONE, pastedOn, type KeptRules } from './ownKept.ts';
+import { isBloodforged } from './positions.ts';
 import { alikeDrawn, perWanted, realIn, type FinishOf, type RealFinish } from './realFinish.ts';
 import { lacking } from './resultNotes.tsx';
 import { rowWords } from './rowWords.ts';
@@ -411,9 +412,12 @@ export function cardReader(x: LevelFacts, lead: WalkStep, ri: number) {
     // A low roll of the mod itself is its own reason, said in its own words.
     const low = lowLanded(to, r);
     const lacks = lacking(goal, to, finishOf?.slots?.(to.key)).filter((g) => !g.some((x) => low.some((y) => sameMod(x, y))));
+    // A Bloodvial puts its mod on in place of a junk suffix, never on an item with a fractured or a desecrated mod (`bloodmarkOutcomes`): it
+    // needs no free slot, and a card said two mods had one slot left above "Next: Bloodvial of Sevira on a junk suffix" (2027-01-01).
+    const vial = !to.desecratedJunk && !to.desecratedTarget && !now.some((l) => l.fractured) && now.some((l) => l.side === 'suffix' && l.k !== 'want');
     for (const side of ['prefix', 'suffix'] as const) {
       const used = (ls: readonly MiniLine[]) => ls.filter((l) => l.side === side).length;
-      const want = lacks.filter((g) => g.every((x) => x.type === side));
+      const want = lacks.filter((g) => g.every((x) => x.type === side) && !(vial && g.every((x) => x.id !== undefined && isBloodforged(x.id))));
       const cap = capOn(caps, side, to);
       const free = cap - used(now);
       if ((!held && used(now) <= used(was)) || free >= want.length) continue;

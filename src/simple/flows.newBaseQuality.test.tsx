@@ -23,7 +23,9 @@ it('says to raise each new white base when the pasted item needs no quality itse
   const card = screen.getByTestId('quality-new');
   expect(card).toHaveTextContent(/Each new base: raise it to 20% quality/);
   expect(card).toHaveTextContent(/about 12 × Blacksmith's Whetstone/);
-  // Its cost is all the quality the page counts: the pasted bow needs none.
+  // It is all in the part's list, with the bases it goes on: the pasted bow needs none.
   const all = /([\d.,]+ (?:ex|div)) in all/.exec(card.textContent ?? '')![1]!;
+  const line = [...document.querySelectorAll('.pc-items li')].find((x) => /Whetstone/.test(x.textContent))!;
+  expect(parseFloat(line.querySelector('.pc-cost')!.textContent)).toBeCloseTo(parseFloat(all), 1);
   expect(results()).toHaveTextContent(`Includes the quality (${all})`);
 }, 300_000);

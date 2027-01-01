@@ -2,7 +2,7 @@ import { beforeAll, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { EN } from '../lib/i18n.ts';
 import { I18nProvider } from './I18n.tsx';
-import { ClearBought, clearCard, withClearing } from './ClearBought.tsx';
+import { ClearBought, clearCard } from './ClearBought.tsx';
 
 const mod = { t: '30% increased Movement Speed', k: 'want' as const, side: 'prefix' as const };
 beforeAll(() => { Element.prototype.scrollIntoView = () => undefined; });
@@ -13,11 +13,6 @@ describe('a base bought already fractured', () => {
     expect(c.orbs).toEqual(['Orb of Annulment', 'Orb of Annulment', 'Orb of Annulment']);
     expect(c.from.lines).toHaveLength(4);
     expect(c.outs[0]!.item.lines.filter((l) => !l.removed)).toEqual([{ ...mod, fractured: true }]);
-  });
-  it('puts those orbs on the shopping list, for every base bought, with the ones the plan uses anyway', () => {
-    expect(withClearing([{ name: 'Chaos Orb', count: 4 }], 3)).toEqual([{ name: 'Chaos Orb', count: 4 }, { name: 'Orb of Annulment', count: 3 }]);
-    const two = withClearing([{ name: 'Orb of Annulment', count: 0.5 }, { name: 'New white base', count: 1 }], 3);
-    expect(two.find((x) => x.name === 'Orb of Annulment')!.count).toBe(6.5);
   });
   it('goes on to whatever the page draws after it', async () => {
     const lit = vi.fn();

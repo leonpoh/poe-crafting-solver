@@ -45,6 +45,20 @@ export function billOf(m: Pick<EngineMarkovResult, 'replay' | 'flux'>): readonly
 }
 
 /**
+ * A bill with one line a label. Two different moves can share one: every Perfect Essence is "Perfect Essence", so a staff wanting
+ * two had a line for each, and keeping the last alone listed 1.2 of them where the craft uses 2.5 (2027-01-01).
+ */
+function byLabel(bill: readonly Bought[]): Map<string, Bought> {
+  const out = new Map<string, Bought>();
+  for (const x of bill) {
+    const was = out.get(x.label);
+    const sum = (k: 'rerolls' | 'paidBefore') => (was?.[k] === undefined && x[k] === undefined ? {} : { [k]: (was?.[k] ?? 0) + (x[k] ?? 0) });
+    out.set(x.label, was ? { label: x.label, count: was.count + x.count, spent: was.spent + x.spent, ...sum('rerolls'), ...sum('paidBefore') } : x);
+  }
+  return out;
+}
+
+/**
  * Step 2's played-out crafts with what they buy counted from step 1's real endings, as its cost is: they were played from
  * the clean Rare, so junk step 1 leaves was in the cost and not in "What to buy" (`shiftFrom`). The spread of costs
  * moves by as much as the average does (`cost`: what the step costs from those endings; played from them, two jewels' nine in
@@ -68,7 +82,7 @@ export function replayFrom(data: PatchData, m: EngineMarkovResult, t: NonNullabl
   const rebased = (bill: readonly Bought[]): readonly Bought[] => (again
     ? bill.map((x) => (x.label === START_OVER && x.count > 0 ? { ...x, count: again.again, spent: (x.spent * again.again) / x.count } : x)) : bill);
   if (!shift) return by === 0 && !again ? undefined : { ...replay, spendByMove: rebased(replay.spendByMove) };
-  const spend = new Map(billOf(m)!.map((x) => [x.label, x]));
+  const spend = byLabel(billOf(m)!);
   let restart = replay.movesPerCraft.restart ?? 0;
   /** `omens`: what the Omens of Abyssal Echoes the bone uses cost more, or less; `bone`: what it costs without. */
   const add = (label: string, n: number, omens?: number, bone = 0): void => {

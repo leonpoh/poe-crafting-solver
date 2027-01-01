@@ -18,13 +18,7 @@ export function clearCard(mod: MiniLine, n: number): LockCard {
   };
 }
 
-/** The shopping list with those orbs in it: `n` for the first base, and for every other one the step buys. */
-export function withClearing(shop: readonly { readonly name: string; readonly count: number }[], n: number): { name: string; count: number }[] {
-  const bases = 1 + (shop.find((x) => x.name === 'New white base')?.count ?? 0);
-  const has = shop.some((x) => x.name === ANNUL);
-  return [...shop.map((x) => (x.name === ANNUL ? { ...x, count: x.count + n * bases } : { ...x })), ...(has ? [] : [{ name: ANNUL, count: n * bases }])]
-    .sort((a, b) => b.count - a.count);
-}
+/** The orb that takes them off, as a part's list names it. */
 export const ANNUL = 'Orb of Annulment';
 
 const ID = 'clear';

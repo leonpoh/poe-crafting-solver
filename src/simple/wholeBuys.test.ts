@@ -2,6 +2,7 @@
 // were listed as 1 of each beside "start over: redo step 1" about 7 times in step 2).
 import { describe, it, expect } from 'vitest';
 import type { EngineMarkovResult } from '../lib/engineTypes.ts';
+import { recostAnswer } from '../lib/checkAnswer.ts';
 import { newBases } from '../lib/qualityPlan.ts';
 import { runSolve, type SolveRequest } from '../lib/solve.ts';
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
@@ -10,6 +11,7 @@ import { redoCost, restartable } from './restartStep.ts';
 import { stepZeroCost, stepZeroPrices } from './fractureFirst.ts';
 import { carriedStep, endingsOf, indexEndings, landedEndings } from './carry.ts';
 import { billOf, replayFrom, wholeBuys } from './wholeBuys.ts';
+import { partCosts } from './partCosts.ts';
 import { movesOf, shoppingList } from './words.ts';
 
 const played = (spend: Record<string, number>, restart: number, white = false): EngineMarkovResult => ({
@@ -138,6 +140,38 @@ describe('what the steps of a craft buy together', () => {
     expect(billOf(shifted)!.filter((x) => x.label === 'Blazing Flux')).toHaveLength(1);
   });
 
+  // Every Perfect Essence is "Perfect Essence" in a plan's moves, so a staff wanting two had two lines of one name: part 2 kept the
+  // last alone (1.2 of them, where it uses 2.5), and a plan costed again priced both as one of the two (2027-01-01).
+  it('lists both Perfect Essences of a craft that wants two, and costs each at its own price', () => {
+    const eng = { data: loadShippedPatch('data/patches/0.5.0'), prices: loadFrozenPrices() };
+    const staff = (id: string, tierDisplay = 1) => ({ modId: `Quarterstaves/${id}`, tierDisplay });
+    const place = { baseId: 'Quarterstaves', level: 82 };
+    const [runes, excluded] = [['astrids-creativity'], ['desecrate']];
+    const phys = staff('LocalPhysicalDamagePercent', 6);
+    const s1 = runSolve(eng, { kind: 'lab', from: place, targets: [phys], runes, playOut: true, baseCost: 20, excluded, spare: { prefixes: 2, suffixes: 3 } });
+    const held: SolveRequest = { kind: 'item', item: { ...place, rarity: 'rare', prefixes: [phys], suffixes: [], runes }, targets: [phys, staff('PerfectEssence_IncreaseSocketedGemLevel'), staff('PerfectEssence_Onslaught')], runes, playOut: true, excluded, spare: { prefixes: 2, suffixes: 1 } };
+    const req = restartable(held, redoCost([s1], 20))!;
+    const answer = runSolve(eng, req);
+    const s2 = answer.markov;
+    const essences = (m: EngineMarkovResult) => billOf(m)!.filter((x) => x.label === 'Perfect Essence');
+    expect(essences(s2)).toHaveLength(2);
+    const list = (m: EngineMarkovResult, cost: number) => partCosts({ m, cost, prices: eng.prices }).find((x) => x.name === 'Perfect Essence')!;
+    const fresh = list(s2, s2.expectedCost);
+
+    const ends = landedEndings(endingsOf(s1.markov.routes!), s2.routes!);
+    const carried = carriedStep(s1.markov, s2)!;
+    const shifted = { ...s2, replay: replayFrom(eng.data, s2, s2.routes!, ends, indexEndings(s2.routes!, ends)!, undefined, carried.cost, carried.restart)! };
+    expect(essences(shifted).reduce((a, x) => a + x.count, 0)).toBeGreaterThan(2);
+    expect(billOf(shifted)!.reduce((a, x) => a + x.spent, 0) / carried.cost).toBeCloseTo(1, 1);
+
+    // Costed again at the same prices, its list is the fresh plan's.
+    const again = recostAnswer(eng, req, answer);
+    if (!again.ok) throw new Error(again.reason);
+    const same = list(again.answer.markov, again.answer.markov.expectedCost);
+    expect(same.count / fresh.count).toBeCloseTo(1, 2);
+    expect(same.cost! / fresh.cost!).toBeCloseTo(1, 2);
+  });
+
   // A body armour that made part 1 over six times listed 5 Fluxes, 18% past its cost: part 2 goes on with the resistance part 1
   // landed on, and only the finished item takes a Flux (2026-12-30).
   it('lists no Flux for a part 1 that part 2 throws away', () => {
@@ -162,5 +196,11 @@ describe('what the steps of a craft buy together', () => {
     const orbs = (m: EngineMarkovResult) => billOf(m)!.filter((x) => !/Flux|Start over/.test(x.label)).reduce((a, x) => a + x.spent, 0);
     const spent = orbs(s1.markov) * b.first + orbs(shifted) + of(b, 'New white base') * 18 + fluxes * flux;
     expect(Math.abs(spent / (s1.markov.expectedCost + carried.cost) - 1)).toBeLessThan(0.03);
+    // Part 2's own list takes the Flux part 1 paid for off again: without that line every other one is scaled to hide it.
+    const lines = partCosts({ m: shifted, cost: carried.cost, prices: eng.prices });
+    expect(lines.find((x) => x.back)?.cost).toBeLessThan(0);
+    expect(lines.reduce((a, x) => a + (x.cost ?? 0), 0) / carried.cost).toBeCloseTo(1, 1);
+    const over = (billOf(shifted)!.reduce((a, x) => a + x.spent, 0) + lines.find((x) => x.back)!.cost!) / carried.cost;
+    expect(Math.abs(over - 1)).toBeLessThan(0.05);
   });
 });

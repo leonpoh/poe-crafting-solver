@@ -65,6 +65,7 @@ body:has(.s-overlay) { padding-bottom: 0; }
 .s-overlay .s-best > .s-big,
 .s-overlay .s-best > .s-muted,
 .s-overlay .s-best > .s-spend,
+.s-overlay .s-best > .pc-list,
 .s-overlay .s-how-row,
 .s-overlay .s-every,
 .s-overlay .lv-mode,

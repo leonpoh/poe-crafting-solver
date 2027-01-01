@@ -15,14 +15,16 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window
 const craft = { v: 1, b: 'Rings', n: 'Amethyst Ring', lv: 82, t: [['Rings/IncreasedLife', 1]], sp: 1, o: 'a', fr: 0, wh: 0, bd: '0.5' };
 const ring = (quality: number, dexterity: string): string => ['Item Class: Rings', 'Rarity: Rare', 'Doom Loop', 'Amethyst Ring', '--------', `Quality (Life Modifiers): +${quality}% (augmented)`, '--------',
   'Item Level: 82', '--------', '+90 to maximum Mana', '+80 to Accuracy Rating', '+12 to Evasion Rating', '+20 to Strength', dexterity, '+20 to Intelligence'].join('\n');
-/** The first card's words, and the catalysts "What to buy" lists. */
+/** The first card's words, and the catalysts it buys: the part's own, and the cost card's for the quality. */
 async function read(more: object): Promise<{ card: string; buys: number }> {
   await openSimple({ oneStep: true, url: `/simple.html?c=${Buffer.from(JSON.stringify({ ...craft, ...more })).toString('base64url')}` });
   await answered();
   await settled();
   const card = screen.getByTestId('quality-first').textContent ?? '';
   const row = [...results().querySelectorAll('.s-shop li')].find((li) => /Flesh Catalyst/.test(li.textContent ?? ''));
-  const out = { card, buys: Number(row!.querySelector('.s-times')!.textContent) };
+  const extra = [...screen.getByTestId('cost-rows').children].find((x) => /× Flesh Catalyst/.test(x.textContent));
+  const besides = Number(/about ([\d.]+) × Flesh Catalyst/.exec(extra?.textContent ?? '')?.[1] ?? 0) * (/−/.test(extra?.textContent ?? '') ? -1 : 1);
+  const out = { card, buys: Number(row!.querySelector('.s-times')!.textContent) + besides };
   cleanup();
   return out;
 }

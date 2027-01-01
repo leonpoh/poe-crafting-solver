@@ -5,6 +5,13 @@
 then `/design.html`). A picture copy taken 2026-12-12 is at <https://claude.ai/artifact/1KjeaR7DGUiBThXFvefP6w> (the page itself is
 the current one). It is kept out of search (`noindex`, not in the sitemap) and out of the site menu.
 
+## The design file (the maintainer's rule, 2027-01-01)
+
+Every page of the site, on a computer and on a phone, is also drawn in one design file: <https://claude.ai/artifact/BC22KVjLPwPZNTCS59goNX>.
+**Every design change goes in that file**, on a page of its own there, inside the full page of the site and not only the part
+that changes. Don't make a separate file for a design. **It always matches the live site**: whoever ships a change to the look
+copies the changed pages into it again once the site has the change, and takes the design's own page out.
+
 ## What it is
 
 One page that draws every look the site uses **with the site's own components and stylesheets**, fed made-up example
@@ -15,6 +22,7 @@ items. Nothing on it is redrawn by hand, so it cannot drift: change a component 
 | Colours: a swatch per token, its value read from the live stylesheet, and what it means | `src/simple/*.css` (`:root`), explained in `src/design/tokens.ts` |
 | Type: headings, body, muted, small print, errors | `simple.css`, `public/fonts/fonts.css` |
 | Buttons, inputs, tabs, notes, cards | `simple.css` |
+| "One line fits two modifiers": a pasted line the text can't settle, what was taken, and a button for the other | `TwoWaysNote.tsx`, `simple.css` |
 | Site menu (desktop bar; phone bottom bar) | `SiteNav.tsx` |
 | Discord banner: the big invite under the planner's heading, in Discord purple | `DiscordBanner.tsx`, `simple.css` |
 | Report a bug: the footer's big red button to the Discord's #bug-reports | `ReportBug.tsx`, `simple.css` |
@@ -26,6 +34,7 @@ items. Nothing on it is redrawn by hand, so it cannot drift: change a component 
 | "Start from a bought base?": a price per wanted mod, the answer, everything compared | `FindBases.tsx`, `findBases.css` |
 | "Which mod should be fractured?": fracture it or buy it fractured, per wanted mod, and what each way costs | `FractureChoice.tsx`, `fractureChoice.css` |
 | Step 0's three ways: roll it, buy and fracture, buy fractured, each with its cost | `StepZeroWays.tsx`, `stepZeroWays.css` |
+| What the craft costs, a line per part, and each part's own list, dearest first | `PartCosts.tsx`, `simple.css` |
 | Buying a half-made item: in the cost card, and "Buy this item instead" on a step card | `BuyInstead.tsx`, `stepcard.css`, `buyItem.css` |
 | Mods you don't want: the list to cross out, and "Is the mod you got okay?" | `AvoidMods.tsx`, `avoid.css` |
 | Library cards in their bronze frame | `LibraryCard.tsx`, `libraryFrame.css`, `library.css` |

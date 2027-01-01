@@ -34,7 +34,7 @@ describe('the answer to a quick craft', () => {
     const r = within(results());
     expect(r.getByText('This craft costs')).toBeInTheDocument();
     expect(r.getAllByText(/9 in 10/).length).toBeGreaterThan(0);
-    expect(r.getByText('What to buy (average amounts)')).toBeInTheDocument();
+    expect(r.getByText('What it costs (average amounts)')).toBeInTheDocument();
     expect(r.getAllByRole('listitem').some((li) => /Orb|Omen|bone|Rib|Essence|base/.test(li.textContent ?? ''))).toBe(true);
   }, T);
 

@@ -12,7 +12,7 @@ import { whereMods } from './whereMods.ts';
 
 export type FailedKind = 'search' | 'elsewhere' | 'line';
 /** Kept in step with server/failedText.mjs `FIXED`, which says when to change it. */
-export const FIXED = '2027-01-01';
+export const FIXED = '2027-01-01b';
 const MAX_LENGTH = 120;
 const PER_PAGE = 20;
 /** Kept in step with server/failedText.mjs `isPrivate`. */

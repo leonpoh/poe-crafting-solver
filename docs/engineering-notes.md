@@ -271,6 +271,12 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   the wanted Fire fractured on the item a Cold beside it was drawn as a wanted mod, on the finished item too. A locked wanted
   resistance gets no Flux route (`fluxRoute`), and an answer that never pays the Flux gives way to the plain one: the same
   cost to the last digit on the 15 crafts measured (rings and boots, at shipped prices).
+- **A cost list on each part, not one for the whole craft** (2027-01-01, the maintainer's call, on an amulet whose part 2 was 182 of 193 div): each part's
+  `expectedCost` already holds its start overs, making the parts before it again among them, so the parts add up and a list per part never counts an orb
+  twice. The played-out bill came to 175 div where part 2 costs 182 exactly, so `partCosts` scales the moves to the cost. In a plan
+  costed again a bone is paid by the rerolls its bill counted: a card's move cost holds that one item's own chance of an Echoes omen.
+  Every Perfect Essence has one label, so what reads a bill or a card's cost by label adds them up (`byLabel`, `moveCosts`), never keeps the last. `wholeBuys` stays: the white
+  bases line and the runes count bases with it.
 - **Fracture first's roll buys its Flux too** (2026-12-29): it is never played out, so `movesOf` counts the Flux from what a
   finishing move costs past its orb and results, and the list costs what the roll costs.
 - **A held item is looked up in a new base's table by that table's own spelling** (`heldKeyIn`, heldInFresh.ts): each of the two
@@ -1075,6 +1081,34 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   radius modifiers bare and players' pastes of them went unread. `data/jewels/radius_leads.json` (vaal.tools, same ranges)
   says Small or Notable; `apply_radius_leads.mjs` writes the text and
   builds each language's line from the words around a known one. `KEPT_AS` keeps the plan library across it.
+  **2027-01-01: a raised jewel was misread.** "54% increased Effect of Prefixes" (Potent Liquid Ferocity) raises every prefix's
+  printed number, the fraction dropped: a rolled 18 reads 27, a desecrated 9 + 9 reads 13 + 13. Thirteen fits the rolled
+  12-18 and not the bone's 5-10, so the one desecrated prefix was read as two rolled ones and the second cut. A plain copy's
+  raise now comes off first (`RaisedBy.sides`, raisedRoll.ts). A Ctrl+Alt+C copy split the same pair with no raise at all
+  where the game prints its lines the other way round from our data: one header is now always tried as one modifier. Whether
+  that copy prints raised or plain rolls is untraced, so its numbers are read as they stand.
+  Text selected on the trade site had it worse, on every base: no marks, so a desecrated pair was never weighed, and a modifier's two
+  lines in the other order were read as two. `readSharedLines` now weighs desecrated modifiers there (`unmarked`, one at most) and every
+  line a hybrid's half could be. Scanned on every base with every two-line modifier: what is left is two modifiers that print alike.
+  **2027-01-01: whose line is it, on a trade listing** (`src/simple/listing.ts`). The game marks "(rune)" and "(implicit)"; text selected on
+  the trade site does not, so a Ruby Ring's own "+25% to Fire Resistance" and a rune's "+14%" were read as modifiers: 24% of 10,676
+  made-up listings read wrong, against 0.5% of the same items as the game copies them. Three things settle it. The order (runes,
+  the base's own lines, modifiers). The base's own text and range. And the site's labels: every modifier has "P1" or "S2" in
+  front, so an unlabelled line above the first label that a rolled modifier could say is no modifier. The label also gives the
+  side, which Item Rarity needs; its tier only settles what the roll leaves open. On a line two modifiers share, what the site
+  prints is untraced (one listing has been seen), so there a label weighs and never forbids. A listing is known by its "Item
+  Level:" line, which no list a person writes has; its level, catalyst quality and "Corrupted" were dropped and now count.
+  After: about 1% wrong, nearly all an essence's modifier taken for the rolled one in the same words. Left: with no labels, a rune's
+  line on a base with no line of its own can't be told from a modifier. On 1,090 real Rares in the game's own format nothing moved.
+  **2027-01-01: a listing's rarity** (`listedRarity`, `readAgainst.ts`). The site's text prints none and every listing was read as a Rare, so a Magic
+  item to start from was planned as one. Its name says it (`LooseItem.named`): a Magic item has one line with its base inside, a Rare has its own
+  name above its base's, and a base's name alone with no modifier under it is a white item. An item that reads as holding more than a Magic one can
+  stays a Rare: two names copied onto one line, or an unlabelled rune's line taken for a modifier (6% of 1,027 made-up
+  Magic listings with no labels).
+  **2027-01-01: a line that fits two modifiers is said to** (`TwoWays`, `pasteItem.ts`; drawn by `TwoWaysNote.tsx`). `readSharedLines` also returns the
+  next likeliest set of modifiers, and the page tells the player where it is at least a fifth as likely (`WORTH_SAYING`): of 1,082 real Rares 16
+  had one, all three misread among them; at a twentieth 75 had, and no more were misread. On the page 13 of 1,090 items show the note.
+  Item Rarity, a prefix and a suffix in the same words, is asked about only where both sides have room (none of the 1,090).
 
 - **A row answers to its base-type TWINS' names** (2026-09-10, `tools/refresh/twins.mjs`). Each row is
   built from RePoE's PLAIN variant, but most bases sit in variants that add only a `SPECIALIZER` tag —
@@ -4110,6 +4144,8 @@ players looking for it could not find it.
   same start drops one.
 - **A pasted item's other plans set it aside** (`StageSpec.aside`), so nothing on the page takes them for work on that item. A plan that throws the
   pasted item away at once (cheap bases) is not said to use its fractured mod (`tossesHeld`).
+- **"Anything except mods I don't want" has it too** (2027-01-01). It was left out as the bases card is, and a player who crossed mods out lost the
+  section. Every solve averages the okay mods itself (`averaged`), from a fractured item too, so nothing else was needed.
 - Off-list fractured mods were designed, measured and turned down by the maintainer (2026-12-31).
 
 ### Buying an item: whose quality, whose rune; and what step 0's roll leaves (2026-12-29)

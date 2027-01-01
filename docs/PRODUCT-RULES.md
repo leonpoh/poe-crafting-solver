@@ -45,7 +45,7 @@ rule changes, change it here, with the date.
   plan on the page changes only on "Use this plan". Prices come from the player, or the add-on on a press.
 - **"Which mod should be fractured?"** (the maintainer's call, 2026-12-31): a section by itself, because players could not find it inside
   "Start from a bought base?". Only mods on the player's own list, never another one. Hidden until the plan is worked out, with no
-  message in its place; then shown for every plan, a pasted item's and a fracture-first one too. Every way's whole cost is shown,
+  message in its place; then shown for every plan, a pasted item's, a fracture-first one and one by the mods the player doesn't want too. Every way's whole cost is shown,
   dearer ones too. A price is typed, or filled in by the add-on, one search a press.
 - **"Buy this item instead"** (the maintainer's call, 2026-12-28): on every step card whose item is worth buying, junk mods or
   not, and the two that save the most in the cost card. Buy when a listing costs less than the crafting it saves; where the
@@ -129,6 +129,8 @@ rule changes, change it here, with the date.
 
 - **Problem statement first** for every new feature.
 - **UI changes need a mockup, a UX review, and the maintainer's go-ahead** before they are built.
+- **One design file holds the whole site, and it is always up to date** (2027-01-01): every design change goes in it, drawn inside
+  the full page. The link and how to refresh it are in [DESIGN-REFERENCE.md](DESIGN-REFERENCE.md).
 - **Every mockup starts from the design reference** ([DESIGN-REFERENCE.md](DESIGN-REFERENCE.md), `/design.html`,
   the maintainer's call 2026-12-12): the site's own item box, step card, library card, menu, colours and fonts, drawn by
   the real components, so every page keeps one look. A new component gets a section there in the same change.

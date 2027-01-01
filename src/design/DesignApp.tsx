@@ -1,6 +1,7 @@
 // The design reference (design.html): every look on the site, drawn by the site's OWN components and stylesheets with
 // made-up example items, never redrawn by hand. A mockup for a new feature starts from what this page shows and reuses
 // its class names (docs/DESIGN-REFERENCE.md); a change to a component shows up here by itself.
+import { CostRows, PartCosts } from '../simple/PartCosts.tsx';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { EngineMarkovResult, EnginePolicyEdge, EnginePolicyNode } from '../lib/engineTypes.ts';
 import type { PatchData } from '../../packages/engine/src/types.ts';
@@ -31,6 +32,7 @@ import SellPicks from '../simple/SellPicks.tsx';
 import { AvoidMods, OkayCheck } from '../simple/AvoidMods.tsx';
 import { avoidView, NEW_AVOID, type AvoidList } from '../simple/avoidMods.ts';
 import { FillPrice, boxText } from '../simple/FillPrice.tsx';
+import { turned, TwoWaysNote, type OpenLine } from '../simple/TwoWaysNote.tsx';
 import { PriceFieldBox } from '../simple/PriceFieldBox.tsx';
 import { inDivine, type PriceField } from '../simple/priceField.ts';
 import { tradeUrl } from '../lib/tradeLink.ts';
@@ -67,6 +69,17 @@ function PriceFieldDemo() {
       <PriceFieldBox label="My budget (optional)" unitLabel="Currency of the budget" placeholder="0" value={bad} rates={{ divine: 400 }} onChange={setBad} />
     </div></div>
   );
+}
+const TWO_WAYS: OpenLine = {
+  lines: ['36% increased Energy Shield'],
+  took: [{ modId: 'Helmets_int/LocalIncreasedEnergyShieldAndMana', tierDisplay: 2 }], other: [{ modId: 'Helmets_int/LocalIncreasedEnergyShieldAndLife', tierDisplay: 2 }],
+};
+const TWO_NAMES: Readonly<Record<string, string>> = {
+  [TWO_WAYS.took[0]!.modId]: 'X% increased Energy Shield and +X to maximum Mana', [TWO_WAYS.other[0]!.modId]: 'X% increased Energy Shield and +X to maximum Life',
+};
+function TwoWaysDemo() {
+  const [open, setOpen] = useState(TWO_WAYS);
+  return <div className="s-card"><TwoWaysNote sideOf={() => 'prefix'} open={open} nameOf={(id) => TWO_NAMES[id] ?? id} onUse={() => setOpen(turned(open))} /></div>;
 }
 function FillDemo() {
   useStandInAddOn();
@@ -351,6 +364,21 @@ function Library() {
   );
 }
 
+const COST_RATES = { divine: 330 };
+/** The cost card's lines, and one part's list (made-up numbers). */
+function CostsDemo() {
+  const d = COST_RATES.divine;
+  return (
+    <>
+      <div className="s-card"><CostRows total="193 div" rows={[{ key: 'first', label: 'First white base', cost: '1.0 div' }, { key: '1', label: 'Part 1 · Get the prefixes', cost: '8.5 div' },
+        { key: '2', label: 'Part 2 · Then the suffixes', cost: '182 div' }, { key: 'q', label: 'After the mods · Raise the quality again', cost: '1.9 div', more: 'about 12 × Flesh Catalyst' }]} /></div>
+      <div className="s-card"><PartCosts part={1} cost={8.5 * d} rates={COST_RATES} inDivine icon={(n) => <Icons names={[n]} size={24} />} nameOf={(n) => n}
+        lines={[{ name: 'Chaos Orb', count: 89, cost: 5.2 * d }, { name: 'Orb of Annulment', count: 5.8, cost: 2.5 * d }, { name: 'Flesh Catalyst', count: 3.1, cost: 0.5 * d }, { name: 'Omen of Dextral Crystallisation', count: 0.5, cost: 0.2 * d },
+          { name: 'Greater Exalted Orb', count: 6.4, cost: 0.1 * d }, { name: 'Exalted Orb', count: 0.5, cost: 0.5 }]} /></div>
+    </>
+  );
+}
+
 export function DesignApp() {
   const [values] = useState(tokenValues);
   return (
@@ -423,6 +451,8 @@ export function DesignApp() {
           </div>
         </Section>
 
+        <Section id="twoways" title="One line fits two modifiers" source="src/simple/TwoWaysNote.tsx, simple.css"><TwoWaysDemo /></Section>
+
         <Section id="nav" title="Site menu" source="src/simple/SiteNav.tsx">
           <p>The menu at the top of this page is the real one. On a phone it becomes a bar along the bottom (five items;
             Profit crafts and Crafting tips sit in the footer there). Profit crafts opens the Discord&rsquo;s #profit-crafts.</p>
@@ -487,6 +517,7 @@ export function DesignApp() {
           <StepCard />
         </Section>
 
+        <Section id="costs" title="What the craft and each part cost" source="src/simple/PartCosts.tsx, simple.css"><CostsDemo /></Section>
         <Section id="buy" title="Or skip the start: buy one of these" source="src/simple/BuyInstead.tsx, stepcard.css, buyItem.css">
           <p>In the cost card, the two half-made items that save the most if bought instead of crafted: the item, what it is
             worth, how many you would buy, and a price box. Every step card whose item is worth buying has &ldquo;Buy this item

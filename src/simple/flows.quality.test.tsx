@@ -77,12 +77,12 @@ describe('the quality step', () => {
     expect(step).toHaveTextContent(/an estimate/);
     const stage = results().querySelector('.s-stage') ?? results().querySelectorAll('section')[3]!;
     expect(step.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(results()).toHaveTextContent(/Includes the quality \(/);
+    expect(results()).toHaveTextContent(/Quality[\d.,]+ (div|ex)about 2\d × Flesh Catalyst/);
     const full = results().querySelector('.s-headline-cost')!.textContent;
 
     await type(user, '0');
     expect(within(results()).queryByTestId('quality-first')).toBeNull();
-    expect(results()).not.toHaveTextContent(/Includes the quality/);
+    expect(results()).not.toHaveTextContent(/× Flesh CatalystWhole craft/);
     expect(results().querySelector('.s-headline-cost')!.textContent).not.toBe(full);
     expect(results().querySelector('.s-stale-note')).toBeNull();
 

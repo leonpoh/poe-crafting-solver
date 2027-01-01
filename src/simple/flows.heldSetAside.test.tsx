@@ -19,7 +19,7 @@ describe('a pasted item set aside at once', () => {
     await settled();
     expect(results()).toHaveTextContent(/the plan sets your item aside/);
     // The headline said "Starting from your own item" (2026-12-30).
-    expect(results().querySelector('.s-total')).toHaveTextContent(/On average\. (Your own item is set aside|Includes the first base)/);
+    expect(results().querySelector('.s-total')).toHaveTextContent(/On average\. (Your own item is set aside|First white base)/);
     expect(results()).not.toHaveTextContent('Starting from your own item');
     expect(results().querySelectorAll('ol.lv > li').length).toBeGreaterThan(0);
     expect(results().querySelector('ol.lv .fl-from')).toHaveTextContent(/White/);

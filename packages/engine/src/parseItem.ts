@@ -63,6 +63,8 @@ export interface ParsedMod {
   /** Advanced paste only — the tier number the game prints, 1 = best. Settles a tier whose name several
    *  tiers share (a rune's hybrid prints "Uhtred's" on all three). */
   readonly tierNumber?: number;
+  /** The trade site's or a mod list's label on the line, "P1" or "S2": the side it is on, and its tier there (1 = best). */
+  readonly label?: { readonly side: 'prefix' | 'suffix'; readonly tier: number };
 }
 
 export interface ParsedItem {
@@ -179,9 +181,15 @@ const middleOfRange = (line: string): string =>
 
 /**
  * `+(42–45) to maximum ManaP1` — a mod list's tier tag (P1 = prefix tier 1, S2 = suffix tier 2), glued to
- * the end of the line when copied. The game never prints one; drop it so the line reads.
+ * the end of the line when copied; the trade site's own stands in front of it (`looseItem` puts it behind). The game never
+ * prints one: it is no part of the line, and it says the side.
  */
-const stripTierTag = (line: string): string => line.replace(/([a-z%)])\s?[PS]\d{1,2}$/, '$1');
+const TIER_TAG = /(?:(?<=[a-z%)])|(?<=\S)\s)([PS])(\d{1,2})$/;
+const stripTierTag = (line: string): string => line.replace(TIER_TAG, '').trimEnd();
+function labelOf(line: string): ParsedMod['label'] {
+  const m = TIER_TAG.exec(line);
+  return m ? { side: m[1] === 'P' ? 'prefix' : 'suffix', tier: Number(m[2]) } : undefined;
+}
 
 const stripRangeHint = (line: string): string => middleOfRange(stripRollHint(stripTierTag(line)));
 
@@ -245,16 +253,18 @@ function readMods(section: readonly string[]): ParsedMod[] {
   const close = () => {
     if (!open || open.lines.length === 0) return;
     const flags = open.lines.map(annotation);
+    const label = flags.length === 1 ? labelOf(flags[0]!.text) : undefined;
     mods.push({
       lines: flags.map((f) => stripRangeHint(f.text)),
       // A header that says a side names a modifier, whatever its words are.
-      kind: open.kind ?? (open.side ? 'explicit' : undefined) ?? flags.find((f) => f.kind)?.kind ?? 'explicit',
+      kind: open.kind ?? (open.side || label ? 'explicit' : undefined) ?? flags.find((f) => f.kind)?.kind ?? 'explicit',
       fractured: open.fractured === true || flags.some((f) => f.flags?.includes('fractured')),
       desecrated: open.desecrated === true || flags.some((f) => f.flags?.includes('desecrated')),
       ...(open.crafted === true || flags.some((f) => f.flags?.includes('crafted')) ? { crafted: true as const } : {}),
       ...(open.side ? { side: open.side } : {}),
       ...(open.tierName ? { tierName: open.tierName } : {}),
       ...(open.tierNumber ? { tierNumber: open.tierNumber } : {}),
+      ...(label && !open.side ? { label } : {}),
     });
     open = undefined;
   };

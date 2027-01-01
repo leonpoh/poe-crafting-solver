@@ -24,6 +24,8 @@ code is one function, `api/feedback.ts`.
   run plan, breakdown, risk chart, price box — live in `src/features/profit/`, shared with the Tablets tab.
 - `design.html` + `src/design/` — the design reference: every look on the site drawn by its own components and
   stylesheets. **Every mockup starts from it** (`docs/DESIGN-REFERENCE.md`); a new component gets a section there.
+- **One design file holds the whole site** (the maintainer's rule, 2027-01-01; link in `docs/DESIGN-REFERENCE.md`): every design change goes
+  in it, inside the full page, never in a file of its own, and whoever ships a change to the look updates it once the site has it.
 - `packages/engine` — the game rules: pools, weights, probabilities, item state. Pure TS, no I/O, no DOM.
 - `packages/optimizer-rs` — the MDP's linear solves, move building and sweeps in Rust, built to WebAssembly (`npm run build:rust`,
   the module committed in `rustKernelWasm.ts`, its threaded build in `rustKernelMtWasm.ts`); `linearKernel.ts` picks it or the
@@ -44,6 +46,8 @@ code is one function, `api/feedback.ts`.
 - Profit crafts: the simple page's "Sell it?" card (`src/simple/PriceCheck.tsx`) takes the trade price a player
   types; the shared price list is `server/sellPrices.mjs`. A craft priced above its cost gets "Share it in #profit-crafts"
   (`ShareProfit.tsx`); every Profit crafts link opens the Discord (2026-12-29), and the list the server keeps (`server/profitListings.mjs`) is not shown.
+- What a craft costs (`PartCosts.tsx`, `partCosts.ts`): a line per part in the cost card, and each part's own priced list, which **adds up to the
+  part's cost**: a new thing a craft pays for goes in a part's list or in a line of `costRows`, never in a sentence beside them.
 - "Start from a bought base?" (`src/simple/FindBases.tsx`): prices typed for bases that hold a wanted mod (not fractured), compared with the plan
   from a white one: `boughtBases.ts` (what can be bought, searches), `boughtPlans.ts` (the plans), `compareBases.ts` (the solves).
 - "Which mod should be fractured?" (`src/simple/FractureChoice.tsx`): each wanted mod fractured by the player (`StartKind` `'self'`) or bought
@@ -223,6 +227,8 @@ npm run lint && npm run type-check && npm run type-check:engine && npm run type-
   (`MEANS`). A word players use that finds nothing (the owner's page lists them) is added there, with a test.
 - **Lines a two-line modifier may share are read together** (`packages/engine/src/sharedLines.ts`), never as neighbours: a plain copy keeps the
   game's own line order and adds equal stats up. A reading fault gets an item in `pasteScan.test.ts`.
+- **Text off the trade site is marked as the game would mark it before it is read** (`src/simple/listing.ts`): runes' and the base's own lines
+  first, then the site's "P1" / "S2" labels. Never read a listing's line as a modifier without going through it.
 - **A fix to what the page can read or find changes `FIXED`** (`server/failedText.mjs` and `src/simple/failedText.ts`): the
   owner's lists of failed searches and lines then start empty, so what they show is new.
 - **No raw control character in a source file** (a NUL makes git and grep read the file as binary): write it as an

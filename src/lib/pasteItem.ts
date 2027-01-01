@@ -17,7 +17,7 @@ import { tierDisplay } from '../../packages/engine/src/tierFit.ts';
 import { DEFAULT_LIMITS, limitsOf } from '../../packages/engine/src/item.ts';
 import type { ItemModInput } from './engineTypes.ts';
 import { englishItemText, twinBases, twinLines } from './itemTextLang.ts';
-import { readSharedLines } from '../../packages/engine/src/sharedLines.ts';
+import { readSharedLines, type MarkedLine, type Others, type SharedReading } from '../../packages/engine/src/sharedLines.ts';
 import { rejoinedOrders } from './rejoin.ts';
 
 /**
@@ -102,6 +102,22 @@ export interface PasteRow {
   } | undefined;
 }
 
+/**
+ * Printed lines that fit two sets of modifiers about as well, and nothing in the text says which: a helmet's Energy Shield with
+ * Life or with Mana, when it prints both. `took` is in the reading's rows, `other` is what the same lines could be instead.
+ */
+export interface TwoWays {
+  readonly lines: readonly string[];
+  readonly took: readonly PasteRow[];
+  readonly other: readonly PasteRow[];
+}
+
+/**
+ * How likely the second reading has to be beside the first for the player to be told. Of 1,082 real Rares (2027-01-01) 16 had one
+ * at a fifth or more, every misread one among them; at a twentieth 75 had, and no more were misread.
+ */
+const WORTH_SAYING = 0.2;
+
 export interface PasteReading {
   /** The base as the data names it ("Engraved Knife"), even inside a Magic item's name line; the printed line when no base matches. */
   readonly baseName: string;
@@ -114,6 +130,7 @@ export interface PasteReading {
   readonly rows: readonly PasteRow[];
   /** Lines no mod in the base's pools claims. */
   readonly unresolved: readonly string[];
+  readonly twoWays: readonly TwoWays[];
   /** Runes, implicits and enchants. Listed rather than dropped, so the player can see they were read
    *  and understood — they are simply not craftable, so they are not part of the item we plan on. */
   readonly skipped: readonly { readonly kind: ModKind; readonly lines: readonly string[] }[];
@@ -147,7 +164,10 @@ function toRow(
   const ownsStated = stated !== undefined && modId !== undefined
     && resolveMod(data, modId).tiers.some((t) => t.name === stated);
   const names = stated !== undefined && (allowed.includes(stated) || ownsStated) ? [stated] : allowed;
-  const statedNumber = from.map((m) => m.tierNumber).find((t) => t !== undefined);
+  // The trade site's label is the modifier's own only where no other shares the line.
+  const label = sharesLine || line.alongside || line.sanctified ? undefined : from[0]?.label;
+  const statedNumber = from.map((m) => m.tierNumber).find((t) => t !== undefined)
+    ?? (label && modId !== undefined && resolveMod(data, modId).type === label.side ? label.tier : undefined);
   // A name several tiers share (a rune hybrid prints "Uhtred's" on every tier) names no tier by
   // itself: the printed tier number does, as long as the mod has that many tiers.
   const shared = modId !== undefined && stated !== undefined
@@ -225,8 +245,42 @@ function onFreeSides(data: PatchData, base: ItemBase, rows: readonly PasteRow[])
   });
 }
 
+/** The rows that read as a prefix or a suffix in the same words (Item Rarity), where the item has room for it on either side. */
+function eitherSide(data: PatchData, base: ItemBase, rows: readonly PasteRow[]): TwoWays[] {
+  const limits = limitsOf(base);
+  return rows.flatMap((r) => {
+    if (r.modId !== undefined || !r.assumed) return [];
+    const others = rows.flatMap((x) => (x !== r && x.assumed ? [resolveMod(data, x.assumed.modId)] : []));
+    const id = r.modIds.find((x) => {
+      const mod = resolveMod(data, x);
+      return mod.type !== r.assumed!.side && (r.tiersOf.get(x)?.length ?? 0) > 0 && !familiesOf(mod).some((f) => others.some((o) => familiesOf(o).includes(f)))
+        && others.filter((o) => o.type === mod.type).length < (mod.type === 'prefix' ? limits.prefixes : limits.suffixes);
+    });
+    if (id === undefined) return [];
+    const shown = r.tiersOf.get(id)!.map((n) => displayOf(data, id, n));
+    const side = resolveMod(data, id).type;
+    return [{ lines: r.lines, took: [r], other: [{ ...r, side, assumed: { modId: id, tierDisplay: Math.max(...shown), best: Math.min(...shown), side } }] }];
+  });
+}
+
+/** What a jewel's "54% increased Effect of Prefixes" and "… of Suffixes" raise the numbers of each side by, if it has either. */
+function raisedSides(lines: readonly string[]): RaisedBy['sides'] {
+  const of = (side: string): number | undefined => {
+    const found = lines.map((l) => new RegExp(`^(\\d+)% increased Effect of ${side}$`, 'i').exec(l.trim())?.[1]).find((x) => x !== undefined);
+    return found === undefined ? undefined : Number(found);
+  };
+  const [prefix, suffix] = [of('Prefixes'), of('Suffixes')];
+  return prefix === undefined && suffix === undefined ? undefined : { ...(prefix === undefined ? {} : { prefix }), ...(suffix === undefined ? {} : { suffix }) };
+}
+
 /** What the game marked a line with, as one string. */
 const markOf = (mod: ParsedMod): string => [mod.fractured && 'fractured', mod.desecrated && 'desecrated', mod.crafted && 'crafted'].filter(Boolean).join(' ');
+
+/** What tells each line's modifier from its neighbour's: the game's mark, and the trade site's label where every line has one (a mod list labels a modifier's last line alone). */
+const tellsApart = (mods: readonly ParsedMod[]): string[] => {
+  const labelled = mods.every((m) => m.label !== undefined);
+  return mods.map((m) => (labelled ? `${markOf(m)} ${m.label!.side}${m.label!.tier}` : markOf(m)));
+};
 
 /** A reading and the printed lines it took, by index. */
 interface Found { readonly line: ResolvedLine; readonly at: number[] }
@@ -236,19 +290,23 @@ interface Found { readonly line: ResolvedLine; readonly at: number[] }
  * two-line modifier and no others. A group it already read as the same modifiers keeps that reading.
  */
 function withSharedLines(
-  data: PatchData, base: ItemBase, lines: readonly { line: string; mark: string }[], found: Found[], opts: { level?: number; raisedBy?: RaisedBy },
-  again: (at: readonly number[]) => readonly ResolvedLine[] | undefined,
+  data: PatchData, base: ItemBase, lines: readonly MarkedLine[], found: Found[], opts: { level?: number; raisedBy?: RaisedBy; unmarked?: boolean },
+  again: (at: readonly number[]) => readonly ResolvedLine[] | undefined, twoWays: (group: SharedReading) => void,
 ): Found[] {
   const idOf = (l: ResolvedLine): string | undefined => l.modId ?? l.modIds[0];
   const idsOf = (l: ResolvedLine): (string | undefined)[] => [idOf(l), ...(l.alongside ?? []).map(idOf)];
   let out = found;
-  const others = (at: readonly number[]): { prefix: number; suffix: number } => {
-    const n = { prefix: 0, suffix: 0 };
+  const others = (at: readonly number[]): Others => {
+    const n = { prefix: 0, suffix: 0, families: new Set<string>(), desecrated: false };
     for (const f of out) if (!f.at.some((i) => at.includes(i))) {
       for (const l of [f.line, ...(f.line.alongside ?? [])]) {
         // A line that could be of either side (Item Rarity) takes no side's room: which one it is may hang on this.
         const sides = new Set(l.modIds.map((id) => resolveMod(data, id).type));
         if (sides.size === 1) n[[...sides][0]!]++;
+        if (l.modId === undefined) continue;
+        const mod = resolveMod(data, l.modId);
+        familiesOf(mod).forEach((x) => n.families.add(x));
+        if (mod.source === 'desecrated') n.desecrated = true;
       }
     }
     return n;
@@ -261,6 +319,7 @@ function withSharedLines(
     const mixed = mine.filter((f) => f.at.some((i) => !group.at.includes(i))).every((f) => new Set(f.at.map((i) => lines[i]!.mark)).size > 1);
     const besides = past.length === 0 ? [] : mixed ? again(past) : undefined;
     if (!besides) continue;
+    if (group.other && group.other.odds >= WORTH_SAYING) twoWays(group);
     const same = [...mine.flatMap((f) => idsOf(f.line))].sort().join() === [...group.rows.map((x) => x.modId)].sort().join();
     if (same) continue;
     // One row a printed line starts; a modifier whose lines are all taken shares one.
@@ -378,9 +437,10 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
     .map((kind) => ({ kind, lines: parsed.mods.filter((m) => m.kind === kind).flatMap((m) => m.lines) }))
     .filter((s) => s.lines.length > 0);
 
-  const readOn = (on: ItemBase): { base: ItemBase; rows: PasteRow[]; unresolved: string[] } => {
+  const readOn = (on: ItemBase): { base: ItemBase; rows: PasteRow[]; unresolved: string[]; twoWays: TwoWays[] } => {
     const rows: PasteRow[] = [];
     const unresolved: string[] = [];
+    const twoWays: TwoWays[] = [];
     const opts = parsed.itemLevel === undefined ? {} : { level: parsed.itemLevel };
     if (parsed.advanced) {
       // The braces already say which lines belong together, so each modifier is its own question and
@@ -400,6 +460,11 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
           ];
           r = again.find((x) => x.unresolved.length < r.unresolved.length) ?? r;
         }
+        // One header is one modifier. Two read under it are the halves of one the data words the other way round.
+        if (r.resolved.length > 1) {
+          r = rejoinedOrders(data, on, mod.lines, [mod.lines[0]!.trim()]).map((o) => read(o.map((i) => mod.lines[i]!)))
+            .find((x) => x.unresolved.length === 0 && x.resolved.length === 1) ?? r;
+        }
         for (const line of r.resolved) {
           rows.push(toRow(data, line, [mod], choices));
           for (const also of line.alongside ?? []) rows.push(toRow(data, also, [mod], choices, true));
@@ -412,14 +477,16 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
       // Catalyst quality is in the numbers a plain copy prints. A Ctrl+Alt+C copy's header names the tier itself.
       const magnitude = flat.map((x) => /^(\d+)% increased Explicit Resistance Modifier magnitudes$/i.exec(x.line.trim())?.[1]).find((x) => x !== undefined);
       const catalyst = parsed.quality !== undefined && parsed.qualityCatalyst !== undefined;
-      const raisedBy = catalyst || magnitude !== undefined ? { raisedBy: {
+      const sides = raisedSides(flat.map((x) => x.line));
+      const raisedBy = catalyst || magnitude !== undefined || sides ? { raisedBy: {
         quality: catalyst ? parsed.quality : 0, catalyst: catalyst ? parsed.qualityCatalyst : '', ...(magnitude === undefined ? {} : { resistances: Number(magnitude) }),
+        ...(sides ? { sides } : {}),
       } } : {};
       const read = (list: typeof flat): ReturnType<typeof resolveMods> => resolveMods(data, on, list.map((x) => x.line), {
         ...opts, ...raisedBy, unmarkedRolled: true, sanctified: parsed.sanctified, desecrated: list.map((x) => x.mod.desecrated),
         crafted: list.map((x) => x.mod.crafted === true),
         // Nor may one modifier claim two lines marked differently: a fractured line and the plain one under it.
-        marks: list.map(({ mod }) => markOf(mod)),
+        marks: tellsApart(list.map((x) => x.mod)), sides: list.map(({ mod }) => mod.label?.side),
       });
       let r = read(flat);
       // A two-line modifier printed apart or the other way round reads once its lines stand together (rejoin.ts).
@@ -428,7 +495,7 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
         const left = r.unresolved.map((u) => u.line);
         // Or two English lines are one in the language it was copied in: the base's own is meant.
         const others = [
-          ...rejoinedOrders(data, on, flat.map((x) => x.line), left, flat.map((x) => markOf(x.mod))).map((order) => order.map((i) => flat[i]!)),
+          ...rejoinedOrders(data, on, flat.map((x) => x.line), left, tellsApart(flat.map((x) => x.mod))).map((order) => order.map((i) => flat[i]!)),
           ...left.flatMap((u) => twinLines(u).map((t) => flat.map((x) => (x.line.trim() === u ? { ...x, line: t } : x)))),
         ];
         for (const next of others) {
@@ -442,6 +509,8 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
       // nothing reads takes no row, so each row first steps past any such line to its own: counting
       // rows alone once moved every flag below an unread line up a row (a fracture onto the mod above).
       const printed = flat.map((x) => ({ line: x.line.trim(), mod: x.mod }));
+      // A game copy names its class and marks what is desecrated; text selected on a site does neither.
+      const unmarkedText = parsed.itemClass === undefined && flat.every((x) => markOf(x.mod) === '');
       let at = 0;
       let found: { line: ResolvedLine; at: number[] }[] = r.resolved.map((line) => {
         while (at < printed.length && printed[at]!.line !== line.lines[0]) at++;
@@ -449,9 +518,13 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
         at += line.lines.length;
         return { line, at: own };
       });
-      if (!parsed.sanctified) found = withSharedLines(data, on, printed.map((x) => ({ line: x.line, mark: markOf(x.mod) })), found, { ...opts, ...raisedBy }, (at) => {
+      if (!parsed.sanctified) found = withSharedLines(data, on, printed.map((x) => ({ line: x.line, mark: markOf(x.mod), ...(x.mod.label ? { label: x.mod.label } : {}) })), found, { ...opts, ...raisedBy, ...(unmarkedText ? { unmarked: true } : {}) }, (at) => {
         const part = read(at.map((i) => ({ line: printed[i]!.line, mod: printed[i]!.mod })));
         return part.unresolved.length === 0 ? part.resolved : undefined;
+      }, ({ at, rows: took, other }) => {
+        // As sharing a line: a label on it may be the other modifier's.
+        const asRow = (l: ResolvedLine): PasteRow => toRow(data, l, [printed[at.find((i) => printed[i]!.line === l.lines[0])!]!.mod], NO_CHOICES, true);
+        twoWays.push({ lines: at.map((i) => printed[i]!.line), took: took.map(asRow), other: other!.rows.map(asRow) });
       });
       for (const { line, at: own } of found) {
         const take = own.map((i) => printed[i]!.mod);
@@ -470,7 +543,13 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
       const readAt = new Set(found.flatMap((f) => f.at));
       printed.forEach((x, i) => { if (!readAt.has(i) && x.line !== '') unresolved.push(x.line); });
     }
-    return { base: on, rows: onFreeSides(data, on, rows), unresolved };
+    const settled = onFreeSides(data, on, rows);
+    // A reading the player split, or a later group read over, is no longer the one taken.
+    const held = new Set(settled.map((x) => x.assumed?.modId));
+    return {
+      base: on, rows: settled, unresolved,
+      twoWays: [...twoWays.filter((w) => w.took.every((x) => held.has(x.assumed?.modId))), ...(parsed.advanced ? [] : eitherSide(data, on, settled))],
+    };
   };
   let best = base && readOn(base);
   // A ring or belt the Breach Genesis Tree grew says so nowhere, but rolls mods no other one does ("% increased Spell
@@ -488,7 +567,7 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
       if (fewer < 0) best = read;
     }
   }
-  const { rows, unresolved } = best ?? { rows: [], unresolved: [] };
+  const { rows, unresolved, twoWays } = best ?? { rows: [], unresolved: [], twoWays: [] };
 
   return {
     baseName,
@@ -499,6 +578,7 @@ function readEnglish(data: PatchData, english: string, choices: PasteChoices): P
     advanced: parsed.advanced,
     rows,
     unresolved,
+    twoWays,
     skipped,
     problems,
   };

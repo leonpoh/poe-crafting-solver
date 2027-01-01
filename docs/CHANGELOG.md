@@ -7,6 +7,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed: a craft with two different Perfect Essences listed only one of them (2027-01-01)
+
+- **Part 2's list of what it costs now counts both Perfect Essences.** A staff with two (Astrid's Creativity socketed) listed 1.8 of them where it uses about
+  2.6, and made up the difference on its other lines, such as 50% too many Chaos Orbs. A plan shown at today's prices also priced both as one of the two.
+  The plan, its odds and its total cost were right and have not changed.
+
+### Fixed: a saved plan's cost list mispriced bones and Hinekora's Locks after a price update (2027-01-01)
+
+- **A plan shown at "at most" today's prices now lists each bone, Omen of Abyssal Echoes and Hinekora's Lock at what it really costs today.** One
+  item's chance of needing the omen stood for every item's, so 41 Preserved Ribs could be listed at 17.8 ex where they cost 12.6, and a Lock kept
+  the price it had on the day the plan was solved. The plan, its odds and its total cost were right and have not changed.
+
+### Fixed: step cards said a slot was short for a mod a Bloodvial puts on (2027-01-01)
+
+- **A card no longer says "Only one suffix slot left for two mods" when one of the two comes from a Bloodvial.** The Bloodvial takes the place of a
+  junk suffix, so its mod needs no free slot. The plan, its odds and its cost were right and have not changed.
+- The cost card's line for a Perfect Flux now uses the game's own name for it in the eight other languages.
+
+### Changed: every part of a craft lists what it costs (2027-01-01)
+
+- **Each part now has its own list: what you use, how many, and what that costs, the dearest first.** It adds up to the part's cost. Starting over
+  is a line of its own, and so are the runes and the quality of each new base. Before, one list on the first part named what the whole craft buys, with no prices.
+- **The cost card says what the total is made of:** the first base, every part, the runes and the quality, and the whole craft below them.
+
+### Fixed: a Magic item copied from the trade site is planned as a Magic item (2027-01-01)
+
+- **A Magic item you copy from the trade site as "An item I already have" is no longer planned as a Rare.** The site's text does not print the rarity, so
+  every item was taken for a Rare, and the plan used orbs a Magic item can't take. It is now told by its name. A white item copied there says
+  it is one, as it does when copied in game.
+
+### Fixed: "Start from a bought base?" was missing with "Anything except mods I don't want" (2027-01-01)
+
+- **You can now price a Magic base with your mod for those crafts too.** It works out whether to make it Rare with any other mods and fracture it first, or not to
+  fracture it first, and shows what each costs. Until now an item you bought for such a craft could only go on with the plan from a white base.
+
+### Faster: opening a big plan (2027-01-01)
+
+- **Switching to a big plan no longer freezes the page for most of a minute.** An amulet plan from a bought base took 46 seconds to open. The plan is the same.
+
+### Fixed: "Which mod should be fractured?" was missing with "Anything except mods I don't want" (2027-01-01)
+
+- **The section and its "Compare fractured mods" button are there for those crafts too.** They disappeared as soon as you chose which mods you don't want.
+
+### Added: a note when a pasted line fits two modifiers (2027-01-01)
+
+- **When a line of a finished item you paste could be either of two modifiers, the page now says so and lets you switch.** "36% increased Energy Shield"
+  on a helmet that also has Life and Mana comes from a modifier that gives Energy Shield with one of them, and the text does not say which. The note under
+  the box names the one taken and has a button for the other. An item copied in game with Ctrl+Alt+C leaves nothing open.
+
+### Fixed: items copied from the trade site are read line by line as what they are (2027-01-01)
+
+- **A base's own line and a rune's are no longer read as modifiers of an item you copy from the trade site.** A Ruby Ring's own Fire Resistance was added
+  to the mods you want, and a rune's resistance too. The site's "P1" and "S2" now say which side a modifier is on, so Item Rarity is no longer
+  taken for the wrong one. The item's level, its catalyst quality and "Corrupted" are read from the listing as well.
+
 ### Fixed: a finished item read while your own item's language loads (2027-01-01)
 
 - **An item you own and a finished item pasted one after the other in another language are now both read in full.** When "Read these mods" was pressed

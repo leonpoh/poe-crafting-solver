@@ -416,7 +416,7 @@ describe('every link on every step card opens the card holding the item it shows
       await user.click(card.getByRole('button', { name: fractured ? 'Compare 1 way' : 'Compare 1 base' }));
       await card.findByText(fractured ? 'What each way costs' : 'Everything we compared', {}, { timeout: 300_000 });
       await user.click(card.getAllByRole('button', { name: /^Use/ })[0]!);
-      await screen.findByText(way === 'fractured yourself' ? 'Go back to the plan you had' : /Includes the first base you buy/, { selector: way === 'fractured yourself' ? '.s-total button' : '*' });
+      await screen.findByText(way === 'fractured yourself' ? 'Go back to the plan you had' : /^(The base|Bases) you buy/, { selector: way === 'fractured yourself' ? '.s-total button' : '*' });
       expect(document.querySelectorAll('.s-zero').length).toBe(way === 'fractured first' || way === 'fractured yourself' ? 1 : 0);
       const { checked, wrong } = await walk();
       expect(wrong).toEqual([]);

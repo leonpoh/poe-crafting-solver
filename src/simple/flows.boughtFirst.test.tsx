@@ -29,7 +29,7 @@ describe('a bought base, fractured first', () => {
     // The answer stands beside a picture of the Magic item, and a Fracturing Orb takes only a Rare with four mods.
     expect(within(card()).getByText(/First make it Rare with 4 mods, then fracture it\.$/)).toBeInTheDocument();
     await user.click(within(card()).getByRole('button', { name: 'Use this plan' }));
-    await waitFor(() => expect(screen.getByText(/Includes the first base you buy/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/^(The base|Bases) you buy/)).toBeInTheDocument());
     expect(document.querySelector('.s-zero-steps')!).toHaveTextContent('Add mods until it has 4: Regal Orb, then 2 Exalted Orbs.');
     const first = document.querySelector<HTMLElement>('ol.lv')!;
     expect(first.querySelector('.lv-one .fl-orb')).toHaveTextContent(/^\+Regal Orb/);

@@ -555,11 +555,12 @@ test('SITE-14 — one craft, one cost: a shared link\'s preview, its tab and its
   await expect(results(b.page).getByText(COST).first()).toBeVisible({ timeout: 60_000 });
   // The tab drops the preview's title once the page is open: the plan on screen is what it prices.
   await expect(b.page).toHaveTitle('PoE Crafting Solver – PoE2 crafting calculator and planner');
-  // The headline says the craft without its first base too: the number the preview (and a library card) gives.
-  const note = await results(b.page).locator('.s-headline').getByText(/without it/).innerText();
+  // The cost card's lines but the first base and the whole: the number the preview (and a library card) gives.
+  const rows = await results(b.page).getByTestId('cost-rows').locator('li').evaluateAll((all) => all.map((x) => x.querySelector('.pc-cost')!.textContent ?? ''));
+  const note = rows.slice(1, -1).join(' + ');
   const divine = Number((/1 divine = ([\d,.]+) exalted/.exec(await b.page.locator('body').innerText())?.[1] ?? '').replace(/,/g, ''));
   expect(divine).toBeGreaterThan(0);
-  const shown = exaltsOf(note.slice(note.indexOf(';') + 1), divine);
+  const shown = rows.slice(1, -1).map((x) => exaltsOf(x, divine)).reduce((m, x) => ({ cost: m.cost + x.cost, within: m.within + x.within }));
   const previewed = exaltsOf(preview, divine);
   // One cost, printed with one decimal on the page and two in the preview ("2.4 div", "2.36 div"): they agree when some
   // cost rounds to both. A fixed 1% failed on the rounding alone whenever the day's prices put the cost there.

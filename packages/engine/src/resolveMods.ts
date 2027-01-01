@@ -172,6 +172,8 @@ export interface ResolveOptions {
   readonly sanctified?: boolean;
   /** Lines that say no "(crafted)" or "(desecrated)" are rolled ones, where they read as rolled ones: a paste marks the others. */
   readonly unmarkedRolled?: boolean;
+  /** Per entry of `lines`, index-aligned: the side the trade site's label ("P1", "S2") gives it, where it has one. */
+  readonly sides?: readonly ('prefix' | 'suffix' | undefined)[];
   /** An advanced paste's header for these lines (one modifier per call): its side and tier name. */
   readonly stated?: Stated;
   /** The item's catalyst quality, which the printed numbers include (raisedRoll.ts): it comes off before a roll is read. */
@@ -691,7 +693,7 @@ export function resolveMods(
 ): ResolveResult {
   const byId = (id: string) => resolveMod(data, id);
   const cands: Candidate[] = poolMods(base).flatMap((id) => wordings(byId(id)));
-  const kept = lines.map((l, i) => ({ line: l.trim(), carved: opts.desecrated?.[i] === true, made: opts.crafted?.[i] === true, mark: opts.marks?.[i] ?? '' }))
+  const kept = lines.map((l, i) => ({ line: l.trim(), carved: opts.desecrated?.[i] === true, made: opts.crafted?.[i] === true, side: opts.sides?.[i], mark: opts.marks?.[i] ?? '' }))
     .filter((r) => r.line.length > 0);
   const rows = kept.map((r) => r.line);
   // A window holding a desecrated line can only be a mod a bone could place.
@@ -714,7 +716,8 @@ export function resolveMods(
     // Longest window first, so a hybrid roll is read as the one mod it is rather than as its first
     // line plus a stray.
     for (let n = Math.min(longest, rows.length - i); n >= 1 && taken === 0; n--) {
-      const how = { ...(opts.sanctified ? { sanctified: true } : {}), ...(opts.stated ? { stated: opts.stated } : {}),
+      const side = kept[i]!.side !== undefined && kept.slice(i, i + n).every((r) => r.side === kept[i]!.side) ? kept[i]!.side : undefined;
+      const how = { ...(opts.sanctified ? { sanctified: true } : {}), ...(opts.stated ? { stated: opts.stated } : side ? { stated: { side } } : {}),
         ...(opts.raisedBy ? { raisedBy: opts.raisedBy } : {}) };
       let row = one(candsFor(i, n), rows.slice(i, i + n), opts.level, byId, how);
       if (!row) continue;
@@ -745,7 +748,7 @@ export function resolveMods(
       if (n > 1 && opts.stated === undefined && !alongside && (unmarked || !modIds.some((id) => couldPrint(byId(id), values, opts.sanctified === true)))) {
         const window = kept.slice(i, i + n);
         const apart = resolveMods(data, base, window.map((r) => r.line), {
-          ...opts, desecrated: window.map((r) => r.carved), crafted: window.map((r) => r.made), marks: window.map((r) => r.mark),
+          ...opts, desecrated: window.map((r) => r.carved), crafted: window.map((r) => r.made), marks: window.map((r) => r.mark), sides: window.map((r) => r.side),
         }, n - 1);
         if (apart.unresolved.length === 0 && apart.resolved.every((r) => !r.alongside && !r.sanctified
           && r.modIds.some((id) => (r.tiersOf.get(id)?.length ?? 0) > 0 && couldPrint(byId(id), r.values, opts.sanctified === true)))) continue;

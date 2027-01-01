@@ -34,7 +34,7 @@ describe('what to buy', () => {
 
   // 2026-12-29: step 2 of a ring started over about 7 times, and step 1's list still said 1 of each of its orbs. A belt since
   // 2026-12-30: with each new base's quality counted, that ring's plan no longer throws bases away.
-  it('is one list for a craft in two steps, with step 1 counted each time it is made again', async () => {
+  it('is a list of its own in each part, which adds up to the part, and the parts to the whole craft', async () => {
     await openPage(craft('Belts', 'Plate Belt', [['Belts/IncreasedLife', 3], ['Belts/FireResistance', 3]], '0.001'));
     await answered();
     await settled();
@@ -42,16 +42,23 @@ describe('what to buy', () => {
     fireEvent.click(within(r).getByRole('button', { name: 'Recipe' }));
     expect(r.querySelectorAll('.s-card.s-result .s-map-open').length).toBe(2);
     expect([...r.querySelectorAll('.s-map-open')].map((x) => x.textContent.trim())).toEqual(['Map of this part', 'Map of this part']);
-    const lists = [...r.querySelectorAll('.s-shop')];
-    expect(lists).toHaveLength(1);
-    const box = lists[0]!.closest('details')!;
-    expect(box.querySelector('summary')!.textContent).toBe('What to buy for the whole craft (average amounts)');
-    const times = Number(/counted about ([\d.]+) times/.exec(box.textContent)![1]);
-    expect(times).toBeGreaterThan(1.05);
-    const of = (name: RegExp) => Number([...lists[0]!.children].find((li) => name.test(li.textContent))!.querySelector('.s-times')!.textContent);
-    // The bases line above the plan and the list count the same bases, the first one apart.
+    const lists = [...r.querySelectorAll('.pc-list')];
+    expect(lists.map((x) => x.querySelector('h3')!.textContent)).toEqual(['What part 1 costs (average amounts)', 'What part 2 costs (average amounts)']);
+    const ex = (words: string | null | undefined): number => { const m = /([\d.,]+) (ex|div)/.exec(words ?? '')!; return Number(m[1]!.replace(/,/g, '')) * (m[2] === 'div' ? engine.prices.currency.divine! : 1); };
+    const part = lists.map((x) => ex(x.querySelector('.pc-sum')!.lastElementChild!.textContent));
+    lists.forEach((x, i) => {
+      const lines = [...x.querySelectorAll('.pc-items .pc-cost')].map((c) => (/under/.test(c.textContent) ? 0 : ex(c.textContent)));
+      // Each line is rounded to one decimal.
+      expect(Math.abs(lines.reduce((m, c) => m + c, 0) - part[i]!)).toBeLessThan(0.06 * lines.length + 0.02 * part[i]!);
+      expect(lines).toEqual([...lines].sort((m, n) => n - m));
+    });
+    const rows = [...r.querySelectorAll('[data-testid="cost-rows"] li')].map((x) => [x.querySelector('b')!.textContent, ex(x.querySelector('.pc-cost')!.textContent)] as const);
+    expect(rows.filter(([name]) => /^Part \d/.test(name)).map(([, c]) => c)).toEqual(part);
+    expect(Math.abs(rows.slice(0, -1).reduce((m, [, c]) => m + c, 0) - rows.at(-1)![1])).toBeLessThan(0.06 * rows.length + 0.02 * rows.at(-1)![1]);
+    // Part 2 makes part 1 again when it starts over: one line of its list. The bases above the plan count both.
+    const of = (i: number, name: RegExp) => Number([...lists[i]!.querySelectorAll('li')].find((li) => name.test(li.textContent))?.querySelector('.s-times')?.textContent ?? 0);
+    expect(of(1, /Start over: redo part 1 on a new base/)).toBeGreaterThan(0);
     const bases = Number(/About ([\d.]+) white bases used on average/.exec(r.textContent)![1]);
-    expect(Math.abs(bases - 1 - of(/New white base/))).toBeLessThan(0.11);
-    expect(bases).toBeGreaterThanOrEqual(times - 0.1);
+    expect(Math.abs(bases - (1 + of(0, /New white base/)) * (1 + of(1, /Start over/)))).toBeLessThan(0.06 * bases + 0.1);
   }, 300_000);
 });

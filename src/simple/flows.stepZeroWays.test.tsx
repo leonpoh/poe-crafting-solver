@@ -96,6 +96,14 @@ describe('step 0, rolled or bought', () => {
 
     // What to buy names the orbs that roll the mod, not only the ones after it (2026-12-29).
     expect(document.querySelector('.s-shop')?.textContent).toMatch(/Transmutation|Alchemy|Chaos Orb/);
+    // Part 0's list holds the first base, and its line in the cost card is the cost its own card says.
+    const zero = document.querySelector('.pc-list')!;
+    expect(zero.querySelector('h3')).toHaveTextContent('What part 0 costs (average amounts)');
+    expect(zero).toHaveTextContent(/White bases, the first one too/);
+    expect(zero).toHaveTextContent(/Fracturing Orb/);
+    const rows = [...document.querySelectorAll('[data-testid="cost-rows"] li')];
+    expect(rows[0]).toHaveTextContent(/^Part 0/);
+    expect(rows[0]!.querySelector('.pc-cost')!.textContent).toBe(zero.querySelector('.pc-sum')!.lastElementChild!.textContent);
 
     // Too dear: rolling stays the cheapest, and nothing is offered to put in the plan.
     await priced(user, 'and fracture it', '900000');

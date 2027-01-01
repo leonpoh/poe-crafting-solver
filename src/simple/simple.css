@@ -253,6 +253,23 @@ button:disabled { opacity: .45; cursor: default; }
 .s-quality-high { width: 0; min-width: 100%; }
 .s-start { font-size: 1.1rem; padding: 14px 28px; }
 .s-summary > .s-headline { flex: 2 1 420px; }
+/* ── What the craft and each part cost ──────────────────────────────────── */
+.pc-rows { list-style: none; margin: 14px 0 6px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--well); overflow: hidden; }
+.pc-rows li { display: grid; grid-template-columns: 1fr auto; gap: 2px 16px; padding: 10px 14px; border-top: 1px solid var(--line); }
+.pc-rows li:first-child { border-top: 0; }
+.pc-rows b { font-weight: 600; }
+.pc-rows small { grid-column: 1 / -1; color: var(--muted); font-size: 13.5px; }
+.pc-cost { text-align: right; white-space: nowrap; }
+.pc-rows .pc-cost { font-weight: 700; }
+.pc-rows .pc-all { background: var(--panel-2); border-top-color: var(--line-2); color: var(--rare); }
+.pc-rows .pc-all b { font-weight: 700; }
+.pc-list { margin-top: 16px; }
+.pc-list h3 { margin: 0 0 4px; }
+.pc-items { margin: 0; columns: 2 340px; column-gap: 36px; }
+.pc-items li { display: grid; grid-template-columns: 24px 3.2em 1fr auto; gap: 6px; margin: 0; padding: 5px 0; border-top: 1px solid var(--line); }
+.pc-items .s-icons { margin: 0; }
+.pc-items .s-times { grid-column: 2; min-width: 0; }
+.pc-sum { display: flex; justify-content: space-between; margin: 2px 0 14px; padding-top: 9px; border-top: 1px solid var(--line-2); color: var(--rare); font-weight: 700; }
 /* ── Loops ──────────────────────────────────────────────────────────────── */
 .s-loops { padding-left: 22px; margin: 8px 0; }
 .s-loops > li { margin: 0 0 16px; }

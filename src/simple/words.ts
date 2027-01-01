@@ -420,7 +420,26 @@ export function walkOf(m: EngineMarkovResult & { readonly overOnWhite?: true }, 
    * start over: a missed Desecration whose plan is an Exalt then the Omen of Light read as "item lost" on the
    * Quarterstaff from white, where the plan never starts over at all (2026-11-20).
    */
+  const resumed = new Map<string, Pick<After, 'end' | 'far' | 'newBase' | 'or'>>();
+  let resumedAt = -1;
+  /** `resumeFrom`, once for each item while the numbered steps stay the same: many results lead to the same one. */
   const resume = (from: EnginePolicyNode): Pick<After, 'end' | 'far' | 'newBase' | 'or'> => {
+    if (resumedAt !== stepOf.size) { resumed.clear(); resumedAt = stepOf.size; }
+    let r = resumed.get(from.key);
+    if (!r) resumed.set(from.key, r = resumeFrom(from));
+    return r;
+  };
+  /** Each item's rolls that move it on, and their chance together: worked out once, a big plan's chains pass through the same items thousands of times. */
+  const onward = new Map<string, { readonly edges: readonly EnginePolicyEdge[]; readonly total: number; readonly over: boolean }>();
+  const onwardOf = (n: EnginePolicyNode): { readonly edges: readonly EnginePolicyEdge[]; readonly total: number; readonly over: boolean } => {
+    let o = onward.get(n.key);
+    if (!o) {
+      const edges = (out.get(n.key) ?? []).filter((e) => e.to !== n.key);
+      onward.set(n.key, o = { edges, total: edges.reduce((t, e) => t + e.prob, 0), over: restart(n) });
+    }
+    return o;
+  };
+  const resumeFrom = (from: EnginePolicyNode): Pick<After, 'end' | 'far' | 'newBase' | 'or'> => {
     const ends = new Map<string, number>();
     /** The part of each end the one move named leads to by itself. */
     const atOnce = new Map<string, number>();
@@ -432,11 +451,10 @@ export function walkOf(m: EngineMarkovResult & { readonly overOnWhite?: true }, 
         const at = byKey.get(k);
         if (!at) { end('keep', p); continue; }
         if (at.isGoal) { end('done', p, hop); continue; }
-        if (restart(at)) { end('restart', p, hop); continue; }
+        const { edges, total, over } = onwardOf(at);
+        if (over) { end('restart', p, hop); continue; }
         const back = stepOf.get(at.key);
         if (back !== undefined && hop > 0) { end(`step ${back}`, p, hop); continue; }
-        const edges = (out.get(at.key) ?? []).filter((e) => e.to !== at.key);
-        const total = edges.reduce((t, e) => t + e.prob, 0);
         if (!(total > 0)) { end('keep', p); continue; }
         for (const e of edges) {
           const q = (p * e.prob) / total;
@@ -630,20 +648,26 @@ const ECHOES = 'Omen of Abyssal Echoes';
  * Omen of Abyssal Echoes. Until 2026-12-30 one was listed for every bone, though the cost counted only the ones used: a helmet's
  * list named 0.8 of them, 820 ex, where the craft spends 0.1.
  */
-export function shoppingList(spend: readonly { readonly label: string; readonly count: number; readonly rerolls?: number }[]): ShopItem[] {
+export function shoppingList(spend: readonly Spend[]): ShopItem[] {
   const tally = new Map<string, number>();
-  for (const { label, count, rerolls } of spend) {
-    // A catalysing Exalt uses its catalysts many at a time: the label says how many, on average.
-    const per = new Map(label.split(' + ').flatMap((part) => {
-      const c = readCatalystPart(part);
-      return c ? [[c.name, c.uses] as const] : [];
-    }));
-    // Several Forgemarks reforged together: one of the mark per mod it goes on.
-    if (marksOf(label) > 1) per.set(itemsOf(label)[0]!, marksOf(label));
-    for (const item of itemsOf(label)) tally.set(item, (tally.get(item) ?? 0) + (item === ECHOES && rerolls !== undefined ? rerolls : count * (per.get(item) ?? 1)));
-  }
+  for (const x of spend) for (const { name, count } of usesOf(x)) tally.set(name, (tally.get(name) ?? 0) + count);
   return [...tally.entries()].map(([name, count]) => ({ name, count })).filter((x) => x.count >= 0.05)
     .sort((a, b) => b.count - a.count);
+}
+
+/** One move of a plan's bill, as often as a craft plays it. */
+export interface Spend { readonly label: string; readonly count: number; readonly rerolls?: number }
+
+/** What one line of the bill uses, the orb or bone it is played with first. */
+export function usesOf({ label, count, rerolls }: Spend): ShopItem[] {
+  // A catalysing Exalt uses its catalysts many at a time: the label says how many, on average.
+  const per = new Map(label.split(' + ').flatMap((part) => {
+    const c = readCatalystPart(part);
+    return c ? [[c.name, c.uses] as const] : [];
+  }));
+  // Several Forgemarks reforged together: one of the mark per mod it goes on.
+  if (marksOf(label) > 1) per.set(itemsOf(label)[0]!, marksOf(label));
+  return itemsOf(label).map((name) => ({ name, count: name === ECHOES && rerolls !== undefined ? rerolls : count * (per.get(name) ?? 1) }));
 }
 
 /** Expected visits per finished craft for every state: one craft pushed from the start through the plan's
@@ -959,7 +983,7 @@ export interface Level {
 }
 
 type EdgesFrom = ReadonlyMap<string, readonly EnginePolicyEdge[]>;
-const edgesFrom = (m: Pick<EngineMarkovResult, 'edges'>): EdgesFrom => {
+export const edgesFrom = (m: Pick<EngineMarkovResult, 'edges'>): EdgesFrom => {
   const out = new Map<string, EnginePolicyEdge[]>();
   for (const e of m.edges) (out.get(e.from) ?? out.set(e.from, []).get(e.from)!).push(e);
   return out;

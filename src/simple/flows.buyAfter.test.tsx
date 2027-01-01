@@ -20,7 +20,8 @@ const BOOTS: SharedCraft = {
 const T = 300_000;
 const headline = (): string => screen.getByText('This craft costs').closest('section')!.querySelector('.s-headline-cost b')!.textContent;
 const parts = (): HTMLElement[] => [...results().querySelectorAll<HTMLElement>('.s-result')];
-const lists = (part: HTMLElement): string[] => [...part.querySelectorAll('.s-spend:not(.s-every) > summary')].map((x) => x.textContent);
+const lists = (part: HTMLElement): string[] => [...part.querySelectorAll('.pc-list > h3')].map((x) => x.textContent);
+const BOTH = [['What part 1 costs (average amounts)'], ['What part 2 costs (average amounts)']];
 
 async function boots(): Promise<User> {
   const user = await openSimple({ oneStep: true, url: `/?${SHARE_PARAM}=${encodeCraft(BOOTS)}` });
@@ -43,12 +44,11 @@ async function buy(user: User, which: RegExp): Promise<void> {
 describe('after "Start from this item"', () => {
   it('each part lists what it buys', async () => {
     const user = await boots();
-    expect(parts().map(lists)).toEqual([['What to buy for the whole craft (average amounts)'], []]);
-    // The Magic item is in part 1, so part 2 is still to do: it listed nothing.
+    expect(parts().map(lists)).toEqual(BOTH);
     await buy(user, /Magic item/);
-    expect(parts().map(lists)).toEqual([['What to buy (average amounts)'], ['What to buy (average amounts)']]);
+    expect(parts().map(lists)).toEqual(BOTH);
     await user.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(parts().map(lists)).toEqual([['What to buy for the whole craft (average amounts)'], []]));
+    await waitFor(() => expect(parts().map(lists)).toEqual(BOTH));
   }, T);
 
   it('"Sell it?" counts the cost the cost card shows', async () => {
@@ -71,10 +71,9 @@ describe('after "Start from this item"', () => {
     await findIt(user);
     await answered();
     await settled();
-    const card = screen.getByText('This craft costs').closest('section')!;
     const div = (s: string | null | undefined): number => { const m = /([\d.,]+)\s*(div|ex)/.exec(s ?? '')!; return Number(m[1]!.replace(/,/g, '')) / (m[2] === 'div' ? 1 : engine.prices.currency.divine!); };
     // Nearly all of this craft is catalysts on the bases it throws away.
-    const quality = div(/Includes the quality \(([^)]*)\)/.exec(card.textContent)?.[1]);
+    const quality = div([...document.querySelectorAll('.pc-items li')].find((x) => /Catalyst/.test(x.textContent))?.querySelector('.pc-cost')?.textContent);
     const whole = div(headline());
     expect(quality).toBeGreaterThan(whole / 2);
     await buy(user, /Magic item/);

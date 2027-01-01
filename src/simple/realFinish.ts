@@ -6,7 +6,8 @@
 import { foldedOutcomes, fullBoneAt, rerollLines } from '../../packages/optimizer/src/markovRoute.ts';
 import { bit, decodeState, FLAG_JUNK_PREFIX, FLAG_JUNK_SUFFIX, flaggedTarget, fracturedTarget, has, isPend, popcount, secondCopies, type StateKey } from '../../packages/optimizer/src/markovState.ts';
 import { familiesOf } from '../../packages/engine/src/pool.ts';
-import { routeFor, type Engine } from '../lib/engine.ts';
+import { stepFor, type Engine } from '../lib/engine.ts';
+import { isBloodforged } from './positions.ts';
 import type { EngineMarkovResult, EnginePolicyNode, PolicyMod } from '../lib/engineTypes.ts';
 import type { RealOf } from '../lib/itemMoves.ts';
 import { withFields } from '../lib/leanPlan.ts';
@@ -172,6 +173,15 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
   let at: Map<string, number> | undefined;
   const kept = new Map<string, readonly RealFinish[]>();
   const indexOf = (key: string): number | undefined => (at ??= new Map(t.keys.map((k, i) => [k as string, i]))).get(key);
+  /**
+   * The item at `key` as the cards draw it. Its own move alone (`stepFor`), and kept: each one walked the whole plan
+   * from it, and each finish of a move asked again for the item the move was made on, so a big amulet plan froze the page for 46 s (2027-01-01).
+   */
+  const items = new Map<string, EnginePolicyNode | undefined>();
+  const itemAt = (key: string): EnginePolicyNode | undefined => {
+    if (!items.has(key)) items.set(key, stepFor(eng, m, key)?.nodes[0]);
+    return items.get(key);
+  };
   const read = (key: string): readonly RealFinish[] => {
     const from = indexOf(key);
     return from === undefined ? [] : finishesAt(from, () => true).fins;
@@ -199,7 +209,7 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
     // The solver can name the low roll by the other of two mods it can't tell apart once one of them lands: a low Fire is a low
     // Lightning beside the Fire. It is the same mod: added again, one bone was drawn taking two mods off and landing two (2026-12-30).
     const on = [...f.node.blocked];
-    const was = (routeFor(eng, m, t.keys[from]!)?.nodes[0]?.blocked ?? []).filter((x) => {
+    const was = (itemAt(t.keys[from]!)?.blocked ?? []).filter((x) => {
       if (!lows.has(x.id)) return false;
       const like = (twins ??= twinsOf(eng, m)).get(modWords(x.text)) ?? [];
       const i = on.findIndex((y) => y.id === x.id || (y.type === x.type && like.includes(modWords(y.text))));
@@ -273,7 +283,7 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
   /** Whether a plan's mod is one of these: by the place it holds in the plan, and by its element in a plan saved before its mods had ids. */
   const isOneOf = (x: PolicyMod, ids: readonly string[]): boolean => (x.id === undefined ? ids.some((id) => x.text.includes(elementIn(id))) : (t.positions.find((p) => p[0] === x.id) ?? [x.id]).some((id) => ids.includes(id)));
   const finishAt = (key: StateKey, share: number, wanted: number): RealFinish | undefined => {
-    const node = routeFor(eng, m, key)?.nodes[0];
+    const node = itemAt(key);
     if (!node) return undefined;
     const present = usable(key);
     const holds = (id: string): boolean => t.positions.some((ids, p) => has(present, p) && ids.includes(id));
@@ -331,7 +341,7 @@ export function finishReader(eng: Engine, solved: EngineMarkovResult): FinishOf 
       const asked = m.flux && ids.includes(m.flux.wanted) ? [m.flux.wanted] : ids;
       const rolledToo = (text: string | null | undefined): boolean => asked.some((id) => { const mod = eng.data.mods.get(id); return mod?.text === text && mod?.source !== 'essence' && mod?.source !== 'perfect_essence'; });
       const lack: readonly PolicyMod[] = okay ? [{ text: OKAY_TEXT[okay], type: okay, okay: true }]
-        : asked.map((id): PolicyMod => { const mod = eng.data.mods.get(id); return { text: mod?.text ?? id, type: mod?.type ?? 'prefix', ...(rolledToo(mod?.text) ? {} : { essence: true }) }; })
+        : asked.map((id): PolicyMod => { const mod = eng.data.mods.get(id); return { ...(isBloodforged(id) ? { id } : {}), text: mod?.text ?? id, type: mod?.type ?? 'prefix', ...(rolledToo(mod?.text) ? {} : { essence: true }) }; })
           .filter((x, i, all) => all.findIndex((y) => y.text === x.text) === i);
       return Array.from({ length: short }, () => lack);
     });

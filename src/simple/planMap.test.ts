@@ -126,6 +126,28 @@ describe('the plan as a map', () => {
     expect(leftEnglish([...said, ...did])).toEqual([]);
   });
 
+  // A Bloodvial puts its mod on in place of a junk suffix, so it needs no free slot: an amulet with one junk suffix and one free slot said
+  // "Only one suffix slot left for two mods", above "Next: Bloodvial of Sevira on a junk suffix" (2027-01-01).
+  it('counts no slot for a Bloodforged mod while the item has a junk suffix to put its Bloodvial on', () => {
+    const blood = { id: 'Amulets/Blood_AmuletOpeningStrikeLeech1', text: 'Opening Blows Leech #% of Physical Attack Damage as Life', tier: 1, type: 'suffix' as const };
+    const crit = { id: 'Amulets/CriticalStrikeChance', text: '#% increased Critical Hit Chance', tier: 3, type: 'suffix' as const };
+    const why = (landed: Partial<EnginePolicyNode>, want: EnginePolicyNode['present']) => {
+      const m = plan([node('S', { isStart: true, rarity: 'normal', action: 'Orb of Transmutation' }), node('A', { ...landed, action: 'Regal Orb' }), node('G', { isGoal: true, rarity: 'rare', present: want })],
+        [edge('S', 'A', 0.5), edge('S', 'G', 0.5), edge('A', 'S', 1)]);
+      const card = viewOf(m).level(0).card(0);
+      return card.results.map((r) => card.roomWhy(r).trim()).filter(Boolean);
+    };
+    expect(why({ junkSuffixes: 2 }, [blood, crit])).toEqual([]);
+    expect(why({ junkSuffixes: 3 }, [blood])).toEqual([]);
+    expect(why({ junkSuffixes: 2, blocked: [crit] }, [blood])).toEqual([]);
+    // The other mod still needs a slot of its own, and is the one named.
+    expect(why({ junkSuffixes: 3 }, [blood, crit])).toEqual([expect.stringMatching(/^No suffix slot left for .*Critical Hit Chance\.$/)]);
+    // No Bloodvial goes on an item with a fractured or a desecrated mod.
+    expect(why({ junkSuffixes: 3, desecratedJunk: 'suffix' }, [blood])).toEqual([expect.stringMatching(/^No suffix slot left for Opening Blows/)]);
+    expect(why({ junkSuffixes: 3, fracturedJunk: 'suffix' }, [blood])).toEqual([expect.stringMatching(/^No suffix slot left for Opening Blows/)]);
+    expect(why({ junkSuffixes: 2 }, [{ ...crit, id: 'Amulets/Other', text: '#% increased Cast Speed' }, crit])).toEqual(['Only one suffix slot left for two mods.']);
+  });
+
   // Some amulets and rings hold four suffixes: the count was left in English, and with three places free for four mods the card said "Only two
   // suffix slots left for three mods". The Mark is on the item too, outside the junk counts (2026-12-31).
   it('counts past three, in every language, and says the Mark the item holds', () => {

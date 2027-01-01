@@ -10,6 +10,8 @@ import { headersApart } from '../../packages/engine/src/parseItem.ts';
 import { shapeOfLine } from '../lib/rejoin.ts';
 import { startTier } from './modPick.ts';
 import { textMeant } from './looseMatch.ts';
+import { labelsBehind, listingOf } from './listing.ts';
+import { baseNameIndex, findBaseInName } from '../../packages/engine/src/baseLookup.ts';
 
 /** A line about the item, its sale or its sockets, with no modifier in it. */
 const NOT_A_MOD = [
@@ -74,7 +76,19 @@ const apart = (line: string): string[] => line.split(/\s*[,;|]\s*(?=[+\-(]?\d)|\
 
 const squash = (s: string): string => s.toLowerCase().replace(/\s+/g, ' ').trim();
 
-export interface LooseItem { readonly lines: readonly string[]; readonly baseName?: string }
+/** The base whose name a Magic item's line holds, as the data spells it. */
+function baseInside(data: PatchData, names: ReadonlyMap<string, string>, line: string): string | undefined {
+  if (findBaseInName(baseNameIndex(data), line).ids.length === 0) return undefined;
+  const hay = ` ${squash(line)} `;
+  return [...names].filter(([n]) => hay.includes(` ${n} `)).sort((a, b) => b[0].length - a[0].length)[0]?.[1];
+}
+
+export interface LooseItem {
+  readonly lines: readonly string[];
+  readonly baseName?: string;
+  /** How a listing names the item: on one line with its base inside, as a Magic item's is, or by its base alone. A Rare's own name stands above. */
+  readonly named?: 'inside' | 'alone';
+}
 
 /** A pasted text with no `Rarity:` line, as its modifier lines, and the base when a line is one's name alone. */
 export function looseItem(data: PatchData, text: string): LooseItem {
@@ -84,17 +98,29 @@ export function looseItem(data: PatchData, text: string): LooseItem {
   const kinds = new Set([...data.bases.values()].flatMap((b) => { const k = squash(b.category.replace(/_/g, ' ')); return [k, k.replace(/^(one|two)hand /, '$1 hand ')].flatMap((n) => [n, n.replace(/s$/, '')]); }));
   const out: string[] = [];
   let baseName: string | undefined;
-  for (const raw of headersApart(text).split(/\r\n?|\n/)) {
+  let named: LooseItem['named'];
+  const split = headersApart(text).split(/\r\n?|\n/);
+  // Only a listing's labels say whose line they are: this page's own target list prints them too, behind the line.
+  const level = listingOf(text) !== undefined;
+  for (const raw of level ? labelsBehind(split) : split) {
     const line = raw.replace(/[\u200b\u2060\ufeff]/g, '').replace(/\u00a0/g, ' ').trim();
     if (!line || /^```/.test(line)) continue;
-    const named = names.get(squash(line).replace(/^(?:superior|exceptional) /, ''));
-    if (named !== undefined && baseName === undefined) {
+    const exact = names.get(squash(line).replace(/^(?:superior|exceptional) /, ''));
+    if (exact !== undefined && baseName === undefined) {
       // A Rare prints its own name on the line above its base's: nothing before the base is a modifier.
-      baseName = named;
+      baseName = exact;
+      if (level && out.length === 0) named = 'alone';
       if (out.length <= 1 && !/\d/.test(out[0] ?? '')) out.length = 0;
       continue;
     }
+    // A Magic item's one name line has its base inside: "Glinting Engraved Knife of the Lynx".
+    if (level && baseName === undefined && out.length === 0 && !/\d/.test(line)) {
+      const inside = baseInside(data, names, line);
+      if (inside !== undefined) { baseName = inside; named = 'inside'; continue; }
+    }
     if (kinds.has(squash(line))) continue;
+    // A Bloodvial's skill is a modifier, and the site labels it like one; a base's own skill has no label.
+    if (/^grants skill:.*\s[PS]\d{1,2}$/i.test(line)) { out.push(line); continue; }
     if (notAMod(line)) {
       // "Prefix: +100 to maximum Life" is a heading and its modifier on one line.
       const rest = line.replace(SIDE_LABEL, '');
@@ -103,7 +129,7 @@ export function looseItem(data: PatchData, text: string): LooseItem {
     }
     out.push(...apart(line));
   }
-  return { lines: out, ...(baseName === undefined ? {} : { baseName }) };
+  return { lines: out, ...(baseName === undefined ? {} : { baseName }), ...(named === undefined ? {} : { named }) };
 }
 
 /** Every rolled modifier of a base, one per text (an essence's or a desecrated twin says the same words). */

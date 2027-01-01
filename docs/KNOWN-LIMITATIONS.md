@@ -160,7 +160,7 @@ estimate label, "at most", "at least"). See [copy-audit.md](copy-audit.md).
   craft (six mods) can take several minutes a base. 
 - **Which mod should be fractured?** compares only mods on the player's list. A base bought already fractured is counted with
   three other mods to annul (an estimate; a listing can hold more). It is hidden until the plan is worked out, on a shared or
-  library plan drawn at another day's prices, on a craft by the mods you don't want, and with fewer than two mods. "Any of" mods
+  library plan drawn at another day's prices, and with fewer than two mods. "Any of" mods
   and mods that only an essence, a bone or an emotion gives are not on it. A shared link opens the plan the player had before.
 - **Profit crafts**: "Worn by N of the top M" counts characters on poe.ninja's build ladder on the day it was read
   (shown), wearing an item with all of the craft's mods on that exact base, at any tier. A craft worn with one more

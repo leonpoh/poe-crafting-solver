@@ -1,14 +1,16 @@
 // Reading a paste on the plan form: a whole item copied in game, or bare mod lines read against the base the
 // player picked.
-import type { PatchData } from '../../packages/engine/src/types.ts';
-import { baseNameIndex } from '../../packages/engine/src/baseLookup.ts';
+import type { ItemBase, PatchData } from '../../packages/engine/src/types.ts';
+import { baseNameIndex, findBase } from '../../packages/engine/src/baseLookup.ts';
 import { parseItemText } from '../../packages/engine/src/parseItem.ts';
+import { limitsOf, magicLimits } from '../../packages/engine/src/item.ts';
 import { resolveMods } from '../../packages/engine/src/resolveMods.ts';
 import { withRunes } from '../../packages/engine/src/runes.ts';
 import { NO_CHOICES, englishCopy, readPastedItem, type PasteReading } from '../lib/pasteItem.ts';
 import { shapeOfLine } from '../lib/rejoin.ts';
-import { asEnds, bareLine, brokenLine, fixedLine, gameLine, looseItem, wholeOf } from './looseLines.ts';
+import { asEnds, bareLine, brokenLine, fixedLine, gameLine, looseItem, wholeOf, type LooseItem } from './looseLines.ts';
 import { baseImplicits } from './art.ts';
+import { listingOf, withOwnLines } from './listing.ts';
 import { runesInText } from './pastedRunes.ts';
 
 /** A game base name that only this base id answers to, so a header-less paste can be read against it. */
@@ -53,8 +55,14 @@ function readable(data: PatchData, whole: (lines: readonly string[]) => string, 
     const plain = parsedLine(bare);
     return reads(plain) ? bare : gameLine(data, on, plain, level, parsedLine(asEnds(bare))) ?? fixedLine(data, on, plain);
   };
-  return lines.flatMap((line) => {
-    if (!left.has(line) && !left.has(parsedLine(line))) return [line];
+  return lines.flatMap((printed) => {
+    if (!left.has(printed) && !left.has(parsedLine(printed))) return [printed];
+    // A label stays behind whatever the line becomes.
+    const label = / [PS]\d{1,2}$/.exec(printed)?.[0] ?? '';
+    const line = printed.slice(0, printed.length - label.length);
+    return inGameWords(line).map((l) => `${l}${label}`);
+  });
+  function inGameWords(line: string): string[] {
     const one = said(line);
     if (one !== undefined) return [one];
     const both = brokenLine(data, on, parsedLine(bareLine(line))) ?? wholeOf(data, on, parsedLine(bareLine(line)));
@@ -62,7 +70,7 @@ function readable(data: PatchData, whole: (lines: readonly string[]) => string, 
     // "+100 life, fire res": a list on one line, taken apart only where every part reads.
     const parts = line.split(/\s*(?:[,;]|->)\s*/).filter(Boolean).map(said);
     return parts.length > 1 && parts.every((x) => x !== undefined) ? parts : [line];
-  });
+  }
 }
 
 /** A line as the item reader hands it to the mod matcher: its annotation gone and its range read as one value. */
@@ -104,6 +112,21 @@ export function readAgainst(shipped: PatchData, pasted: string, baseId: string, 
   return withBaseLines(shipped, readWithRunes(shipped, pasted, baseId, level, socketed), header);
 }
 
+/** The plain row of a base's name. */
+const findOn = (data: PatchData, name: string | undefined): ItemBase | undefined => data.bases.get(findBase(baseNameIndex(data), name ?? '').id ?? '');
+
+/**
+ * A listing prints no rarity: its name says it. Every one was read as a Rare until 2027-01-01, so a Magic item to start from was
+ * planned with the orbs of a Rare. One that holds more than a Magic item can is a Rare whose two names stand on one line.
+ */
+function listedRarity(base: ItemBase | undefined, read: PasteReading | null, named: LooseItem['named']): 'Magic' | 'Normal' | 'Rare' {
+  if (!base || !read || named === undefined) return 'Rare';
+  if (named === 'alone') return read.rows.length + read.unresolved.length === 0 ? 'Normal' : 'Rare';
+  const most = magicLimits(limitsOf(base));
+  const on = (side: 'prefix' | 'suffix'): number => read.rows.filter((r) => (r.side ?? r.assumed?.side) === side).length;
+  return on('prefix') <= most.prefixes && on('suffix') <= most.suffixes ? 'Magic' : 'Rare';
+}
+
 function readWithRunes(shipped: PatchData, pasted: string, baseId: string, level: number, socketed: readonly string[]): PasteReading | null {
   // Bare lines in another language read as their English, as a whole item's do.
   const text = englishCopy(shipped, pasted);
@@ -113,17 +136,26 @@ function readWithRunes(shipped: PatchData, pasted: string, baseId: string, level
   const loose = header ? undefined : looseItem(data, text);
   // A listing copied off a site names its base without the game's header; one the player picked already stays.
   const own = loose?.baseName !== undefined && !(data.bases.get(baseId)?.bases ?? []).includes(loose.baseName) ? loose.baseName : undefined;
-  const name = own ?? uniqueBaseName(data, baseId);
+  // What a listing says of the item holds for it: its level, its catalysts, that it is Corrupted, and which base's own lines it prints.
+  const listing = loose?.baseName === undefined ? undefined : listingOf(text);
+  const name = own ?? (listing ? loose?.baseName : undefined) ?? uniqueBaseName(data, baseId);
   if (!header && !name) return null;
-  const whole = (lines: readonly string[]): string => `Rarity: Rare\nYour Item\n${name}\n--------\nItem Level: ${level}\n--------\n${lines.join('\n')}`;
-  const full = loose ? whole(readable(data, whole, loose.lines, level, socketed)) : text;
+  const at = listing?.level ?? level;
+  const whole = (lines: readonly string[]): string => `Rarity: Rare\nYour Item\n${name}\n--------\n${listing?.quality ? `${listing.quality}\n--------\n` : ''}Item Level: ${at}\n--------\n${lines.join('\n')}${(listing?.flags ?? []).map((f) => `\n--------\n${f}`).join('')}`;
+  const marked = (lines: readonly string[]): string[] => (listing ? withOwnLines(data, findOn(data, name), name ?? '', lines) : [...lines]);
+  const full = loose ? whole(readable(data, whole, marked(loose.lines), at, socketed)) : text;
   // Read against the base WITH the runes the text names, so a rune's own mods (Chronomancy…) resolve.
   const numbered = loose !== undefined && loose.lines.length > 1 && loose.lines.every((l) => NUMBERED.test(l));
   const first = readList(data, full, numbered);
+  /** The reading once its rarity is known. */
+  const settled = (on: PatchData, read: PasteReading | null): PasteReading | null => {
+    const rarity = listedRarity(on.bases.get(read?.baseId ?? ''), read, loose?.named);
+    return rarity === 'Rare' ? read : readList(on, full.replace(/^Rarity: Rare$/m, `Rarity: ${rarity}`), numbered);
+  };
   const id = first?.baseId ?? baseId;
   const runes = [...new Set([...runesInText(text, data.bases.get(id)), ...socketed])];
   const base = data.bases.get(id);
-  if (!base || runes.length === 0) return first;
+  if (!base || runes.length === 0) return settled(data, first);
   const withTheRunes = { ...data, bases: new Map(data.bases).set(id, withRunes(base, runes)) };
-  return readList(withTheRunes, full, numbered);
+  return settled(withTheRunes, readList(withTheRunes, full, numbered));
 }

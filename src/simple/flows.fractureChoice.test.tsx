@@ -75,9 +75,37 @@ describe('which mod should be fractured', () => {
     expect(row).toContain('In use');
     // A white base still: nothing on it, and nothing bought.
     expect(startCard()).not.toMatch(/Movement Speed/);
-    expect(within(results()).queryByText(/Includes the first base you buy/)).toBeNull();
+    expect(within(results()).queryByText(/The base you buy/)).toBeNull();
     expect(screen.getAllByText(/Part 0 · Lock in .*Movement Speed/).length).toBeGreaterThan(0);
     await user.click(within(results()).getAllByRole('button', { name: 'Go back to the plan you had' })[0]!);
+    await waitFor(() => expect(headline()).toBe(white));
+    expect(errors).toEqual([]);
+  }, T);
+
+  // It was hidden: a player who crossed mods out saw the whole fracture section go (2027-01-01).
+  it('is there for a craft by the mods the player does not want, and stays while its plans are used', async () => {
+    const errors = pageErrors();
+    const no = engine.data.bases.get('Boots_dex')!;
+    const suffixes = [...engine.data.mods.values()].filter((m) => m.type === 'suffix' && m.id.startsWith(`${no.id}/`));
+    const c0 = encodeCraft({ startMode: 'white', baseId: 'Boots_dex', level: 82, startText: '', runes: [], baseDiv: '0.1', budgetDiv: '', spare: true, split: 'auto', fracture: false, whittle: false,
+      targets: [{ modId: 'Boots_dex/MovementVelocity', tierDisplay: 3 }], avoid: { tier: 0, no: suffixes.filter((m) => !/Resistance/.test(m.id)).map((m) => m.id), also: [], own: {} } });
+    const user = await openPage(`/simple.html?c=${c0}`, { oneStep: true });
+    await answered();
+    await settled();
+    expect(results().textContent).toMatch(/Any okay suffix/);
+    const c = within(card());
+    const white = headline();
+    await user.type(c.getByLabelText(/^Price with .*Movement Speed/), '0,5');
+    await compare(user, 2);
+    for (const way of [/Fracture it yourself/, /Buy it fractured at/]) {
+      const row = (): HTMLElement => c.getAllByRole('listitem').find((l) => way.test(l.textContent ?? ''))!;
+      await user.click(within(row()).getByRole('button', { name: /^Use/ }));
+      await waitFor(() => expect(row()).toHaveTextContent('In use'));
+      expect(row().textContent).toContain(/[\d.,]+ (ex|div)/.exec(headline())![0]);
+      expect(screen.getByRole('button', { name: 'Compare fractured mods' })).toBeInTheDocument();
+      expect(results().textContent).toMatch(/Any okay suffix/);
+    }
+    await user.click(within(results()).getAllByRole('button', { name: /^Go back to the plan/ })[0]!);
     await waitFor(() => expect(headline()).toBe(white));
     expect(errors).toEqual([]);
   }, T);
@@ -166,8 +194,9 @@ describe('which mod should be fractured', () => {
     expect(screen.getByRole('heading', { name: 'Then: raise it to 20% quality' })).toBeInTheDocument();
     const orbs = [...document.querySelectorAll('.s-shop li')].find((li) => /Orb of Annulment/.test(li.textContent))!;
     expect(orbs).toHaveTextContent(/\(3 to clear each base you buy\)/);
-    // The steps themselves use about 11: the three that clear the base are on top.
-    expect(parseInt(orbs.textContent, 10)).toBeGreaterThanOrEqual(13);
+    // The three that clear the first base are paid with it.
+    expect(screen.getByTestId('cost-rows')).toHaveTextContent(/The base you buy, its other mods taken off/);
+    expect(parseInt(orbs.textContent, 10)).toBeGreaterThanOrEqual(8);
     expect(errors).toEqual([]);
   }, T);
 });

@@ -3,7 +3,8 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor, cleanup, within } from '@testing-library/react';
 import { loadFrozenPrices } from '../../packages/optimizer/src/frozenPrices.ts';
-import { shippedEngine, openSimple, want, findIt, answered, settled, results, pageErrors, type User } from '../test/simplePage.tsx';
+import { shippedEngine, openSimple, want, findIt, answered, settled, results, pageErrors, openPage, type User } from '../test/simplePage.tsx';
+import { encodeCraft } from './share.ts';
 
 const frozen = loadFrozenPrices();
 const engine = { ...shippedEngine(), prices: frozen };
@@ -60,7 +61,7 @@ describe('starting from a bought base', () => {
     expect(c.getByText(/Not compared, because they had no price: .*Fire Resistance/)).toBeInTheDocument();
 
     await user.click(c.getByRole('button', { name: 'Use this plan' }));
-    await waitFor(() => expect(screen.getByText(/Includes the first base you buy/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/^(The base|Bases) you buy/)).toBeInTheDocument());
     expect(headline()).not.toBe(white);
     expect(startCard()).toMatch(/Movement Speed/);
     expect(within(results()).queryByText('New white base')).toBeNull();
@@ -82,5 +83,31 @@ describe('starting from a bought base', () => {
     expect(c.getByText('Keep your plan. None of these bases beats it.')).toBeInTheDocument();
     expect(c.queryByRole('button', { name: 'Use this plan' })).toBeNull();
     expect(c.getAllByText(/^more than /)).toHaveLength(4);
+  }, T);
+
+  // It was hidden there: an item bought for such a craft could only go on with the plan from a white base, which never fractured it first (2027-01-01).
+  it('is there for a craft by the mods the player does not want, and its plan takes any other mods before the Fracturing Orb', async () => {
+    const errors = pageErrors();
+    const no = [...engine.data.mods.values()].filter((m) => m.type === 'suffix' && m.id.startsWith('Boots_dex/') && !/Resistance/.test(m.id)).map((m) => m.id);
+    const c0 = encodeCraft({ startMode: 'white', baseId: 'Boots_dex', level: 82, startText: '', runes: [], baseDiv: '0.1', budgetDiv: '', spare: true, split: 'auto', fracture: false, whittle: false,
+      targets: [{ modId: 'Boots_dex/MovementVelocity', tierDisplay: 3 }], avoid: { tier: 0, no, also: [], own: {} } });
+    const user = await openPage(`/simple.html?c=${c0}`, { oneStep: true });
+    await answered();
+    await settled();
+    const white = headline();
+    await user.click(within(card()).getByRole('button', { name: 'Find bases to fracture' }));
+    const c = within(card());
+    await user.type(c.getByLabelText(/^Price with .*Movement Speed/), '0');
+    await compare(user, 1);
+    const ways = c.getAllByRole('listitem').map((l) => l.textContent ?? '');
+    const first = ways.find((l) => l.includes('make it Rare with 4 mods, fracture it first'));
+    expect(first).toMatch(/[\d.,]+ (ex|div)/);
+    await user.click(c.getByRole('button', { name: 'Use this plan' }));
+    await waitFor(() => expect(headline()).not.toBe(white));
+    expect(startCard()).toMatch(/Movement Speed/);
+    expect(results().textContent).toMatch(/Any okay suffix/);
+    await user.click(within(card()).getByRole('button', { name: 'Go back to the plan from a white base' }));
+    await waitFor(() => expect(headline()).toBe(white));
+    expect(errors).toEqual([]);
   }, T);
 });

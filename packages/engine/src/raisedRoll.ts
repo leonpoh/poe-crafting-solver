@@ -16,6 +16,11 @@ export interface RaisedBy {
    * and rings hold it (poe.ninja, 2026-12-30), and each prints every resistance raised by it, the fraction dropped: 42 at 28% reads +53%.
    */
   readonly resistances?: number;
+  /**
+   * What a jewel's "54% increased Effect of Prefixes" (or "of Suffixes", Potent Liquid Ferocity) adds to that side's
+   * modifiers: 18 prints 27 and a desecrated prefix's 9 prints 13, the fraction dropped (a listed Emerald, 2027-01-01).
+   */
+  readonly sides?: Readonly<Partial<Record<'prefix' | 'suffix', number>>>;
 }
 
 const CATALYST_TAGS: ReadonlySet<string> = new Set(CATALYSTS.map((c) => c.tag));
@@ -57,7 +62,7 @@ function rollsBehind(mod: Mod, printed: readonly number[], quality: number): rea
 
 /** What the item adds to this modifier apart from a catalyst's quality, in percent. */
 const magnitudeOn = (mod: Mod, by: RaisedBy): number =>
-  (by.resistances !== undefined && /\bResistances?$/.test(mod.text ?? '') ? by.resistances : 0);
+  (by.resistances !== undefined && /\bResistances?$/.test(mod.text ?? '') ? by.resistances : 0) + (by.sides?.[mod.type] ?? 0);
 
 /** What `range` of a modifier prints as under that quality, for a line two modifiers share: each is raised, then they are added. */
 export const raisedRange = (mod: Mod, range: readonly number[], by: RaisedBy | undefined): readonly number[] => {
@@ -78,12 +83,14 @@ export function raisedFit(
 ): { readonly fit: TierFit; readonly values: readonly number[] } {
   const plain = { fit: tierFit(mod, printed, level), values: printed };
   const magnitude = by ? magnitudeOn(mod, by) : 0;
-  // A resistance modifier an Alloy raises is raised for sure, whatever a catalyst does to it.
+  // A modifier an Alloy or a jewel's own effect line raises is raised for sure, whatever a catalyst does to it.
   const known = magnitude > 0 ? true : by ? raises(mod, by) : false;
   if (by === undefined || known === false) return plain;
   const rolls = rollsBehind(mod, printed, (raises(mod, by) === false ? 0 : by.quality) + magnitude);
   if (!rolls) return plain;
   const raised = { fit: tierFit(mod, rolls, level), values: rolls };
+  // Every modifier of that side is raised, and a jewel's have one tier: the number as printed is no second way to read it.
+  if (by.sides?.[mod.type] !== undefined) return raised;
   if (!fits(raised.fit)) return known && raised.fit.beyond && !fits(plain.fit) ? raised : plain;
   if (known || !fits(plain.fit)) return raised;
   const names = mod.tiers.map((t) => t.name).filter((n) => raised.fit.names.includes(n) || plain.fit.names.includes(n));

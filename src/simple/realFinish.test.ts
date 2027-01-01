@@ -10,7 +10,7 @@ import { blocksWanted } from './lowRoll.ts';
 // removal a bone makes on a full item. The drawn plan adds both up (2026-12-29).
 /** The low rolls the drawn state of a key has. */
 const lowOn = vi.hoisted(() => new Map<string, { id?: string; text: string; type: string }[]>());
-vi.mock('../lib/engine.ts', () => ({ routeFor: (_: unknown, __: unknown, key: string) => ({ nodes: [{ key, present: [], blocked: lowOn.get(key) ?? [], junkPrefixes: 0, junkSuffixes: 2 }] }) }));
+vi.mock('../lib/engine.ts', () => ({ stepFor: (_: unknown, __: unknown, key: string) => ({ nodes: [{ key, present: [], blocked: lowOn.get(key) ?? [], junkPrefixes: 0, junkSuffixes: 2 }] }) }));
 
 const start = encodeState(0, 0, 0, 0), clean = encodeState(1, 0, 0, 0), junky = encodeState(1, 0, 0, 1), miss = encodeState(0, 0, 1, 0);
 const full = encodeState(0, 0, 3, 3), a = withPend(full, 0), b = withPend(full, 1);
@@ -154,7 +154,7 @@ describe('finishReader', () => {
     Object.assign(m.routes!, { act: Int32Array.from([0, -1, -1]), actions: [{ currency: 'desecrate', side: 'suffix', over: 3 }], positions: [['Fire'], ['Lightning']], slotMasks: [0b11], goal: Uint8Array.from([0, 0, 1]) });
     const [fin, ...more] = finishReader({ data: { mods: new Map([mod('Fire'), mod('Lightning')]) } } as unknown as Engine, m)!(from);
     expect(more).toEqual([]);
-    // Its junk is the drawn state's own (two, in this file's stand-in for `routeFor`): none of it is that low roll.
+    // Its junk is the drawn state's own (two, in this file's stand-in for `stepFor`): none of it is that low roll.
     expect([fin!.node.blocked.map((x) => x.text), fin!.node.junkSuffixes]).toEqual([['low Lightning'], 2]);
   });
 
