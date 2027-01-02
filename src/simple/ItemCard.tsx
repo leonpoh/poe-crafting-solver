@@ -3,7 +3,7 @@ import type { GameTier } from '../lib/gameTier.ts';
 import { currentText } from '../lib/gameText.ts';
 import { useI18n } from './I18n.tsx';
 import type { BoxStats } from './itemStatLines.ts';
-import { baseImplicits, baseSize, socketCells } from './art.ts';
+import { baseImplicits, baseSize, EMPTY_SOCKET_URL, socketCells } from './art.ts';
 import { modTemplate, unwrapped } from '../lib/modTemplate.ts';
 // An item drawn the way players read one when they hover it in game or on the trade site: a rarity-coloured name
 // band, the base's picture big in the middle, the item level and how many prefix and suffix slots are used, thin gold
@@ -44,11 +44,15 @@ export interface CardItem {
    *  and the one-line note on how they were worked out. */
   readonly stats?: BoxStats;
   readonly lines: readonly CardLine[];
+  /** How many rune sockets it has, where that matters (sockets.ts): said as a property, the empty ones drawn on the picture. */
+  readonly sockets?: number;
   /** The base's picture, when one is known. */
   readonly art?: string;
   /** How many prefix and suffix slots the item uses of how many it has: a line under the picture, and a faint
    *  "any prefix" / "any suffix" row per slot still open. */
   readonly slots?: { readonly prefixes: number; readonly maxPrefixes: number; readonly suffixes: number; readonly maxSuffixes: number };
+  /** The open slots are empty on a real item, not room for any mod: they say so. */
+  readonly empty?: boolean;
 }
 
 const KIND_ORDER = ['enchant', 'rune', 'implicit', 'explicit', 'unread'] as const;
@@ -137,7 +141,7 @@ export function ItemCard({ item, caption, children, first = false }: { item: Car
     ? [...Array<'prefix'>(Math.max(0, item.slots.maxPrefixes - item.slots.prefixes)).fill('prefix'),
       ...Array<'suffix'>(Math.max(0, item.slots.maxSuffixes - item.slots.suffixes)).fill('suffix')]
     : [];
-  const props = [...(item.properties ?? []),
+  const props = [...(item.properties ?? []), ...(item.sockets ? [t('card.sockets', { count: item.sockets })] : []),
     ...(item.slots ? [t('card.slots', { p: item.slots.prefixes, pmax: item.slots.maxPrefixes, s: item.slots.suffixes, smax: item.slots.maxSuffixes })] : [])];
   return (
     <figure className={`ic ic-${item.rarity}${item.art ? ' ic-has-art' : ''}${item.goal ? ' ic-goal' : ''}`} aria-label={`${item.name ? `${item.name}, ` : ''}${currentText().say(item.base)}`}>
@@ -150,7 +154,7 @@ export function ItemCard({ item, caption, children, first = false }: { item: Car
           <span className="ic-pic">
             <img src={item.art} alt="" loading={first ? 'eager' : 'lazy'} decoding="async" fetchPriority={first ? 'high' : 'auto'}
               onError={(e) => { e.currentTarget.closest('.ic-art')?.classList.add('ic-art-missing'); }} />
-            {socketed.length > 0 && <Sockets item={item} runes={socketed} fresh={fresh} />}
+            {Math.max(socketed.length, item.sockets ?? 0) > 0 && <Sockets item={item} runes={socketed} fresh={fresh} />}
           </span>
         </div>
       )}
@@ -179,7 +183,7 @@ export function ItemCard({ item, caption, children, first = false }: { item: Car
           <div key={gi}>
             {gi > 0 && <Sep />}
             <ul className="ic-mods">
-              {withOpen(rowsOf(g), gi === groups.length - 1 && explicitLast ? open : []).map((r, i) => ('open' in r ? <OpenRow key={`open-${i}`} side={r.open} />
+              {withOpen(rowsOf(g), gi === groups.length - 1 && explicitLast ? open : []).map((r, i) => ('open' in r ? <OpenRow key={`open-${i}`} side={r.open} empty={item.empty} />
                 : 'line' in r ? <ModLi key={i} l={r.line} fresh={fresh} /> : (
                 <li key={`g${r.key}`} className={`ic-group${r.members[0]?.side ? ` ic-${r.members[0].side}` : ''}`}>
                   <div className="ic-group-head">{t('card.groupHead', { need: r.need, count: r.members.length })}</div>
@@ -192,7 +196,7 @@ export function ItemCard({ item, caption, children, first = false }: { item: Car
         {!explicitLast && open.length > 0 && (
           <>
             {groups.length > 0 && <Sep />}
-            <ul className="ic-mods">{open.map((side, i) => <OpenRow key={`open-${i}`} side={side} />)}</ul>
+            <ul className="ic-mods">{open.map((side, i) => <OpenRow key={`open-${i}`} side={side} empty={item.empty} />)}</ul>
           </>
         )}
       </div>
@@ -204,22 +208,28 @@ export function ItemCard({ item, caption, children, first = false }: { item: Car
 }
 
 /** The runes seated on the picture where the game draws them: on the item's own cell grid (`socketCells`), each socket
- *  one cell wide. A base whose size the list does not know gets a grid two cells wide. */
+ *  one cell wide; the empty ones after them. A base whose size the list does not know gets a grid two cells wide. */
 function Sockets({ item, runes, fresh }: { item: CardItem; runes: readonly CardLine[]; fresh: ReadonlySet<string> }) {
-  const [w, h] = baseSize(item.base) ?? [Math.min(runes.length, 2), Math.ceil(runes.length / 2)];
-  const cells = socketCells(runes.length, w, h);
+  const n = Math.max(runes.length, item.sockets ?? 0);
+  const [w, h] = baseSize(item.base) ?? [Math.min(n, 2), Math.ceil(n / 2)];
+  const cells = socketCells(n, w, h);
+  const at = (i: number) => {
+    const [x, y] = cells[i] ?? [0, 0];
+    return { left: `${((x + 0.5) / w) * 100}%`, top: `${((y + 0.5) / h) * 100}%`, width: `${(0.8 / w) * 100}%` };
+  };
   return (
     <span className="ic-socks" aria-hidden="true" style={{ aspectRatio: `${w} / ${h}` }}>
       {runes.map((l, i) => {
         const k = l.lines.join(' ');
-        const [x, y] = cells[i] ?? [0, 0];
         return (
-          <span key={k} className={`ic-sock${fresh.has(k) ? ' fx-new' : ''}`}
-            style={{ left: `${((x + 0.5) / w) * 100}%`, top: `${((y + 0.5) / h) * 100}%`, width: `${(0.8 / w) * 100}%` }}>
+          <span key={k} className={`ic-sock${fresh.has(k) ? ' fx-new' : ''}`} style={at(i)}>
             <img src={l.art} alt="" />
           </span>
         );
       })}
+      {Array.from({ length: n - runes.length }, (_, i) => (
+        <span key={`empty-${i}`} className="ic-sock ic-sock-empty" style={at(runes.length + i)}><img src={EMPTY_SOCKET_URL} alt="" /></span>
+      ))}
     </span>
   );
 }
@@ -250,12 +260,12 @@ function ModLi({ l, fresh }: { l: CardLine; fresh: ReadonlySet<string> }) {
   );
 }
 
-function OpenRow({ side }: { side: 'prefix' | 'suffix' }) {
+function OpenRow({ side, empty = false }: { side: 'prefix' | 'suffix'; empty?: boolean | undefined }) {
   const { t } = useI18n();
   return (
     <li className={`ic-mod ic-open ic-${side}`}>
       <span className="ic-gutter"><span className="ic-tier">{side === 'prefix' ? 'P' : 'S'}</span></span>
-      <span className="ic-text">{t(side === 'prefix' ? 'card.openPrefix' : 'card.openSuffix')}</span>
+      <span className="ic-text">{t(empty ? 'card.openEmpty' : side === 'prefix' ? 'card.openPrefix' : 'card.openSuffix')}</span>
     </li>
   );
 }

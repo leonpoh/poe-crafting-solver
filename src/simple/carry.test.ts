@@ -337,6 +337,10 @@ describe('step 1 finishing with an essence\'s copy of a mod step 2 holds rolled 
     expect(indexEndings(s2, endingsOf(s1))).toEqual([1, 0]);
     expect(carriedCost({ bound: 'exact', routes: s1 }, { bound: 'exact', routes: s2 })).toBeCloseTo(0.6 * 30 + 0.4 * 10, 9);
     expect(carriedIndex(s1, s1.keys[1]!, s2)).toBe(1);
+    // A kept plan costed again at today's prices is carried the same: its table says what its own moves cost (2027-01-02). No other ceiling is.
+    const again = { bound: 'upper', recosted: true };
+    expect(carriedCost({ ...again, routes: s1 }, { ...again, routes: s2 })).toBeCloseTo(0.6 * 30 + 0.4 * 10, 9);
+    expect(carriedCost({ bound: 'upper', routes: s1 }, { bound: 'exact', routes: s2 })).toBeNull();
   });
 
   it('carries it the same from the notes the server keeps', () => {

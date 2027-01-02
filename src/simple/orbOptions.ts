@@ -17,6 +17,9 @@ import type { SolveRequest } from '../lib/solve.ts';
 export interface OrbOptions {
   /** Weigh the Fracturing Orb and every Forgemark. */
   readonly fracture: boolean;
+  /** False: every Forgemark is weighed and the Fracturing Orb is not. A plan that starts from a white base never uses the orb (the
+   *  maintainer's call, 2027-01-01: an item with the mod drops or is bought, so a white base is never the one to fracture). */
+  readonly orb?: false;
   /** Weigh the Omen of Whittling. */
   readonly whittle: boolean;
 }
@@ -34,7 +37,7 @@ export const FRACTURE_KEYS = [FRACTURING_KEY, 'forgemark', 'forgemark_greater', 
 
 /** The currencies a craft's options leave out. */
 export function optionExclusions(o: OrbOptions): string[] {
-  return [...(o.fracture ? [] : FRACTURE_KEYS), ...(o.whittle ? [] : [WHITTLING_OMEN])];
+  return [...(o.fracture ? (o.orb === false ? [FRACTURING_KEY] : []) : FRACTURE_KEYS), ...(o.whittle ? [] : [WHITTLING_OMEN])];
 }
 
 /** `req` with the options' exclusions added to its own, each once. The same request back when there are none. */
@@ -46,7 +49,9 @@ export function withOrbOptions(req: SolveRequest, o: OrbOptions): SolveRequest {
 /** Which of the options a step's request was solved with, read off its exclusions (`withOrbOptions`). */
 export function optionsOf(req: Pick<SolveRequest, 'excluded'>): OrbOptions {
   const out = req.excluded ?? [];
-  return { fracture: !out.includes(FRACTURE_KEYS[0]), whittle: !out.includes(WHITTLING_OMEN) };
+  const fracture = !out.includes(FRACTURE_KEYS[0]);
+  // The orb alone left out (`orb`): the Forgemarks are still weighed.
+  return { fracture, whittle: !out.includes(WHITTLING_OMEN), ...(!fracture && !out.includes(FRACTURE_KEYS[1]) ? { orb: false as const } : {}) };
 }
 
 /**
@@ -56,7 +61,7 @@ export function optionsOf(req: Pick<SolveRequest, 'excluded'>): OrbOptions {
  * `run.weighing` (by the bar) or `res.preview` (under the plan shown meanwhile).
  */
 export function weighingKey(key: 'run.weighing' | 'res.preview', o: OrbOptions): string {
-  return o.fracture && o.whittle ? key : `${key}${o.fracture ? 'Fracture' : o.whittle ? 'Whittle' : 'Lock'}`;
+  return o.fracture && o.whittle ? key : `${key}${o.fracture ? 'Fracture' : o.whittle ? 'Whittle' : o.orb === false ? 'Forge' : 'Lock'}`;
 }
 
 /**
@@ -66,5 +71,6 @@ export function weighingKey(key: 'run.weighing' | 'res.preview', o: OrbOptions):
  */
 export function gatedKey(search: boolean, o: OrbOptions): string {
   const key = search ? 'res.gatedSearch' : 'res.gatedNone';
+  if (!o.fracture && !o.whittle && o.orb === false) return `${key}Forge`;
   return o.fracture === o.whittle ? key : `${key}${o.fracture ? 'Fracture' : 'Whittle'}`;
 }

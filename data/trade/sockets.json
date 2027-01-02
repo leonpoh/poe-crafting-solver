@@ -1,0 +1,26 @@
+{
+ "about": "The most rune sockets an uncorrupted base of each item class usually has. A base the game names Exceptional has one more. RePoE holds no socket limits, so each was read by hand: 'trade' off the trade site (2027-01-02: uncorrupted Normal items with that many sockets, whose names say Exceptional only past the usual limit), 'guides' off several players' guides that agree (two on body armour and two-handed weapons, one on everything else that takes runes). A class that is not here has no rune sockets (quivers, jewellery, jewels).",
+ "usual": {
+  "Body_Armours": [2, "guides"],
+  "TwoHand_Maces": [2, "guides"],
+  "TwoHand_Swords": [2, "trade"],
+  "Quarterstaves": [2, "guides"],
+  "Staves": [2, "trade"],
+  "Bows": [2, "trade"],
+  "Crossbows": [2, "trade"],
+  "Talismans": [2, "trade"],
+  "Traps": [2, "trade"],
+  "OneHand_Maces": [1, "guides"],
+  "OneHand_Swords": [1, "guides"],
+  "Daggers": [1, "trade"],
+  "Spears": [1, "guides"],
+  "Wands": [1, "trade"],
+  "Sceptres": [1, "trade"],
+  "Foci": [1, "trade"],
+  "Shields": [1, "trade"],
+  "Bucklers": [1, "guides"],
+  "Helmets": [1, "guides"],
+  "Gloves": [1, "guides"],
+  "Boots": [1, "guides"]
+ }
+}

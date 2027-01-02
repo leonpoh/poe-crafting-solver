@@ -1,5 +1,5 @@
 // Works out every way of starting from the bases a player priced (boughtBases.ts), each as a plan of the page's own
-// kind, for "Start from a bought base?" (FindBases.tsx). Pure of React and of the page: SimpleApp hands in each plan's
+// kind, for "Which base should you start with?" (StartChoice.tsx) and "Start from a bought base?" (FindBases.tsx). Pure of React and of the page: SimpleApp hands in each plan's
 // steps and what a finished one adds up to. The plan on screen is untouched, and nothing here asks a server: a step
 // comes from this browser's own answers or is solved in it.
 import { createSolver, isCancelled, type Solver } from '../lib/engineClient.ts';
@@ -47,8 +47,10 @@ export interface CompareDeps<S extends StepSpec, P> {
   readonly recall?: typeof recall;
   readonly remember?: typeof remember;
   readonly lanes?: number;
-  /** Every start's own cost is wanted, not only the cheapest's: a way is dropped only for a cheaper one of the same start. */
+  /** Every start's own cost is wanted, with and without the Fracturing Orb: a way is dropped only for a cheaper one of the same start. */
   readonly each?: boolean;
+  /** Started by the page itself, not by a press: a solve that grows big is given up (`failed`), never run alone. */
+  readonly small?: boolean;
 }
 
 /** Per solved step, what the plan without a Fracturing Orb cost: its preview, gone when a solve is read back. */
@@ -63,12 +65,14 @@ const usable = (r: SolveResult): boolean => r.markov.applicable && r.markov.feas
  */
 export async function compareBases<S extends StepSpec, P>(plans: readonly BasePlan<S>[], white: number, deps: CompareDeps<S, P>): Promise<readonly BaseResult<P>[]> {
   const { signal } = deps;
-  const results: BaseResult<P>[] = plans.map((p) => ({ base: p.base, shape: p.shape, way: p.base.kind === 'fractured' ? 'already' : p.base.kind === 'self' ? 'first' : p.shape === 'whole' ? 'none' : p.shape, first: p.first, state: 'waiting' }));
+  const results: BaseResult<P>[] = plans.map((p) => ({ base: p.base, shape: p.shape, way: p.base.kind === 'fractured' ? 'already' : p.shape === 'whole' || p.shape === 'keep' ? 'none' : p.shape === 'firstWhole' ? 'first' : p.shape, first: p.first, state: 'waiting' }));
   const part = plans.map(() => 0);
   const kept: Step<S>[][] = plans.map(() => []);
   const say = (): void => { if (!signal.aborted) deps.update([...results], part.reduce((a, b) => a + b, 0) / Math.max(1, part.length)); };
   const set = (k: number, r: Partial<BaseResult<P>>): void => { results[k] = { ...results[k]!, ...r }; };
-  const best = (k: number): number => Math.min(deps.each ? Infinity : white, ...results.filter((r) => !deps.each || (r.base.modId === plans[k]!.base.modId && r.base.kind === plans[k]!.base.kind)).map((r) => (r.state === 'done' || r.state === 'soFar' ? r.cost ?? Infinity : Infinity)));
+  const best = (k: number): number => Math.min(deps.each ? Infinity : white, ...results.filter((r) => !deps.each || (r.base.modId === plans[k]!.base.modId && r.base.kind === plans[k]!.base.kind && (r.shape === 'keep') === (plans[k]!.shape === 'keep'))).map((r) => (r.state === 'done' || r.state === 'soFar' ? r.cost ?? Infinity : Infinity)));
+  /** `each`: a second way of a start that has its cost already. Found dearer or a little cheaper, it is not worth a big solve. */
+  const spare = (k: number): boolean => !!deps.each && plans[k]!.shape !== 'keep' && Number.isFinite(best(k));
   const live = new Set<() => void>();
   const stopAll = (): void => { for (const stop of [...live]) stop(); };
   signal.addEventListener('abort', stopAll);
@@ -92,18 +96,21 @@ export async function compareBases<S extends StepSpec, P>(plans: readonly BasePl
         let without: number | undefined;
         const own = (deps.solver ?? createSolver)();
         let yielded = false;
+        let given = false;
         const from = part[k]!;
-        const h = own.solve(spec.req, (x) => { part[k] = Math.max(part[k]!, from + (0.95 - from) * x.fraction * (p.shape === 'whole' ? 1 : 0.5)); say(); }, (preview) => {
+        const h = own.solve(spec.req, (x) => { part[k] = Math.max(part[k]!, from + (0.95 - from) * x.fraction * (p.shape === 'whole' || p.shape === 'keep' ? 1 : 0.5)); say(); }, (preview) => {
           // The answer without the moves still being weighed: a whole plan of its own, shown until a cheaper one replaces it.
-          if (p.shape === 'whole' && usable(preview)) {
+          if ((p.shape === 'whole' || p.shape === 'keep') && usable(preview)) {
             void deps.settle([...done, { spec, result: preview }], p).then((s) => {
               // The preview leaves Whittling out too: where the craft weighs it, that is not the cheapest plan without the orb.
               if (s && !optionsOf(spec.req).whittle && wayOf(p.shape, preview.markov, p.base.kind) === 'none') without = s.cost;
               if (s && results[k]!.state !== 'done' && !signal.aborted) { set(k, { state: 'soFar', cost: s.cost, plan: s.plan, way: wayOf(p.shape, preview.markov, p.base.kind) }); say(); }
             });
           }
-          if (!ctx.heavy()) { yielded = true; h.cancel(); }
-        }, () => { if (!ctx.heavy()) { yielded = true; h.cancel(); } });
+          // Every start gets its first figure before any is weighed to the end, which takes longer than all of them (2027-01-01).
+          const unsaid = deps.each && results.some((r, o) => o !== k && r.state === 'waiting');
+          if (unsaid || !ctx.heavy()) { yielded = true; h.cancel(); }
+        }, () => { if (deps.small || spare(k)) { given = true; h.cancel(); } else if (!ctx.heavy()) { yielded = true; h.cancel(); } });
         const stop = (): void => h.cancel();
         live.add(stop);
         ctx.onYield(() => { yielded = true; h.cancel(); });
@@ -114,7 +121,7 @@ export async function compareBases<S extends StepSpec, P>(plans: readonly BasePl
         } catch (e) {
           if (signal.aborted) return 'stop';
           if (yielded && isCancelled(e)) return 'yielded';
-          if (!crashed.has(k)) { crashed.add(k); return 'yielded'; }
+          if (!given && !crashed.has(k)) { crashed.add(k); return 'yielded'; }
           result = null;
         } finally {
           live.delete(stop);
@@ -140,7 +147,7 @@ export async function compareBases<S extends StepSpec, P>(plans: readonly BasePl
     return 'done';
   };
   // The quick ways first: a cheap one found early lets a dearer one be dropped before its steps are solved.
-  const order = plans.map((_, k) => k).sort((a, b) => Number(plans[a]!.shape === 'whole') - Number(plans[b]!.shape === 'whole'));
+  const order = plans.map((_, k) => k).sort((a, b) => Number(plans[a]!.shape === 'whole' || plans[a]!.shape === 'keep') - Number(plans[b]!.shape === 'whole' || plans[b]!.shape === 'keep'));
   const lanes = deps.lanes ?? parallelSolvers(order.length);
   try {
     await runInLanes(order, Array.from({ length: lanes }, (_, i) => i), (k, _lane, ctx) => attempt(k, ctx), () => signal.aborted);

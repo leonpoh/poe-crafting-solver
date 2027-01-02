@@ -56,14 +56,37 @@ describe('cheapestWay: the ways as an opened saved plan shows them', () => {
     expect(cheapestWay([{ req: white, result: at(100) }, { req: restart, result: at(600) }, { req: step2, result: at(500) }])).toEqual({ cost: 600, bound: 'exact' });
     expect(cheapestWay([{ req: white, result: at(100) }, { req: restart, result: at(300, 'upper') }, { req: step2, result: at(500) }])).toEqual({ cost: 600, bound: 'exact' });
   });
-  it('keeps the step 2 that never starts over where the quality of the bases thrown away makes the other dearer', () => {
+  // The page takes such a step 2 since 2027-01-02 and this did not: a shared link's preview said 600 over a page saying 400.
+  it('takes a kept step 2 costed again at today\'s prices, as the page does, and never one below zero', () => {
+    const again = (cost) => ({ markov: { ...at(cost, 'upper').markov, recosted: true } });
+    const plan = (r) => [{ req: white, result: at(100) }, { req: restart, result: r }, { req: step2, result: at(500) }];
+    expect(cheapestWay(plan(again(300)))).toEqual({ cost: 400, bound: 'upper' });
+    expect(cheapestWay(plan(again(600)))).toEqual({ cost: 600, bound: 'exact' });
+    expect(cheapestWay(plan(at(-5)))).toEqual({ cost: 600, bound: 'exact' });
+    // The other step 2 has no answer yet.
+    expect(cheapestWay(plan(at(300)).map((st) => (st.req === step2 ? { req: step2 } : st)))).toEqual({ cost: 400, bound: 'exact' });
+  });
+  it('carries the last of three steps from a middle one costed again', () => {
+    const end = (js) => ({ prob: 1, present: ['A'], jp: 0, js, flag: 'none', frac: 'none' });
+    const last = { ...step2, item: { ...item, suffixes: [{ modId: 'Wands/IncreasedCastSpeed', tierDisplay: 5 }] } };
+    /** As a note names a state (carry.ts `signature`). */
+    const named = (e) => `${e.present}/${e.jp}/${e.js}/${e.flag}/${e.frac}`;
+    const noted = (r, carry) => ({ markov: { ...r.markov, carry } });
+    const plan = (middle) => [
+      { req: white, result: noted(at(100), { endings: [end(0)], values: null }) },
+      { req: step2, result: noted(middle, { endings: [end(1)], values: [[named(end(0)), 50]] }) },
+      { req: last, result: noted(at(10), { endings: null, values: [[named(end(1)), 30]] }) },
+    ];
+    expect(cheapestWay(plan(at(50)))).toEqual({ cost: 180, bound: 'exact' });
+    expect(cheapestWay(plan({ markov: { ...at(50, 'upper').markov, recosted: true } }))).toEqual({ cost: 180, bound: 'upper' });
+  });
+  it('counts the finished item\'s quality alone when it picks a step 2, and none for the bases thrown away', () => {
     const ring = { kind: 'lab', from: { baseId: 'Rings', level: 82 }, targets: [{ modId: 'Rings/IncreasedLife', tierDisplay: 4 }] };
     const held = { ...item, baseId: 'Rings', prefixes: [{ modId: 'Rings/IncreasedLife', tierDisplay: 4 }] };
     const over = { markov: { ...at(300).markov, replay: { movesPerCraft: { restart: 9 } } } };
     const plan = [{ req: ring, result: at(100) }, { req: { ...restart, from: { item: held } }, result: over }, { req: { ...step2, item: held }, result: at(500) }];
     const each = catalystsToReach(82, 0, 20) * 10;
-    expect(cheapestWay(plan, undefined, undefined, { 'catalyst:flesh': 10 })).toEqual({ cost: 600 + each, bound: 'exact' });
-    expect(cheapestWay(plan, undefined, undefined, { 'catalyst:flesh': 0.01 }).cost).toBeCloseTo(400 + each / 100, 6);
+    expect(cheapestWay(plan, undefined, undefined, { 'catalyst:flesh': 10 })).toEqual({ cost: 400 + each, bound: 'exact' });
   });
   // Fracture first as the page saves it (SimpleApp `copyLink`): step 0 (the roll from white, its answer the whole
   // step, `zero` its pricing), step 1 from the fractured Rare (able to start over at step 0's price), step 2.
@@ -177,19 +200,18 @@ describe('finishOf: what a library or shared cost adds besides the mods (finishI
   // page's card does (maxQualityOf).
   it('a raised maximum adds up, as on the page card', () => {
     const breach = step('Rings', ['Rings/FireResistance', 'Rings/PerfectEssence_LocalMaximumQuality'], { maxQuality: 40 });
-    expect(finishOf([breach], { 'catalyst:xophs': 100 })).toBeCloseTo(100 * (catalystsToReach(82, 0, 40) + catalystsToReach(82, 40, 60)), 6);
+    expect(finishOf([breach], { 'catalyst:xophs': 100 })).toBeCloseTo(100 * catalystsToReach(82, 0, 60), 6);
     expect(maxQualityOf('Breach Ring', ['Rings/PerfectEssence_LocalMaximumQuality'])).toBe(60);
   });
-  // Quality goes on before the mods (2026-12-27): every new white base the plan starts over on is raised again.
-  it('raises every white base the plan uses, and none that step 0 of fracture first throws away', () => {
+  // Quality goes on the finished item, after the mods (2027-01-02): a base the plan throws away takes none.
+  it('raises the finished item once, and takes off what an older plan paid for the bases it threw away', () => {
     const ring = step('Rings', ['Rings/FireResistance']);
     const one = 100 * catalystsToReach(82, 0, 20);
     const over = (n) => ({ replay: { movesPerCraft: { restart: n }, spendByMove: [] } });
-    expect(finishOf([ring], { 'catalyst:xophs': 100 }, [over(1.5)])).toBeCloseTo(2.5 * one, 6);
-    expect(finishOf([ring], { 'catalyst:xophs': 100 }, [over(9), over(0.5)], true)).toBeCloseTo(1.5 * one, 6);
-    // Counted in the steps' own start overs, only the first base's is left; none wanted takes back what they counted.
+    expect(finishOf([ring], { 'catalyst:xophs': 100 }, [over(1.5)])).toBeCloseTo(one, 6);
+    expect(finishOf([ring], { 'catalyst:xophs': 100 }, [over(9), over(0.5)], true)).toBeCloseTo(one, 6);
     const counted = { ...ring, perBase: { key: 'catalyst:xophs', n: catalystsToReach(82, 0, 20) } };
-    expect(finishOf([counted], { 'catalyst:xophs': 100 }, [over(1.5)])).toBeCloseTo(one, 6);
+    expect(finishOf([counted], { 'catalyst:xophs': 100 }, [over(1.5)])).toBeCloseTo(-0.5 * one, 6);
     expect(finishOf([counted], { 'catalyst:xophs': 100 }, [over(1.5)], false, { want: 0, baseLimit: 20 })).toBeCloseTo(-1.5 * one, 6);
     expect(finishOf([step('Wands', ['Wands/IncreasedMana'])], { etcher: 2 })).toBeCloseTo(2 * catalystsToReach(82, 0, 20), 6);
   });

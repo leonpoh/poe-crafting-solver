@@ -100,8 +100,8 @@ Item Level: 82
     await p.getByText('Read these mods').click(); await p.waitForTimeout(800);
     if (craft.spare === false) await p.getByLabel(/Other open slots/).uncheck();
     if (craft.held) {
-      await p.getByRole('tab', { name: 'An item I already have' }).click(); await p.waitForTimeout(300);
-      await p.evaluate((t) => { const ta = [...document.querySelectorAll('textarea')].find((x) => /Hover your item/.test(x.placeholder));
+      await p.getByRole('tab', { name: 'An item with mods' }).click(); await p.waitForTimeout(300);
+      await p.evaluate((t) => { const ta = [...document.querySelectorAll('textarea')].find((x) => /Paste it from the game/.test(x.placeholder));
         Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(ta, t); ta.dispatchEvent(new Event('input', { bubbles: true })); }, craft.held);
       await p.waitForTimeout(800);
     }

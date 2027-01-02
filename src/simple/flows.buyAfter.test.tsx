@@ -65,21 +65,23 @@ describe('after "Start from this item"', () => {
     await waitFor(() => expect(sale).toHaveTextContent(whole));
   }, T);
 
-  it('drops the quality of the white bases nobody uses any more, and keeps that of the items bought', async () => {
+  it('keeps the quality of the finished item, and counts none for the bases or the items thrown away', async () => {
     const ring: SharedCraft = { ...BOOTS, baseId: 'Rings', baseName: 'Ruby Ring', baseDiv: '0.001', split: 'auto', targets: [{ modId: 'Rings/IncreasedLife', tierDisplay: 1 }] };
     const user = await openSimple({ oneStep: true, url: `/?${SHARE_PARAM}=${encodeCraft(ring)}` });
     await findIt(user);
     await answered();
     await settled();
     const div = (s: string | null | undefined): number => { const m = /([\d.,]+)\s*(div|ex)/.exec(s ?? '')!; return Number(m[1]!.replace(/,/g, '')) / (m[2] === 'div' ? 1 : engine.prices.currency.divine!); };
-    // Nearly all of this craft is catalysts on the bases it throws away.
-    const quality = div([...document.querySelectorAll('.pc-items li')].find((x) => /Catalyst/.test(x.textContent))?.querySelector('.pc-cost')?.textContent);
-    const whole = div(headline());
-    expect(quality).toBeGreaterThan(whole / 2);
+    // No part buys catalysts for the bases it throws away (2027-01-02): only the finished ring takes them.
+    expect([...document.querySelectorAll('.pc-items li')].filter((x) => /Catalyst/.test(x.textContent))).toEqual([]);
+    const fill = (): string => screen.getByTestId('quality-fill').querySelector('.s-quality-use')!.textContent;
+    const [before, whole] = [fill(), div(headline())];
+    expect(before).toMatch(/Flesh Catalyst · [\d.,]+ (div|ex)/);
     await buy(user, /Magic item/);
-    // A ring with three mods said "About 8 items (0.01 div) and about 340 div of crafting". (Its plan throws no bases away since
-    // 2026-12-30, when their quality came to count in choosing it.)
-    expect(div(headline())).toBeLessThan(whole / 2);
+    // A ring with three mods said "About 8 items (0.01 div) and about 340 div of crafting", 338 of it quality for bases nobody used.
+    expect(fill()).toBe(before);
+    expect(div(headline())).toBeLessThanOrEqual(whole);
+    expect(div(headline())).toBeGreaterThanOrEqual(div(before.split(' · ')[1]) * 0.98);
   }, T);
 
   it('an Absent Amulet’s base step is the item bought, not a white base to get', async () => {

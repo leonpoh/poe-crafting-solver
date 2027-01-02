@@ -45,6 +45,13 @@ export function solverDataFiles(root: string): string[] {
   return [...files].sort();
 }
 
+/**
+ * The price sheet this build ships (`VITE_PRICE_SHEET`), named as the solve server names its own (server/library.mjs
+ * `priceHash`, held equal by solverVersion.test.ts): a page says it with each plan it sends, and reads it on each it is handed.
+ */
+export const priceSheet = (root: string): string =>
+  createHash('sha256').update(readFileSync(path.resolve(root, 'data/patches/0.5.0/prices.json'))).digest('hex').slice(0, 16);
+
 /** The hash: the solver's sources and the data files they import, each by its path from `root` and its bytes. */
 export function solverVersion(root: string): string {
   const h = createHash('sha256');

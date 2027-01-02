@@ -8,7 +8,7 @@ import { shippedEngine, openSimple, want, findIt, answered, settled, results, pa
 const frozen = loadFrozenPrices();
 const engine = { ...shippedEngine(), prices: { ...frozen, currency: { ...frozen.currency, fracturing: 2, annul: 1 } } };
 vi.mock('../lib/engine.ts', async (orig) => ({ ...(await orig<typeof import('../lib/engine.ts')>()), loadEngine: () => Promise.resolve(engine) }));
-vi.mock('./boughtBases.ts', async (orig) => ({ ...(await orig<typeof import('./boughtBases.ts')>()), shapesOf: () => ['first'] }));
+vi.mock('./boughtBases.ts', async (orig) => ({ ...(await orig<typeof import('./boughtBases.ts')>()), findShapes: () => ['first'] }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, '', '/'); });
 
 describe('a bought base, fractured first', () => {

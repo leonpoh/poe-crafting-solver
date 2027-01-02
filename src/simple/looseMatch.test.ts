@@ -81,6 +81,16 @@ describe('a modifier search in the player’s own words', () => {
       expect(found.every((t) => /Allies/.test(t)), q).toBe(true);
     }
   });
+  it('finds the searches that found nothing on 2027-01-02', () => {
+    expect(searchTexts(texts('Rings'), 'chrit')).toEqual(searchTexts(texts('Rings'), 'crit'));
+    for (const q of ['pgy', 'psy', 'py']) expect(searchTexts(texts('Rings'), q), q).toContain('Adds # to 3 Physical Damage to Attacks');
+    expect([...searchTexts(texts('Amulets'), 'to sir')]).toEqual(['+# to Spirit']);
+    expect([...searchTexts(texts('Gloves_str'), 'add to melee')]).toContain('+# to Level of all Melee Skills');
+    expect([...searchTexts(texts('Rings'), 'maximum lifedesecrated')]).toContain('+# to maximum Life');
+    // Japanese as its keyboard shows it before the word is turned into katakana.
+    const ja = (t: string) => (t === '+# to Spirit' ? 'スピリット +#' : undefined);
+    expect([...searchTexts(['+# to Spirit', '+# to maximum Life'], 'すぴ', ja)]).toEqual(['+# to Spirit']);
+  });
   it('reads a pasted line only when it can mean one modifier', () => {
     const all = texts('Rings');
     expect(textMeant(all, 'fire resistance')).toBe('+#% to Fire Resistance');

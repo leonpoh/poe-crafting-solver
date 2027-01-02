@@ -32,7 +32,7 @@ type Saving = 'idle' | 'saving' | 'failed' | { readonly text: string | null; rea
 
 const same = (a: Tiers, b: Tiers): boolean => a.size === b.size && [...a].every(([id, tier]) => b.get(id) === tier);
 
-export default function SellPicks({ data, baseId, baseName, targets, quality, league, rates, money, cost, bound, owned, onShare, describe, finishes, mods }: SellPicksProps) {
+export default function SellPicks({ data, baseId, baseName, targets, quality, sockets, league, rates, money, cost, bound, owned, onShare, describe, finishes, mods }: SellPicksProps) {
   const T = useI18n();
   const { t } = T;
   const boxId = useId();
@@ -46,7 +46,7 @@ export default function SellPicks({ data, baseId, baseName, targets, quality, le
   const [saving, setSaving] = useState<Saving>('idle');
   const [now, setNow] = useState(() => Date.now());
 
-  const spec = useMemo(() => (league && targets.length > 0 ? craftSpec(data, baseId, league, targets, baseName, quality) : null), [data, baseId, baseName, league, targets, quality]);
+  const spec = useMemo(() => (league && targets.length > 0 ? craftSpec(data, baseId, league, targets, baseName, quality, sockets) : null), [data, baseId, baseName, league, targets, quality, sockets]);
   const specKey = spec ? JSON.stringify(spec) : '';
   const known = listed[specKey] ?? null;
 
@@ -63,7 +63,7 @@ export default function SellPicks({ data, baseId, baseName, targets, quality, le
   const rare = reach < COMMON;
 
   // The item with the picked tiers: what the search asks for, and what a rare result's price is saved as.
-  const item = useMemo(() => (league && spec ? craftSpec(data, baseId, league, targets.map((x) => ({ ...x, tierDisplay: tiers.get(x.modId)! })), baseName, quality) : null), [data, baseId, baseName, league, spec, targets, tiers, quality]);
+  const item = useMemo(() => (league && spec ? craftSpec(data, baseId, league, targets.map((x) => ({ ...x, tierDisplay: tiers.get(x.modId)! })), baseName, quality, sockets) : null), [data, baseId, baseName, league, spec, targets, tiers, quality, sockets]);
   const itemKey = item ? JSON.stringify(item) : '';
 
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(id); }, []);

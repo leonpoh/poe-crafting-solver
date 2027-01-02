@@ -11,7 +11,7 @@ import { finishMoves, isCopy, isLocked, movedMods, type RealOf } from '../lib/it
 import { mainLine } from '../lib/policyPath.ts';
 import { afterWords, type After, type Did, type End } from './cardFacts.ts';
 import { junkLevelsOf } from './keyLevels.ts';
-import { ABYSS_ESSENCE, CATALYSING_OMEN_NAME, HINEKORA_LOCK, ON_FULL, ON_THE_MARK, isForgemarkPlace, marksOf, changesWords, outcomeChanges, readCatalystPart, START_OVER, type Later } from '../lib/stateWords.ts';
+import { ABYSS_ESSENCE, CATALYSING_OMEN_NAME, HINEKORA_LOCK, ON_FULL, ON_THE_MARK, isForgemarkPlace, isReforge, marksOf, changesWords, outcomeChanges, readCatalystPart, START_OVER, type Later } from '../lib/stateWords.ts';
 import { BLOODMARKS, FORGEMARKS } from '../../packages/engine/src/forgemarks.ts';
 import { CATALYSTS, omenMultiplier } from '../../packages/engine/src/quality.ts';
 import { ABYSS_MARK_PERCENT } from '../../packages/engine/src/probability.ts';
@@ -1123,5 +1123,6 @@ export function levelsOf(m: EngineMarkovResult, clean?: EngineMarkovResult, coun
   });
 }
 
-/** Whether the plan ever uses a Fracturing Orb: one that locks with a Forgemark alone needs no word on the orb. */
+/** Whether the plan uses a Forgemark, and whether it ever uses a Fracturing Orb: one that locks with a Forgemark alone needs no word on the orb. */
+export const playsForgemark = (m: EngineMarkovResult): boolean => m.nodes.some((n) => (n.visitRate ?? 0) > 0 && isReforge(n.action ?? '') && !/Bloodvial/.test(n.action ?? ''));
 export const playsFracturingOrb = (m: EngineMarkovResult): boolean => m.nodes.some((n) => n.action?.startsWith('Fracturing Orb') === true);

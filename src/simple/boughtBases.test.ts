@@ -8,6 +8,7 @@ import { plansFor, type BoughtDeps } from './boughtPlans.ts';
 import type { StageSpec } from './stageSpec.ts';
 import { baseSearch, bestUnit, buyableMods, fracturesPerCraft, kindsOf, readPrice, shapesOf, wantsForged, wayOf } from './boughtBases.ts';
 
+const OTHERS = { prefixes: [{ modId: 'junkP', tierDisplay: 1 }], suffixes: [{ modId: 'junkA', tierDisplay: 1 }, { modId: 'junkB', tierDisplay: 1 }] };
 const node = (o: Record<string, unknown>) => ({ visitRate: 1, isGoal: false, ...o });
 const plan = (nodes: unknown[]): EngineMarkovResult => ({ nodes, edges: [] }) as unknown as EngineMarkovResult;
 
@@ -25,8 +26,8 @@ describe('bases to buy', () => {
     expect(wantsForged(targets, src)).toBe(true);
     expect(kindsOf('bloodforged', true)).toEqual(['fractured']);
     expect(kindsOf('normal', true)).toEqual(['plain']);
-    expect(kindsOf('normal', false)).toEqual(['plain', 'fractured']);
-    expect(shapesOf('plain', true)).toEqual(['whole']);
+    expect(kindsOf('normal', false)).toEqual(['plain', 'rare', 'fractured']);
+    expect(shapesOf('plain', true)).toEqual(['keep']);
     // One of several mods to choose from: the craft can do without it.
     const group = [{ modId: 'blood', tierDisplay: 1, slot: 1 }, { modId: 'speed', tierDisplay: 1, slot: 1 }];
     expect(wantsForged(group, src)).toBe(false);
@@ -37,11 +38,11 @@ describe('bases to buy', () => {
     const want = { modId: 'blood', tierDisplay: 1 };
     const whole = { title: { k: 'stage.whole' }, req: { kind: 'lab', from: { baseId: 'Daggers', level: 82 }, targets: [want] } } as unknown as StageSpec;
     const deps: BoughtDeps<typeof want> = { baseId: 'Daggers', level: 82, runes: [], runeCost: 0, sideOf: () => 'suffix', textOf: () => 'Engulf', forged: true, limits: { prefixes: 3, suffixes: 3 }, rollOut: [],
-      sheet: { augment: 1, regal: 1, exalt: 1, annul: 10, fracturing: 100 }, options: { fracture: false, whittle: false }, rollAlone: () => whole.req, whole: () => whole, fracture: () => [] };
+      sheet: { augment: 1, regal: 1, exalt: 1, annul: 10, fracturing: 100 }, options: { fracture: false, whittle: false }, others: () => OTHERS, whole: () => whole, fracture: () => [] };
     const plan = plansFor({ ...want, kind: 'fractured', price: 50 }, want, deps).find((p) => p.shape === 'whole')!;
     expect(plan.first).toBe(80);
     expect(plan.next([])!.req).toMatchObject({ from: { item: { rarity: 'rare', suffixes: [{ modId: 'blood', fractured: true }] } }, rebuyable: true, baseCost: 80 });
-    expect(plansFor({ ...want, kind: 'plain', price: 50 }, want, deps).map((p) => p.shape)).toEqual(['whole']);
+    expect(plansFor({ ...want, kind: 'plain', price: 50 }, want, deps).map((p) => p.shape)).toEqual(['keep']);
   });
 
   // It asked for a Rare with the mod and nothing else: a Regal Orb added a mod, an Orb of Annulment took it off, and three Exalted Orbs
@@ -51,34 +52,38 @@ describe('bases to buy', () => {
     const want = { modId: 'Boots_dex/MovementVelocity', tierDisplay: 2 };
     const whole = { title: { k: 'stage.whole' }, req: { kind: 'lab', from: { baseId: 'Boots_dex', level: 82 }, targets: [want] } } as unknown as StageSpec;
     const deps: BoughtDeps<typeof want> = { baseId: 'Boots_dex', level: 82, runes: [], runeCost: 0, sideOf: () => 'prefix', textOf: () => 'Speed', rollOut: [], limits: { prefixes: 3, suffixes: 3 },
-      sheet: engine.prices.currency, options: { fracture: false, whittle: false }, rollAlone: () => whole.req, whole: () => whole, fracture: () => [] };
+      sheet: engine.prices.currency, options: { fracture: false, whittle: false }, others: () => OTHERS, whole: () => whole, fracture: () => [] };
     const step = plansFor({ ...want, kind: 'plain', price: 50 }, want, deps).find((p) => p.shape === 'first')!.next([])!;
     const { markov } = runSolve(engine, step.req);
     expect(markov.nodes.filter((n) => (n.visitRate ?? 0) > 0 && n.action).map((n) => n.action)).toEqual(['Regal']);
     expect(markov.expectedCost).toBeCloseTo(engine.prices.currency.regal!, 6);
   });
 
-  it('makes one the player fractures from a white base: part 0 priced whole, then the rest at once from the locked item', () => {
+  it('starts a bought Rare with its three other mods on it: kept as it is, or fractured first and another bought for each miss', () => {
     const want = { modId: 'speed', tierDisplay: 1 };
     const whole = { title: { k: 'stage.whole' }, req: { kind: 'lab', from: { baseId: 'Boots', level: 82 }, targets: [want, { modId: 'life', tierDisplay: 1 }], orFresh: true } } as unknown as StageSpec;
     const deps: BoughtDeps<typeof want> = { baseId: 'Boots', level: 82, runes: [], runeCost: 0, sideOf: () => 'prefix', textOf: () => 'Speed', limits: { prefixes: 3, suffixes: 3 }, rollOut: [],
-      sheet: { augment: 1, regal: 1, exalt: 1, annul: 10, fracturing: 100 }, options: { fracture: false, whittle: false }, rollAlone: () => ({ ...whole.req, targets: [want] }), whole: () => whole,
+      sheet: { augment: 1, regal: 1, exalt: 1, annul: 10, fracturing: 100 }, options: { fracture: true, whittle: false }, others: () => OTHERS, whole: () => whole,
       fracture: (_t, zero, roll) => [{ title: { k: 'stage.step0' }, req: roll, zero: { ...zero, text: 'Speed', side: 'prefix' } }] };
-    const plans = plansFor({ ...want, kind: 'self', price: 5 }, want, deps);
-    expect(plans.map((p) => p.shape)).toEqual(['first', 'whole']);
-    const p = plans[1]!;
-    const roll = p.next([])!;
-    expect(roll.req).toMatchObject({ from: { baseId: 'Boots' }, targets: [want], spare: { total: 3 } });
-    // Rolled for 40 with four mods on it: 5 + 40 + 100 a try, one in four locks it, three mods annulled after.
-    const markov = { feasible: true, bound: 'exact', expectedCost: 40, nodes: [], carry: { endings: [{ present: ['speed'], jp: 1, js: 2, prob: 1 }] } };
-    const zero = p.priced!({ spec: roll, result: { markov } as never })!;
-    expect(zero.result.markov.expectedCost).toBe(4 * 145 + 30 - 5);
-    expect(zero.spec.bought).toBeUndefined();
-    const rest = p.next([zero])!;
-    expect(rest.req).toMatchObject({ from: { item: { rarity: 'rare', prefixes: [{ modId: 'speed', fractured: true }], suffixes: [] } }, rebuyable: true, baseCost: 610 });
-    expect(rest.req).not.toHaveProperty('orFresh');
-    expect(rest.redo).toBe('step0');
-    expect(p.next([zero, zero])).toBeNull();
+    const plans = plansFor({ ...want, kind: 'rare', price: 50 }, want, deps);
+    expect(plans.map((p) => p.shape)).toEqual(['keep', 'first', 'firstWhole']);
+    const keep = plans[0]!;
+    expect(keep.first).toBe(50);
+    // Its own plan never uses a Fracturing Orb: that is the other cost beside it.
+    expect(keep.next([])!.req).toMatchObject({ from: { item: { rarity: 'rare', prefixes: [{ modId: 'speed' }, { modId: 'junkP' }], suffixes: [{ modId: 'junkA' }, { modId: 'junkB' }] } }, rebuyable: true, baseCost: 50 });
+    expect(keep.next([])!.req.excluded).toContain('fracturing');
+    expect(keep.next([])!.req).not.toHaveProperty('orFresh');
+    const whole2 = plans[2]!;
+    const zero = whole2.next([])!;
+    const step = whole2.priced!({ spec: zero, result: { markov: { feasible: true, bound: 'exact', expectedCost: 0, nodes: [node({ key: 'end', isGoal: true, present: ['speed'] })], edges: [] } } as never })!;
+    // 150 a try, one in four locks it, then three mods annulled; the first base is counted apart.
+    expect(step.result.markov.expectedCost + whole2.first).toBeCloseTo(4 * 150 + 30, 9);
+  });
+
+  it('offers a fractured start never to be fractured again, and a Magic one both ways', () => {
+    expect(shapesOf('fractured')).toEqual(['already', 'whole']);
+    expect(shapesOf('plain')).toEqual(['keep', 'first', 'whole']);
+    expect(wayOf('keep', plan([]))).toBe('none');
   });
 
   it('searches a Bloodforged mod in its fractured form', async () => {

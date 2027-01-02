@@ -36,7 +36,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); window.history.replaceState(
 const PROJ = 'Gloves_dex/Rune_marksman_IncreaseSocketedGemLevel_projectile_skill_gem_level';
 const craft = (runes: string[], modId: string): SharedCraft => ({
   startMode: 'white', baseId: 'Gloves_dex', level: 82, startText: '', targets: [{ modId, tierDisplay: 2 }], runes,
-  baseDiv: '1', budgetDiv: '', spare: true, split: 'auto', fracture: true, whittle: true,
+  baseDiv: '1', budgetDiv: '', spare: true, split: 'auto', fracture: false, whittle: true,
 });
 
 async function totalText(c: SharedCraft): Promise<string> {

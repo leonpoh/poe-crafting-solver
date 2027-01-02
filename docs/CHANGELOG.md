@@ -7,6 +7,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added: pick the mods of the item you start from (2027-01-02)
+
+- **"An item I already have" is now "An item with mods", and you can pick its mods there** instead of pasting it: choose the base and item level, add
+  each mod, set its tier, tick Fractured where it is, and say if the item is Magic or Rare. Pasting works as before. A fractured mod also joins the mods you want.
+- **"This item costs"** (part 3): type what you would pay for that item and it is counted in the craft's cost, with a line of its own. Leave it empty if you
+  own it. If starting over from a new white base is cheaper than buying the item, the plan says so.
+
+### Fixed: a shared link's preview could show a higher cost than the page (2027-01-02)
+
+- **The preview of a shared plan, and its Profit crafts row, now add the plan up as the page does where a part is from a saved plan at today's prices.** The
+  page already took such a part 2 when it was cheaper; the preview still counted the dearer one it replaced.
+
+### Fixed: trade searches now know how many sockets you want (2027-01-02)
+
+- **New choice under the item level: "Sockets on the base".** A base with one socket more than usual (the game calls it Exceptional) can cost far more: a white
+  Greatsword was listed at about 2 div with two sockets and 97 with three. Pick the extra socket, and every trade search of that craft asks for it: the
+  white base, the bases and half-made items to buy, and the finished item under "Sell it?". "Usual" searches as before.
+- **A base price typed before you switch stays, and the page says it was for the other kind.**
+- **"Fill in the price" now reads listings in Orbs of Chance**, and says how many they ask for. It found no price where every cheap listing asked for them.
+
+### Fixed: a saved plan was worked out all over again (2027-01-02)
+
+- **A craft somebody has already worked out now opens from its saved plan far more often.** Some saved plans were thrown away though they were right, and
+  some were never found again once the price of a divine moved. An amulet that took 37 minutes was worked out again in part at every opening.
+- **After a price update, a big saved plan opens at today's prices**, shown as "at most" its cost, also where your base's price was typed in divines.
+
+### Fixed: a pasted ring's "+20% to Maximum Quality" was counted on new white rings too (2027-01-02)
+
+- **A plan that sets your ring or amulet aside now raises the new one only as far as its own base goes.** With a pasted Ruby Ring holding "+20% to
+  Maximum Quality", it said to raise a white Ruby Ring to 40% quality, where it stops at 20%, and counted twice the catalysts.
+- **It now weighs Essences on those new bases too.** An unwanted Essence mod that is fractured on your item keeps every other Essence off it, and the plan kept
+  them off the new bases as well. One such ring wanted with Life
+  tier 4, on a base of 1 div, read 1,848 ex, where the same craft from a white ring costs 924 ex. It now costs the same.
+
+### Changed: the quality step comes last, in every plan (2027-01-02)
+
+- **You now raise the quality at the end, on the finished item, never on the white base.** The plan may use the Omen of Catalysing Exaltation, which uses the
+  quality up. That omen's own step still says which catalysts to use right before it.
+- **Bases you throw away take no quality any more, so many crafts cost less**, most of all rings and amulets on cheap bases.
+
+### Fixed: "Fracture it" read "Couldn't be worked out" where it only costs more (2027-01-02)
+
+- **"Which base should you start with?" now says "Costs more" beside "Fracture it"** when fracturing that base was worked out and is dearer than not fracturing it.
+
+### Fixed: a Rare base worth buying read "Not worth buying" (2027-01-01)
+
+- **"Which base should you start with?" now sizes up a Rare with your mod for keeping it as it is too, not only for fracturing it.** On boots with Movement
+  Speed and Fire Resistance, where no Fracturing Orb pays, it said "Not worth buying" beside a Rare that made the whole craft cost 17 ex against 436 ex
+  from a white base. On a big craft where that can't be worked out quickly, it asks for a price instead. The costs and plans were right and have not changed.
+
+### Added: "Which base should you start with?" (2027-01-01)
+
+- **With "Fracturing Orb and Forgemarks" set to "Weigh them", one card now answers where to start.** It lists the white base, and for each mod you want a
+  Magic item with it, a Rare with it and one already fractured, and says under what price each is worth buying. Fill in what you find, and it shows what the
+  whole craft costs from each, with and without fracturing. The cheapest is picked for you, and picking another switches the whole plan to it.
+- It replaces "Which mod should be fractured?", and on those crafts "Start from a bought base?" and "Or skip the start" too.
+- **New plans no longer fracture from a white base.** An item with the mod drops in the game or is cheap to buy. Plans saved earlier still open as they were.
+- **A plan with the Omen of Catalysing Exaltation no longer starts by raising the quality.** The omen uses the quality up, and its step says which catalysts to use right before it.
+
 ### Fixed: a craft with two different Perfect Essences listed only one of them (2027-01-01)
 
 - **Part 2's list of what it costs now counts both Perfect Essences.** A staff with two (Astrid's Creativity socketed) listed 1.8 of them where it uses about

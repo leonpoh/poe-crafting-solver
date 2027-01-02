@@ -66,6 +66,15 @@ describe('the craft a price is kept under', () => {
     expect(names.filter((name) => !cleanSpec({ ...spec, name }))).toEqual([]);
   });
 
+  it('is another craft with a socket more than usual, and keeps its old key without', () => {
+    const plain = specText(cleanSpec(a)!);
+    expect(specText(cleanSpec({ ...a, sockets: 2 })!)).not.toBe(plain);
+    expect(specText(cleanSpec({ ...a, sockets: undefined })!)).toBe(plain);
+    // Never read as a quality of the same number.
+    expect(specText(cleanSpec({ ...a, sockets: 3 })!)).not.toBe(specText(cleanSpec({ ...a, quality: 3 })!));
+    for (const sockets of [0, 10, 1.5, '2', null]) expect(cleanSpec({ ...a, sockets })).toBeNull();
+  });
+
   it('is another craft at another tier or league', () => {
     const tier = specOf('Wands', 'Fate of the Vaal', [{ modId: 'Wands/WandMoreSpellDamage', tierDisplay: 2 }]);
     const one = specOf('Wands', 'Fate of the Vaal', [{ modId: 'Wands/WandMoreSpellDamage', tierDisplay: 1 }]);

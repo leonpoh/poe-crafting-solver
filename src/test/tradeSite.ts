@@ -15,6 +15,8 @@ export interface Listing {
   readonly corrupted?: boolean; readonly mirrored?: boolean; readonly sanctified?: boolean; readonly unrevealed?: number;
   /** A ring's or an amulet's catalysts, of the type that raises every mod on it. */
   readonly quality?: number;
+  /** Rune sockets, filled or empty; none when absent. */
+  readonly sockets?: number;
 }
 
 /** What each stat id reads on an item; `null` for a line with no number to compare. */
@@ -59,19 +61,20 @@ interface Query {
   readonly filters?: Readonly<Record<string, { readonly filters: Readonly<Record<string, { readonly option?: string; readonly min?: number; readonly max?: number }>> }>>;
 }
 
-const KNOWN_FILTERS = new Set(['category', 'rarity', 'ilvl', 'quality', 'corrupted', 'mirrored', 'sanctified']);
+const KNOWN_FILTERS = new Set(['category', 'rarity', 'ilvl', 'quality', 'corrupted', 'mirrored', 'sanctified', 'rune_sockets']);
 
 /** Whether the trade site lists the item for this search. */
 export function finds(trade: GearTrade, body: TradeQueryBody, l: Listing, stats = statsOf(trade, l)): boolean {
   const q = body.query as unknown as Query;
   if (q.type !== undefined && q.type !== l.base) return false;
-  const f = { ...q.filters?.['type_filters']?.filters, ...q.filters?.['misc_filters']?.filters };
+  const f = { ...q.filters?.['type_filters']?.filters, ...q.filters?.['misc_filters']?.filters, ...q.filters?.['equipment_filters']?.filters };
   for (const k of Object.keys(f)) if (!KNOWN_FILTERS.has(k)) throw new Error(`a filter this stand-in does not know: ${k}`);
   if (f['category'] && f['category'].option !== l.category) return false;
   const rarity = f['rarity']?.option;
   if (rarity && (rarity === 'nonunique' ? l.rarity === 'unique' : rarity !== l.rarity)) return false;
   if (f['ilvl']?.min !== undefined && l.level < f['ilvl'].min) return false;
   if (f['quality']?.max !== undefined && (l.quality ?? 0) > f['quality'].max) return false;
+  if (f['rune_sockets']?.min !== undefined && (l.sockets ?? 0) < f['rune_sockets'].min) return false;
   for (const k of ['corrupted', 'mirrored', 'sanctified'] as const) if (f[k] && (f[k].option === 'true') !== (l[k] === true)) return false;
   const passes = ({ id, value }: Asked): boolean => {
     const v = stats.get(id);

@@ -17,6 +17,9 @@ export function forgetOwnOptions(): void {
   if (readStored(KEY)) writeStored(KEY, '');
 }
 
+/** Whether the options on the page are an example's, not the player's own pick. */
+export const ownOptionsKept = (): boolean => !!readStored(KEY);
+
 /** The options to go back to after an example, once; undefined when none was opened since. */
 export function takeOwnOptions(): OrbOptions | undefined {
   const m = /^([01])([01])$/.exec(readStored(KEY) ?? '');

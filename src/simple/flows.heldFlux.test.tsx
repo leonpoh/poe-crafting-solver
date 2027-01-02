@@ -4,7 +4,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { cleanup, screen, waitFor } from '@testing-library/react';
 import { withPrices, openSimple, answered, results } from '../test/simplePage.tsx';
 
-// Cheap Life catalysts: the plan counts every new base's quality, and the Absent Amulet below is set aside for a new one.
+// Cheap Life catalysts.
 const engine = withPrices({ 'catalyst:flesh': 0.01 });
 vi.mock('../lib/engine.ts', async (orig) => ({ ...(await orig<typeof import('../lib/engine.ts')>()), loadEngine: () => Promise.resolve(engine) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, '', '/'); });
@@ -21,7 +21,7 @@ describe('a pasted item that only needs a Flux', () => {
     expect(step).toHaveTextContent(/Use a Void Flux on your item: it turns its Lightning Resistance into Chaos Resistance/);
     expect(step).not.toHaveTextContent(/only if needed|If it landed/);
     // Its Life is raised with catalysts too, so the Flux is not the only step.
-    expect(screen.getByTestId('quality-first')).toBeInTheDocument();
+    expect(screen.getByTestId('quality-fill')).toBeInTheDocument();
     expect(step).not.toHaveTextContent(/only step/);
     const at: Element[] = [];
     Element.prototype.scrollIntoView = function (this: Element) { at.push(this); };

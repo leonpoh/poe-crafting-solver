@@ -28,8 +28,9 @@ function fakeSolve(req: SolveRequest, onProgress?: (p: SolveProgress) => void, o
   const promise = new Promise<SolveResult>((ok, no) => {
     cancel = () => no(new SolveCancelled());
     if (req.kind === 'lab' && req.rebuyable) { onProgress?.({ phase: 'solve', fraction: 0.996 }); return; }
+    // After the steps with no preview: once one shows, it runs alone (parallel.ts), and here it never ends.
     if (previewsHang && onPreview && req.kind === 'lab') {
-      setTimeout(() => { previewsShown++; onPreview?.({ ...runSolve(engine, req), preview: true }); onProgress?.({ phase: 'solve', fraction: 0.5 }); }, 0);
+      setTimeout(() => { previewsShown++; onPreview?.({ ...runSolve(engine, req), preview: true }); onProgress?.({ phase: 'solve', fraction: 0.5 }); }, 5_000);
       return;
     }
     setTimeout(() => { try { ok(runSolve(engine, req, onProgress, onPreview)); } catch (e) { no(e instanceof Error ? e : new Error(String(e))); } }, 0);

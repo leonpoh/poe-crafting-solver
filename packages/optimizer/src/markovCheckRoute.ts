@@ -52,8 +52,8 @@ export type RouteCheck = (
   | {
     readonly ok: true; readonly states: number; readonly expectedCost: number;
     /**
-     * States whose cost the check could not prove, by index (ascending): a move with no outcomes listed, and every
-     * state the plan leads from into one. Never the start. A Fracturing Orb's split solve (markovSplit.ts) leaves
+     * States whose cost the check could not prove, by index (ascending): a move with no outcomes listed, a cost that is
+     * not its move's price plus where it lands, and every state the plan leads from into one. Never the start. A Fracturing Orb's split solve (markovSplit.ts) leaves
      * some locked items it never walks into with their piece's move and cost but not its outcomes; their costs
      * are the piece's, exact, but nothing here shows it. A reader must not use them (`checkAnswer` blanks them).
      */
@@ -85,11 +85,12 @@ export const near = (a: number, b: number, rel = 1e-9): boolean =>
 
 /**
  * A move's spelling with its fields in one order, so two spellings of one move compare equal. A Forgemark's
- * `name` is left out: which group's mark a belt takes (Hide or Gold) follows the sheet's prices, not the move.
+ * `name` is left out: which group's mark a belt takes (Hide or Gold) follows the sheet's prices, not the move. So is what
+ * starting over costs: that is the move's price, checked as every move's is, and another base's price is the same move.
  */
 export const idOf = (a: McAction): string => {
   const o = a as unknown as Record<string, unknown>;
-  return JSON.stringify(Object.keys(o).sort().filter((k) => !((a.currency === 'forgemark' || a.currency === 'bloodmark') && k === 'name')).map((k) => [k, o[k]]));
+  return JSON.stringify(Object.keys(o).sort().filter((k) => !((a.currency === 'forgemark' || a.currency === 'bloodmark') && k === 'name') && !(a.currency === 'restart' && k === 'cost')).map((k) => [k, o[k]]));
 };
 /** A Desecration with an Omen of Abyssal Echoes, as the plain draw a plan publishes where it never rerolls. */
 export const plainOf = (a: McAction): McAction => {
@@ -208,12 +209,11 @@ function checkAll(t: RouteTable, rules: RouteRules): RouteCheck {
   t.keys.forEach((k, i) => at.set(k, i));
   const value = (k: StateKey): number => { const i = at.get(k); return i === undefined ? Infinity : t.value[i]!; };
   const fail = (reason: string, i: number): RouteCheck => ({ ok: false, reason, at: t.keys[i]! });
-  // The state whose cost is furthest from its sum, and the plan's cheapest paying move: judged once every state
-  // is read (see the head of this file for why the plan's own cheapest move bounds what the slack can add up to).
+  // How far each state's cost is from its sum, and the plan's cheapest paying move: judged once every state is read
+  // (see the head of this file for why the plan's own cheapest move bounds what the slack can add up to).
   let cheapest = Infinity;
-  let worst = 0;
+  const off = new Float64Array(n);
   const bare: number[] = [];
-  let worstAt = -1;
   for (let i = 0; i < n; i++) {
     if ((i & 255) === 0 && rules.deadline !== undefined && Date.now() > rules.deadline) return { ok: false, reason: 'the check ran out of time', inconclusive: true };
     const key = t.keys[i]!;
@@ -283,14 +283,20 @@ function checkAll(t: RouteTable, rules: RouteRules): RouteCheck {
       if (!at.has(k)) return fail(`the plan leaves out an outcome (${want.currency})`, i);
     }
     if (real !== listed) return fail(`the plan's outcomes are wrong (${want.currency})`, i);
-    const off = Math.abs(V - (t.actCost[i]! + sum)) - 1e-9 * Math.max(1, Math.abs(V));
-    if (!(off <= worst)) { worst = off; worstAt = i; }
+    off[i] = Math.abs(V - (t.actCost[i]! + sum)) - 1e-9 * Math.max(1, Math.abs(V));
   }
-  if (worstAt >= 0 && worst > 0) {
-    const tol = rules.tolerance ?? (Number.isFinite(cheapest) ? cheapest / 1000 : 1e-9);
-    // Four times the stopping rule: a sweep in place leaves a residual a little past the last change it made.
-    if (!(worst <= 4 * tol)) return fail('the plan\'s cost does not add up', worstAt);
+  // A cost that does not add up proves nothing about itself or what leads into it, and is judged like a move with no
+  // outcomes: the plan is wrong where its start depends on it, else that item's cost is unproven and never shown. A
+  // split solve leaves some locked items its plan never makes with a cost too high, and the whole plan was refused for
+  // them, and dropped for everyone, at every opening (810 of an amulet's 287,352, none within reach of its start, 2027-01-01).
+  // Four times the stopping rule: a sweep in place leaves a residual a little past the last change it made.
+  const slack = 4 * (rules.tolerance ?? (Number.isFinite(cheapest) ? cheapest / 1000 : 1e-9));
+  const wrong: number[] = [];
+  for (let i = 0; i < n; i++) if (off[i]! > 0 && !(off[i]! <= slack)) wrong.push(i);
+  if (wrong.length > 0 && unprovenFrom(t, wrong)[t.restartIdx] === 1) {
+    return fail('the plan\'s cost does not add up', wrong.reduce((x, y) => (off[y]! > off[x]! ? y : x)));
   }
+  bare.push(...wrong);
   const unproven = unprovenFrom(t, bare);
   if (unproven[t.restartIdx] === 1) return { ok: false, reason: 'the plan leaves out the outcomes of a move it plays', at: t.keys[t.restartIdx]! };
   const list: number[] = [];

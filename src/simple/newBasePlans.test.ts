@@ -18,6 +18,6 @@ describe('whether a white base’s plan could beat a pasted item’s', () => {
   it('names a plan apart from the item’s own, and knows its way of splitting', () => {
     expect(isAside(asideOf('prefixes'))).toBe(true);
     expect(isAside('prefixes')).toBe(false);
-    expect([shapeOf(asideOf('suffixes')), shapeOf('lock:2'), shapeOf('whole')]).toEqual(['suffixes', 'fracture', 'whole']);
+    expect([shapeOf(asideOf('suffixes')), shapeOf('whole')]).toEqual(['suffixes', 'whole']);
   });
 });

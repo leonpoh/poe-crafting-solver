@@ -3,15 +3,16 @@
 // "Fill in the price" (one press, one search: FillPrice.tsx) and a trade link. "Compare" works out what each priced
 // base makes the craft cost, fractured first or not (boughtBases.ts, compareBases.ts), and says which to buy. The plan
 // on screen stays until the player presses "Use this plan". Drawn on one plan's key: a new plan starts it closed.
-// Bases bought already fractured are in a section of their own since 2026-12-31 ("Which mod should be fractured?", FractureChoice.tsx).
+// On a craft that weighs the Fracturing Orb, "Which base should you start with?" (StartChoice.tsx) stands in for it since 2027-01-01.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PatchData } from '../../packages/engine/src/types.ts';
 import { loadGearTrade, type GearTrade } from '../lib/gearTrade.ts';
 import type { ReadRates } from '../lib/listingPrice.ts';
 import { tradeUrl } from '../lib/tradeLink.ts';
-import { baseSearch, buyableMods, kindsOf, wantsForged, readPrice, type BaseKind, type BoughtBase, type Shape, type StartKind, type TypedPrice, type Way } from './boughtBases.ts';
+import { baseSearch, buyableMods, kindsOf, wantsForged, readPrice, type BaseKind, type BoughtBase, type Shape, type TypedPrice, type Way } from './boughtBases.ts';
 import type { BaseResult, CompareDeps } from './compareBases.ts';
 import type { StageSpec } from './stageSpec.ts';
+import { MODS_TO_FRACTURE } from './stepZeroWays.ts';
 import { perUnit, PriceBox } from './PriceBox.tsx';
 import { MiniCard, type MiniLine } from './MiniCard.tsx';
 import { magicLimits } from '../../packages/engine/src/item.ts';
@@ -23,7 +24,7 @@ export interface BaseRow { readonly modId: string; readonly tierDisplay: number;
   /** How it can be bought: a Bloodforged mod is only ever bought fractured (boughtBases.ts `kindsOf`). */
   readonly kinds: readonly BaseKind[]; readonly forged?: true }
 /** Which of the compared plans is on screen. */
-export interface InUse { readonly modId: string; readonly kind: StartKind; readonly shape: Shape }
+export interface InUse { readonly modId: string; readonly kind: BaseKind; readonly shape: Shape }
 
 export interface FindBasesProps<P> {
   readonly rows: readonly BaseRow[];
@@ -31,6 +32,8 @@ export interface FindBasesProps<P> {
   /** The base the page shows ("Gold Amulet"): searched for by name, as the other trade links do. */
   readonly shown: string | undefined;
   readonly league: string | undefined;
+  /** The least rune sockets each base to buy has (sockets.ts); absent: any. */
+  readonly sockets?: number | undefined;
   readonly look: ItemLook;
   readonly caps: Caps;
   readonly rates: ReadRates;
@@ -50,7 +53,7 @@ const forgedRow = (r: BaseRow): boolean => r.forged === true;
 const known = <P,>(r: BaseResult<P>): r is BaseResult<P> & { readonly cost: number } => (r.state === 'done' || r.state === 'soFar') && r.cost !== undefined;
 
 export function FindBases<P>(props: FindBasesProps<P>) {
-  const { rows: all, data, baseId, level, shown, league, look, caps, rates, money, white, using, onUse, startOpen = false } = props;
+  const { rows: all, data, baseId, level, shown, league, sockets, look, caps, rates, money, white, using, onUse, startOpen = false } = props;
   const { t, tp } = useI18n();
   const rows = useMemo(() => all.filter((r) => r.kinds.includes('plain')), [all]);
   const [view, setView] = useState<'closed' | 'open' | 'busy' | 'done'>(startOpen ? 'open' : 'closed');
@@ -92,10 +95,10 @@ export function FindBases<P>(props: FindBasesProps<P>) {
     if (!trade || !league) return out;
     for (const row of rows) {
       const found = baseSearch(trade, data, baseId, row, 'plain', level, shown, caps);
-      if (found) out.set(row.modId, { url: tradeUrl({ league, ...found.search }), loose: found.loose });
+      if (found) out.set(row.modId, { url: tradeUrl({ league, ...found.search, minSockets: sockets }), loose: found.loose });
     }
     return out;
-  }, [trade, league, rows, data, baseId, level, shown, caps]);
+  }, [trade, league, rows, data, baseId, level, shown, caps, sockets]);
 
   const priceAt = (modId: string) => readPrice(prices[modId], per);
   const bases = rows.flatMap((r): BoughtBase[] => {
@@ -158,7 +161,7 @@ export function FindBases<P>(props: FindBasesProps<P>) {
       </div>
       {(view === 'open' || view === 'busy') && (
         <div className="fb-body">
-          <p className="fb-note">{t('fb.note.plain', { base: itemName, level })} {t('fb.blank')}{forged && <> {t('fb.forged.plain', { mod: forged.text, tab: t('fm.head') })}</>}</p>
+          <p className="fb-note">{t('fb.note.plain', { base: itemName, level })} {t('fb.blank')}{forged && <> {t('fb.forged.plain', { mod: forged.text, option: t('s3.fracture') })}</>}</p>
           <fieldset className="fb-set" disabled={view === 'busy'}><ul className="fb-list">{ordered.map(priceRow)}</ul></fieldset>
           {view === 'open' ? (
             <div className="fb-foot">
@@ -258,7 +261,7 @@ export function baseRows<T extends { readonly modId: string; readonly tierDispla
   return buyableMods(targets, d.sourceOf).flatMap((x) => {
     const side = d.sideOf(x.modId);
     // No Magic item of this base holds a mod on this side (a Twisted Amulet's prefixes): bought fractured or not at all.
-    const kinds = kindsOf(d.sourceOf(x.modId), forged).filter((k) => k !== 'plain' || magicLimits(d.caps)[`${side ?? 'prefix'}es`] > 0);
+    const kinds = kindsOf(d.sourceOf(x.modId), forged).filter((k) => (k === 'plain' ? magicLimits(d.caps)[`${side ?? 'prefix'}es`] > 0 : k !== 'rare' || !d.caps || d.caps.prefixes + d.caps.suffixes >= MODS_TO_FRACTURE));
     return side && kinds.length > 0 ? [{ modId: x.modId, tierDisplay: x.tierDisplay, text: d.textOf(x), side, tier: d.tierOf(x), orBetter: x.tierDisplay > 1, kinds, ...(d.sourceOf(x.modId) === 'bloodforged' ? { forged: true as const } : {}) }] : [];
   });
 }

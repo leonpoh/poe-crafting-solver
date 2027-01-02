@@ -1,12 +1,12 @@
 // What an item gets besides its mods: the first item's runes (each new base's own are in its step's start over, newBase.ts); a Perfect Flux on a base that grants a skill
-// (the Absent Amulet, data/bases/granted_skills.json), once, after the mods; and quality, on the base before its mods and
-// again on every new white base the plan starts over on (qualityPlan.ts). Pure, with the data passed in: the page's total
+// (the Absent Amulet, data/bases/granted_skills.json), once, after the mods; and quality, once, on the
+// finished item (qualityPlan.ts). Pure, with the data passed in: the page's total
 // and the server's library and shared-plan costs price it the same way.
 
 import grantedSkills from '../../data/bases/granted_skills.json' with { type: 'json' };
-import { catalystPriceKey, DEFAULT_MAX_QUALITY, maxQualityOf, qualityBonusOf } from '../../packages/engine/src/quality.ts';
+import { DEFAULT_MAX_QUALITY, maxQualityOf, qualityBonusOf } from '../../packages/engine/src/quality.ts';
 import { runePriceKey } from '../../packages/engine/src/runes.ts';
-import { newBases, qualityPlan, qualitySource, omenRaise, topQuality, usualQuality, type PlayedStep } from './qualityPlan.ts';
+import { newBases, qualityPlan, qualitySource, omenUsesUp, topQuality, usualQuality, type PlayedStep } from './qualityPlan.ts';
 
 export interface FinishItem {
   /** The price key on the sheet (`perfect_flux`, `catalyst:xophs`, `whetstone`). */
@@ -39,10 +39,10 @@ export interface FinishCraft {
   /** The runes the plan sockets (since 2026-12-07): each once for the first item, Kolr's Hunt for its Marksman mods and the rest.
    *  None on a held item, whose runes the player already has. */
   readonly runes?: readonly string[] | undefined;
-  /** The plan's solved steps, for the white bases it starts over on; absent: none. `locked`: the first is fracture first's step 0. */
+  /** The plan's solved steps, for whether an omen uses its quality up; absent: none. `locked`: the first is fracture first's step 0. */
   readonly steps?: readonly PlayedStep[] | undefined;
   readonly locked?: boolean | undefined;
-  /** What each start over in the steps already paid for its new base's quality (the requests' `perBase`); absent: nothing. */
+  /** What each start over in the steps paid for its new base's quality (the requests' `perBase`); absent: nothing. */
   readonly perBase?: { readonly key: string; readonly n: number } | undefined;
   /** The quality the player typed; absent: the usual one. */
   readonly quality?: AskedQuality | undefined;
@@ -79,11 +79,10 @@ export function finishItems(c: FinishCraft, look: FinishLookups, prices: Readonl
   const limit = limitOf(baseLimit, ids);
   const steps = c.steps ?? [];
   const plan = qualityPlan(source, { want: c.quality?.want ?? usualQuality(source, limit), baseLimit, limit, level: c.level,
-    again: newBases(steps, c.locked), omen: omenRaise(steps, c.locked) }, prices);
+    omen: omenUsesUp(steps) }, prices);
   if (plan) out.push({ key: source.priceKey, n: plan.uses });
-  if (plan?.omen && plan.omen.extra > 0) out.push({ key: catalystPriceKey(plan.omen.catalyst.id), n: plan.omen.extra });
   if (plan?.infuser) out.push({ key: source.infuser.key, n: 1 });
-  // What the steps' own costs hold already comes off, so each new base's quality is counted once.
+  // The quality of thrown-away bases that a plan solved before 2027-01-02 holds in its steps' costs comes off: nobody pays it now.
   const paid = c.perBase ? newBases(steps, c.locked) * c.perBase.n : 0;
   if (c.perBase && paid > 0) out.push({ key: c.perBase.key, n: -paid });
   return out;

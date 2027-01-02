@@ -27,7 +27,7 @@ export interface SharedCraft {
   /** The game base the player picked ("Bladed Shoes"), when they picked one by name. */
   readonly baseName?: string;
   readonly level: number;
-  /** The pasted item they start from ("An item I already have"). */
+  /** The pasted item they start from ("An item with mods"), or one picked mod by mod, written out as one (startPick.ts). */
   readonly startText: string;
   readonly targets: readonly SharedTarget[];
   readonly runes: readonly string[];
@@ -37,6 +37,9 @@ export interface SharedCraft {
   /** The same two as typed, when typed in another currency than divine (priceField.ts). */
   readonly baseTyped?: TypedPrice;
   readonly budgetTyped?: TypedPrice;
+  /** What the item they start from costs to buy, in divine and as typed. Absent: one they own. */
+  readonly startDiv?: string;
+  readonly startTyped?: TypedPrice;
   readonly spare: boolean;
   readonly split: 'auto' | 'prefixes' | 'suffixes';
   /** The craft form's extra options (orbOptions.ts): weigh the Fracturing Orb and Forgemarks, the Omen of Whittling. */
@@ -46,6 +49,8 @@ export interface SharedCraft {
   readonly avoid?: AvoidList;
   /** "Quality you want", in percent (qualityPlan.ts). Absent: the usual one for the item. */
   readonly quality?: number;
+  /** On a base with one rune socket more than usual (sockets.ts), which every trade search then asks for. */
+  readonly extraSocket?: true;
 }
 
 /** The base price box's starting value, in divine. A placeholder, said so on screen: no price site lists
@@ -86,8 +91,12 @@ interface Wire {
   av?: { tier: number; no: string[]; also: string[]; own: Record<string, number> };
   /** The quality wanted, in percent; absent: the usual one. */
   q?: number;
+  /** 1: a base with one rune socket more than usual. */
+  es?: 1;
   /** The price boxes as typed in exalted or chaos orbs, beside `bd` and `bg`. */
   bt?: WirePrice; gt?: WirePrice;
+  /** The starting item's price, in divine and as typed. */
+  pd?: string; pt?: WirePrice;
 }
 type WirePrice = [string, 'e' | 'c'];
 const wirePrice = (p: TypedPrice): WirePrice => [p.text, p.unit === 'chaos' ? 'c' : 'e'];
@@ -111,12 +120,14 @@ export function encodeCraft(c: SharedCraft): string {
     ...(c.budgetDiv ? { bg: c.budgetDiv } : {}),
     ...(c.baseDiv && c.baseTyped ? { bt: wirePrice(c.baseTyped) } : {}),
     ...(c.budgetDiv && c.budgetTyped ? { gt: wirePrice(c.budgetTyped) } : {}),
+    ...(c.startMode === 'paste' && c.startDiv ? { pd: c.startDiv, ...(c.startTyped ? { pt: wirePrice(c.startTyped) } : {}) } : {}),
     sp: c.spare ? 1 : 0,
     o: c.split === 'prefixes' ? 'p' : c.split === 'suffixes' ? 's' : 'a',
     fr: c.fracture ? 1 : 0,
     wh: c.whittle ? 1 : 0,
     ...(c.avoid ? { av: shorter(c.avoid, c.baseId) } : {}),
     ...(c.quality !== undefined ? { q: c.quality } : {}),
+    ...(c.extraSocket ? { es: 1 as const } : {}),
   };
   return toBase64Url(JSON.stringify(wire));
 }
@@ -193,9 +204,11 @@ function decodeOrNull(payload: string, data: PatchData): DecodedCraft | null {
   const startText = typeof w.st === 'string' ? w.st.slice(0, MAX_TEXT) : '';
   const name = typeof w.n === 'string' && (base.bases ?? []).includes(w.n) ? w.n : undefined;
   const baseTyped = typedPrice(w.bt, w.bd), budgetTyped = typedPrice(w.gt, w.bg);
+  const paste = w.m === 'p' && startText.trim() !== '';
+  const startDiv = paste ? priceText(w.pd) : '', startTyped = paste ? typedPrice(w.pt, w.pd) : undefined;
   return {
     craft: {
-      startMode: w.m === 'p' && startText.trim() ? 'paste' : 'white',
+      startMode: paste ? 'paste' : 'white',
       baseId,
       ...(name ? { baseName: name } : {}),
       level: int(w.lv, 1, 100, 82),
@@ -206,6 +219,8 @@ function decodeOrNull(payload: string, data: PatchData): DecodedCraft | null {
       budgetDiv: priceText(w.bg),
       ...(baseTyped ? { baseTyped } : {}),
       ...(budgetTyped ? { budgetTyped } : {}),
+      ...(startDiv ? { startDiv } : {}),
+      ...(startTyped ? { startTyped } : {}),
       spare: w.sp !== 0,
       split: SPLITS[['a', 'p', 's'].indexOf(String(w.o))] ?? 'auto',
       // A craft saved before the options existed was solved with both weighed (orbOptions.ts `LEGACY_OPTIONS`).
@@ -213,6 +228,7 @@ function decodeOrNull(payload: string, data: PatchData): DecodedCraft | null {
       whittle: w.wh !== 0,
       ...(avoid ? { avoid } : {}),
       ...(typeof w.q === 'number' && Number.isFinite(w.q) ? { quality: int(w.q, 0, MAX_QUALITY, 0) } : {}),
+      ...(w.es === 1 ? { extraSocket: true as const } : {}),
     },
     dropped,
   };

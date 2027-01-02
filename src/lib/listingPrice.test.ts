@@ -14,6 +14,13 @@ describe('the listings as one price', () => {
   it('averages what there is when fewer are listed', () => {
     expect(averageOfListings([l(10), l(20)], rates)).toEqual({ price: 15, used: 2 });
   });
+  it('says how many Orbs of Chance are asked for, where every listing it used asks for them', () => {
+    // White Greatswords on 2027-01-02: every cheap one was listed in Orbs of Chance, and the button read no price.
+    const paid = { divine: 100, orbs: { chance: 10 } };
+    const all = averageOfListings([10, 13, 13, 12, 12, 90].map((n) => l(n, 'chance')), paid);
+    expect(all).toEqual({ price: 120, used: 5, chance: { low: 10, high: 13 } });
+    expect(averageOfListings([l(10, 'chance'), l(50)], paid)).toEqual({ price: 75, used: 2 });
+  });
   it('leaves out a currency the sheet has no price for, and says nothing when that is all there is', () => {
     expect(averageOfListings([l(1, 'mirror'), l(30)], rates)).toEqual({ price: 30, used: 1 });
     expect(averageOfListings([l(1, 'mirror'), l(1, 'vaal'), l(1, 'constructor'), l(0)], rates)).toBeNull();

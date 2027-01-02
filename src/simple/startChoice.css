@@ -1,0 +1,34 @@
+/* "Which base should you start with?" (StartChoice.tsx). Its price boxes and progress bar are findBases.css's. */
+.s-summary > .sb { flex: 1 1 100%; min-width: 0; }
+.sb h2 { margin: 0 0 8px; }
+.sb p { margin: 0; }
+.sb .sb-intro { max-width: 76ch; color: var(--muted); }
+.sb-rows { display: grid; gap: 12px; margin-top: 16px; }
+.sb-mod { margin-top: 26px; } .sb-mod > h3 { margin: 0; font: 700 1.15rem/1.3 var(--body); }
+.sb-row { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 16px 28px; align-items: center; padding: 16px 18px; background: var(--well); border: 1px solid var(--line); border-radius: 6px; }
+.sb-wide { grid-template-columns: 260px minmax(0, 1fr) 360px; }
+.sb-row.on { border-color: var(--accent); }
+.sb-row .mc { width: 100%; box-sizing: border-box; }
+.sb-row h3, .sb-row h4 { margin: 0 0 4px; font: 700 1.1rem/1.3 var(--body); }
+.sb-worth { margin-bottom: 10px !important; } .sb-worth b { color: var(--ink); }
+.sb-wide .fb-price { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.sb-form { margin-top: 8px !important; font-weight: 600; } .sb-form .fb-link { margin-left: 12px; font-weight: 400; }
+.sb .sb-from { margin-bottom: 6px; color: var(--muted); font-size: 14.5px; }
+.sb-costs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.sb-costs button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 14px; background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sb-costs button:disabled { cursor: default; }
+.sb-costs i { flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 50%; }
+.sb-costs span { margin-right: auto; }
+.sb-costs em { margin-left: 10px; color: var(--good); font-size: 14px; font-style: normal; font-weight: 600; }
+.sb-costs b { font-size: 20px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sb-costs .on button { border: 2px solid var(--accent); } .sb-costs .on i { border: 5px solid var(--accent); } .sb-costs .on b { color: var(--accent); }
+.sb-costs .none b { color: var(--muted); font-size: 14px; font-weight: 400; white-space: normal; text-align: right; }
+.sb > .fb-foot { margin-top: 22px; }
+.sb-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px 28px; align-items: center; margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
+.sb > .s-fine { margin-top: 14px; }
+@media (max-width: 1000px) {
+  .sb-wide { grid-template-columns: 230px minmax(0, 1fr); } .sb-wide > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .sb-row, .sb-wide, .sb-answer { grid-template-columns: minmax(0, 1fr); } .sb-answer .s-start { width: 100%; }
+}

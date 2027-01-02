@@ -96,7 +96,7 @@ app's own solve client (`src/test/simplePage.tsx`; the files are `src/simple/flo
 every `npm test`. What stays in the real browser (`npm run test:e2e`): layout, sizes and sideways scrolling, CSS
 computed styles, the CSP, the real Worker and WebAssembly, cross-origin isolation, served files, the step 1 to step 2
 hand-off walks (S58, S59), and two crafts too slow outside a browser's parallel Workers (S09, ~7 s a craft
-for 100+ crafts; S17, past 10 minutes on one thread), and what happens on the page WHILE a solve runs (smoke 18, 18b):
+for 100+ crafts; S17, past 10 minutes on one thread, removed 2027-01-01), and what happens on the page WHILE a solve runs (smoke 18, 18b):
 in jsdom the in-process solve holds the page until it ends. The first-visit walkthrough (W1) is `Walkthrough.test.tsx`'s,
 and smoke 20 (the chime) is `SimpleApp.solveFinished.test.tsx`'s.
 
@@ -119,7 +119,7 @@ and smoke 20 (the chime) is `SimpleApp.solveFinished.test.tsx`'s.
 | [x] | S14 — the answer at phone width: nothing scrolls sideways | browser |
 | [x] | S15 — a desecrated-only mod: the plan reaches it with a bone, and its step card names the Desecration | `flows.held` |
 | [x] | S16 — a held item with a fractured mod: the mod is read as fractured, kept, and the craft answers | `flows.held` |
-| [x] | S17 — fracture first: a white-base craft also works out the Fracturing Orb plan and prices it beside the others | browser |
+| [x] | S17 — (2027-01-01) a plan from a white base never fractures it; which base to start with is asked, priced and compared | `flows.startChoice` |
 | [x] | S20 — the headline cost, the 9-in-10 line and what to buy | `flows.answer` |
 | [x] | S21 — a result's "continue to" opens that step, and Back and Forward move between steps | `flows.answer` |
 | [x] | S22 — "Show the whole plan" draws every step | `flows.answer` |
@@ -210,4 +210,4 @@ Each test is one or more fresh players (browser contexts with nothing stored).
 - A creator's welcome banner: `data/simple/creators.json` lists nobody yet, so the page has no creator to welcome.
   SITE-7 checks the counting on the server; the banner is `creatorRef.test.tsx`'s.
 - A fracture-first plan drawn as the winning plan, and a Quarterstaff-size step 2: these take from minutes to about an
-  hour. S17 checks fracture first is worked out and priced; `SimpleApp.fracture.test.tsx` draws its step 0.
+  hour. `SimpleApp.fracture.test.tsx` draws its step 0.

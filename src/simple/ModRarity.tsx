@@ -16,6 +16,15 @@ export function useModChances(
   return useMemo(() => new Map(mods.map((m) => [m.id, modChance(data, baseId, level, runes, m)])), [data, baseId, level, runes, mods]);
 }
 
+const SOURCE_TAG: Partial<Record<EngineMod['source'], string>> = {
+  desecrated: 'tag.desecrated', perfect: 'tag.perfect', alloy: 'tag.alloy',
+};
+
+/** Where a mod comes from when no orb rolls it, as its row in a search says it: ", desecrated". */
+export const modTag = (m: EngineMod, t: (key: string) => string): string => (m.bone === 'altered' ? ', Altered Collarbone' : m.blood ? `, ${m.blood}`
+  : m.source === 'perfect' && !/^Perfect /.test(m.tiers[0]?.name ?? 'Perfect ') && / ?Essence\b/.test(m.tiers[0]!.name) ? `, ${m.tiers[0]!.name}`
+  : SOURCE_TAG[m.source] ? `, ${t(SOURCE_TAG[m.source]!)}` : '');
+
 /** One search result. Its chance sits in the button's text, so the accessible name carries the visible words. */
 export function ModPickRow({ mod, tag, chance, onAdd }: {
   mod: EngineMod; tag: string; chance: ModChance | undefined; onAdd: (m: EngineMod) => void;

@@ -89,7 +89,8 @@ function same(shown: Line[], opened: Line[], yours?: string): string | null {
   return null;
 }
 
-async function open(c: SharedCraft): Promise<void> {
+/** `ready`: what is on the page once the craft is worked out, where that is not yet a plan. */
+async function open(c: SharedCraft, ready = (): boolean => document.querySelectorAll('ol.lv .lv-one').length > 0): Promise<void> {
   localStorage.clear();
   Element.prototype.scrollIntoView = () => undefined;
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('offline'))));
@@ -97,7 +98,7 @@ async function open(c: SharedCraft): Promise<void> {
   render(<I18nProvider initial="en" catalog={EN}><SimpleApp /></I18nProvider>);
   await screen.findByRole('heading', { level: 1, name: EN['head.title'] }, { timeout: 20_000 });
   await userEvent.setup().click(await screen.findByRole('button', { name: EN['run.go'] }));
-  await waitFor(() => expect(document.querySelectorAll('ol.lv .lv-one').length).toBeGreaterThan(0), { timeout: 240_000 });
+  await waitFor(() => expect(ready()).toBe(true), { timeout: 240_000 });
 }
 
 /** Every text of every card walked, for the last test here: numbers as 1, one of each. */
@@ -392,32 +393,40 @@ describe('every link on every step card opens the card holding the item it shows
     expect(current(lv(1)).classList.contains('lv-done'), `${cardNo(lv(1))}: ${JSON.stringify(holds(lv(1)))}`).toBe(true);
   }, 900_000);
 
-  // A bought base (FindBases.tsx): used as it is, fractured first (step 0's own cards) and bought fractured, each put on
-  // the page by "Use this plan". The last two at cheap Fracturing and Annulment Orbs, so that they win; "first" also
-  // needs the whole craft out of the way, which can do everything it does.
+  // A bought base: used as it is or fractured first (FindBases.tsx), and, on a craft that weighs the Fracturing Orb, fractured
+  // or bought fractured (StartChoice.tsx), each put on the page. "First" at cheap Fracturing and Annulment Orbs, so that it
+  // wins, and with the whole craft out of the way, which can do everything it does.
   it.each([
     ['as it is', '0.3', 1],
     ['fractured first', '0.01', 0.0001],
     ['bought fractured', '0.3', 0.0001],
-    ['fractured yourself', '', 0.0001],
+    // Its own price: at the first one's, the whole craft that one kept would be found again (`noWhole`).
+    ['bought and fractured', '0.31', 0.0001],
   ])('a plan from a bought base, %s', async (way, price, orbs) => {
-    noWhole = way === 'fractured first';
+    noWhole = way === 'fractured first' || way === 'bought and fractured';
     const shipped = engine.prices;
     engine.prices = { ...shipped, currency: { ...shipped.currency, fracturing: shipped.currency.fracturing! * orbs, annul: shipped.currency.annul! * orbs } };
     try {
-      await open(boots([{ modId: 'Boots_dex/MovementVelocity', tierDisplay: 3 }, { modId: 'Boots_dex/IncreasedLife', tierDisplay: 3 }, { modId: 'Boots_dex/FireResistance', tierDisplay: 3 }], 'auto'));
+      const weighs = way === 'bought fractured' || way === 'bought and fractured';
+      await open({ ...boots([{ modId: 'Boots_dex/MovementVelocity', tierDisplay: 3 }, { modId: 'Boots_dex/IncreasedLife', tierDisplay: 3 }, { modId: 'Boots_dex/FireResistance', tierDisplay: 3 }], 'auto'), fracture: weighs },
+        weighs ? () => screen.queryByRole('region', { name: 'Which base should you start with?' }) !== null : undefined);
       const user = userEvent.setup();
-      const fractured = way === 'bought fractured' || way === 'fractured yourself';
-      const card = within(await screen.findByRole('region', { name: fractured ? 'Which mod should be fractured?' : 'Start from a bought base?' }, { timeout: 300_000 }));
-      if (fractured) {
-        for (const box of card.getAllByRole('checkbox')) if (way === 'bought fractured' || !/Movement Speed/.test(box.getAttribute('aria-label')!)) await user.click(box);
-      } else await user.click(card.getByRole('button', { name: 'Find bases to fracture' }));
-      if (price) await user.type(card.getByLabelText(/^Price with .*Movement Speed/), price);
-      await user.click(card.getByRole('button', { name: fractured ? 'Compare 1 way' : 'Compare 1 base' }));
-      await card.findByText(fractured ? 'What each way costs' : 'Everything we compared', {}, { timeout: 300_000 });
-      await user.click(card.getAllByRole('button', { name: /^Use/ })[0]!);
-      await screen.findByText(way === 'fractured yourself' ? 'Go back to the plan you had' : /^(The base|Bases) you buy/, { selector: way === 'fractured yourself' ? '.s-total button' : '*' });
-      expect(document.querySelectorAll('.s-zero').length).toBe(way === 'fractured first' || way === 'fractured yourself' ? 1 : 0);
+      const card = within(await screen.findByRole('region', { name: weighs ? 'Which base should you start with?' : 'Start from a bought base?' }, { timeout: 300_000 }));
+      if (weighs) {
+        const kind = way === 'bought fractured' ? 'Already fractured' : 'Magic';
+        const row = () => [...document.querySelectorAll<HTMLElement>('.sb-row')].find((r) => /Movement Speed/.test(r.textContent ?? '') && within(r).queryByText(kind))!;
+        await user.type(within(row()).getByRole('textbox'), price);
+        await user.click(await card.findByRole('button', { name: 'Show my plan' }, { timeout: 300_000 }));
+        await user.click(await within(row()).findByRole('radio', { name: way === 'bought fractured' ? /^Already locked/ : /^Fracture it/ }, { timeout: 300_000 }));
+      } else {
+        await user.click(card.getByRole('button', { name: 'Find bases to fracture' }));
+        await user.type(card.getByLabelText(/^Price with .*Movement Speed/), price);
+        await user.click(card.getByRole('button', { name: 'Compare 1 base' }));
+        await card.findByText('Everything we compared', {}, { timeout: 300_000 });
+        await user.click(card.getAllByRole('button', { name: /^Use/ })[0]!);
+      }
+      await screen.findByText(/^(The base|Bases) you buy/, {}, { timeout: 300_000 });
+      await waitFor(() => expect(document.querySelectorAll('.s-zero').length).toBe(way === 'fractured first' || way === 'bought and fractured' ? 1 : 0), { timeout: 300_000 });
       const { checked, wrong } = await walk();
       expect(wrong).toEqual([]);
       expect(checked).toBeGreaterThan(2);

@@ -1,6 +1,5 @@
-// A base price of 0 typed in: the page says the bases are free, and says so again where most of the cost is their quality. Out of
-// flows.form.test.tsx for its own catalyst price: since 2026-12-30 the plan counts every new base's quality when it is chosen, so at
-// the shipped price it spares bases and most of the cost is orbs.
+// A base price of 0 typed in: the page says the bases are free, and the quality is the finished ring's alone, however many of them the
+// plan throws away (2027-01-02; until then it was most of this cost, and the page said so).
 import { it, expect, vi, afterEach } from 'vitest';
 import { cleanup, screen } from '@testing-library/react';
 import { withPrices, openSimple, findIt, answered, settled, pickBase, want } from '../test/simplePage.tsx';
@@ -10,7 +9,7 @@ const engine = withPrices({ 'catalyst:flesh': 1 });
 vi.mock('../lib/engine.ts', async (orig) => ({ ...(await orig<typeof import('../lib/engine.ts')>()), loadEngine: () => Promise.resolve(engine) }));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, '', '/'); });
 
-it('a base price of 0 is a free base, and quality that is most of the cost is explained', async () => {
+it('a base price of 0 is a free base, and only the finished ring takes quality', async () => {
   const user = await openSimple();
   await pickBase(user, 'Ruby Ring');
   await want(user, 'maximum life');
@@ -24,5 +23,5 @@ it('a base price of 0 is a free base, and quality that is most of the cost is ex
   const card = document.querySelector('.s-headline');
   expect(card).toHaveTextContent(EN['total.freeBase']!);
   expect(card).not.toHaveTextContent(EN['total.noBase']!);
-  expect(card).toHaveTextContent(/^.*Most of this is quality/);
+  expect(card).toHaveTextContent(/After the mods · Raise the quality12 exabout 12 × Flesh Catalyst/);
 }, 300_000);

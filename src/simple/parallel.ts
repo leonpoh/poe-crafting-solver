@@ -28,6 +28,23 @@ export interface LaneCtx {
   readonly onYield: (stop: () => void) => void;
 }
 
+/** Work the player waits for just now (`first`), and what each search under way does to make way for it. */
+let ahead = 0;
+const searches = new Set<() => void>();
+
+/**
+ * Run `work` ahead of every search under way (`runInLanes`, unless it is `work`'s own): their solves stop, as for a heavy one,
+ * and start again when it is done. The prices typed on "Which base should you start with?" are answered while the white base's
+ * plan is still being checked, which takes minutes on a big craft; both at once would need the memory twice (2027-01-01).
+ */
+export async function first<T>(work: () => Promise<T>): Promise<T> {
+  ahead++;
+  for (const stop of searches) stop();
+  try { return await work(); } finally { ahead--; }
+}
+/** How often a search that made way looks whether it may go on, in ms. */
+const LOOK_AGAIN = 100;
+
 /**
  * Run `keys` on `lanes` solvers side by side, except while a step's HEAVY part runs: then it runs alone, as
  * if the steps went one after another. A solve announces its heavy part by calling `heavy()` (the home page
@@ -35,12 +52,13 @@ export interface LaneCtx {
  * Fracturing Orb: markovGate.ts). The other steps in flight are stopped (`onYield`) and tried again once it
  * ends, and none starts meanwhile. A held Quarterstaff's steps ran their heavy parts beside other solves and
  * the page ran out of memory three times; one at a time it finished (2026-11-18). Each step's answer is the
- * one it gets alone; only the light parts overlap.
+ * one it gets alone; only the light parts overlap. `waits`: makes way for what the player waits for (`first`).
  */
 export async function runInLanes<R>(
   keys: readonly number[], lanes: readonly R[],
   attempt: (key: number, lane: R, ctx: LaneCtx) => Promise<Attempt>,
   stopped: () => boolean,
+  waits = false,
 ): Promise<void> {
   const queue = [...keys];
   let heavyKey: number | undefined;
@@ -55,6 +73,7 @@ export async function runInLanes<R>(
   const free = (): Promise<void> => (heavyKey === undefined ? Promise.resolve() : new Promise<void>((r) => { waiting.push(r); }));
   const lane = async (r: R): Promise<void> => {
     for (;;) {
+      while (waits && ahead > 0 && !halted && !stopped()) await new Promise<void>((res) => { setTimeout(res, LOOK_AGAIN); });
       await free();
       if (halted || stopped()) return;
       if (heavyKey !== undefined) continue; // another lane went heavy while this one woke
@@ -89,7 +108,9 @@ export async function runInLanes<R>(
       if (halted) return;
     }
   };
-  await Promise.all(lanes.map(lane));
+  const makeWay = (): void => { for (const stop of inFlight.values()) stop(); };
+  if (waits) searches.add(makeWay);
+  try { await Promise.all(lanes.map(lane)); } finally { searches.delete(makeWay); }
 }
 
 /** Where the home page's steps stand, as its progress bar shows them. */

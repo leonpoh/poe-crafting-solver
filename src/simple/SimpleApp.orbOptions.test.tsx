@@ -87,15 +87,17 @@ describe('the Fracturing Orb, Forgemarks and Omen of Whittling as options', () =
     }
   }, 60_000);
 
-  it('turned on, no step excludes them, and fracture first is weighed', async () => {
+  it('turned on, every step weighs the Forgemarks and the omen, and none from a white base the Fracturing Orb', async () => {
     await open(encodeCraft(craft({})));
     const user = userEvent.setup();
     await user.click(radio('s3.fracture', EN['s3.weighThem']!));
     await user.click(radio('s3.whittle', EN['s3.weighIt']!));
     await run();
-    expect(asked.some((req) => req.effort?.fractureOrb === false)).toBe(true);
+    const [orb, ...marks] = FRACTURE_KEYS;
     for (const req of asked) {
-      for (const k of FRACTURE_KEYS) expect(excludes(req, k)).toBe(false);
+      for (const k of marks) expect(excludes(req, k)).toBe(false);
+      // An item with the mod drops or is bought: a white base is never the one to fracture (StartChoice.tsx).
+      expect(excludes(req, orb)).toBe(true);
       expect(excludes(req, 'OmenofWhittling')).toBe(false);
     }
   }, 60_000);

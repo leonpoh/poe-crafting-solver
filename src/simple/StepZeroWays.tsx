@@ -24,6 +24,8 @@ export interface StepZeroWaysProps {
   /** The runes each item needs (newBase.ts), and what they cost together. */
   readonly runes?: { readonly names: string; readonly cost: number } | undefined;
   readonly data: PatchData; readonly baseId: string; readonly level: number; readonly shown: string | undefined; readonly league: string | undefined;
+  /** The least rune sockets each base to buy has (sockets.ts); absent: any. */
+  readonly sockets?: number | undefined;
   readonly limits: { readonly prefixes: number; readonly suffixes: number };
   readonly rates: ReadRates;
   readonly money: (exalts: number) => string;
@@ -37,7 +39,7 @@ export interface StepZeroWaysProps {
   readonly onOther?: (() => void) | undefined;
 }
 
-export function StepZeroWays({ want, text, rolled, success, orbs, runes, data, baseId, level, shown, league, limits, rates, money, white, prices, setPrices, using, onUse, onBack, onOther }: StepZeroWaysProps) {
+export function StepZeroWays({ want, text, rolled, success, orbs, runes, data, baseId, level, shown, league, sockets, limits, rates, money, white, prices, setPrices, using, onUse, onBack, onOther }: StepZeroWaysProps) {
   const { t, game } = useI18n();
   const [trade, setTrade] = useState<GearTrade | null>(null);
   useEffect(() => {
@@ -50,9 +52,9 @@ export function StepZeroWays({ want, text, rolled, success, orbs, runes, data, b
   const found = useMemo(() => {
     if (!trade || !league) return null;
     const mod = { modId, tierDisplay };
-    const link = (s: ReturnType<typeof baseSearch>) => s && { url: tradeUrl({ league, ...s.search }), loose: s.loose };
+    const link = (s: ReturnType<typeof baseSearch>) => s && { url: tradeUrl({ league, ...s.search, minSockets: sockets }), loose: s.loose };
     return { buy: link(fractureSearch(trade, data, baseId, mod, level, { prefixes, suffixes }, shown)), locked: link(baseSearch(trade, data, baseId, mod, 'fractured', level, shown)) };
-  }, [trade, league, data, baseId, modId, tierDisplay, level, prefixes, suffixes, shown]);
+  }, [trade, league, data, baseId, modId, tierDisplay, level, prefixes, suffixes, shown, sockets]);
 
   const per = perUnit(rates);
   const typed = (w: BoughtWay): number | undefined => readPrice(prices[w], per) ?? undefined;

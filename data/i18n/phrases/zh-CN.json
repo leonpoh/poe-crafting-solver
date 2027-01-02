@@ -818,7 +818,7 @@
  "≈1 in {n}": "约 {n} 次中 1 次",
  "{n} million": "{n} 百万",
  "{n} billion": "{n} 十亿",
- "Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item I already have” for a plan of its own.": "计划没有列出的结果。如果出现，数一下物品上你想要的词缀，找到数量相同、看起来一样的步骤卡，或把物品粘贴到“我已有的物品”里，获得它自己的计划。",
+ "Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item with mods” for a plan of its own.": "计划没有列出的结果。如果出现，数一下物品上你想要的词缀，找到数量相同、看起来一样的步骤卡，或把物品粘贴到“带词缀的物品”里，获得它自己的计划。",
  "{n} Exalted Orbs": "{n} 个崇高石",
  "Then lock it in": "然后锁定",
  "Your item: {what}": "你的物品：{what}",

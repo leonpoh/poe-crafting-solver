@@ -8,7 +8,8 @@ import type { PatchData } from '../../packages/engine/src/types.ts';
 import { listDesecrated, listMods, loadEngine } from '../lib/engine.ts';
 import { ItemCard, type CardItem } from '../simple/ItemCard.tsx';
 import { MiniCard, type MiniLine } from '../simple/MiniCard.tsx';
-import { QualityBox, QualityStepCard } from '../simple/QualityStep.tsx';
+import { QualityBox } from '../simple/QualityStep.tsx';
+import { FinishCard } from '../simple/QualityCards.tsx';
 import { qualityPlan, qualitySource } from '../lib/qualityPlan.ts';
 import { LevelLadder } from '../simple/LevelLadder.tsx';
 import { LibraryCard } from '../simple/LibraryCard.tsx';
@@ -33,12 +34,16 @@ import { AvoidMods, OkayCheck } from '../simple/AvoidMods.tsx';
 import { avoidView, NEW_AVOID, type AvoidList } from '../simple/avoidMods.ts';
 import { FillPrice, boxText } from '../simple/FillPrice.tsx';
 import { turned, TwoWaysNote, type OpenLine } from '../simple/TwoWaysNote.tsx';
+import { StartPicker } from '../simple/StartPicker.tsx';
+import { NO_PICK, type StartPick } from '../simple/startPick.ts';
+import { OldBasePrice, SocketChoice } from '../simple/SocketChoice.tsx';
 import { PriceFieldBox } from '../simple/PriceFieldBox.tsx';
 import { inDivine, type PriceField } from '../simple/priceField.ts';
 import { tradeUrl } from '../lib/tradeLink.ts';
 import { BuyButton, BuyOffers, BuyPanel, BuyProvider } from '../simple/BuyInstead.tsx';
 import { FindBases, type BaseRow } from '../simple/FindBases.tsx';
-import { FractureChoice } from '../simple/FractureChoice.tsx';
+import { StartChoice } from '../simple/StartChoice.tsx';
+import { shapesOf, type TypedPrice } from '../simple/boughtBases.ts';
 import { StepZeroWays, type ZeroPrices } from '../simple/StepZeroWays.tsx';
 import type { BoughtWay } from '../simple/stepZeroWays.ts';
 import type { BaseResult } from '../simple/compareBases.ts';
@@ -67,6 +72,26 @@ function PriceFieldDemo() {
     <div className="s-flow"><div className="s-row">
       <PriceFieldBox label="A new base costs" unitLabel="Currency of the base price" placeholder="0" value={good} rates={{ divine: 400 }} onChange={setGood} />
       <PriceFieldBox label="My budget (optional)" unitLabel="Currency of the budget" placeholder="0" value={bad} rates={{ divine: 400 }} onChange={setBad} />
+    </div></div>
+  );
+}
+function SocketsDemo() {
+  const [extra, setExtra] = useState(true);
+  return (
+    <div className="s-flow"><div className="s-card">
+      <SocketChoice usual={2} orb extra={extra} onPick={setExtra} />
+      <ItemCard item={{ rarity: 'normal', base: 'Greatsword', art: baseArtUrl('Greatsword'), lines: [], ...(extra ? { sockets: 3 } : {}) }} />
+      {extra && <OldBasePrice usual={2} extra />}
+    </div></div>
+  );
+}
+function StartPickerDemo() {
+  const [data, setData] = useState<PatchData | null>(null);
+  useEffect(() => { loadEngine().then(({ data: d }) => setData(d), () => undefined); }, []);
+  const [pick, setPick] = useState<StartPick>({ ...NO_PICK, rare: true, mods: [{ modId: 'TwoHand_Swords/LocalPhysicalDamagePercent', tierDisplay: 1, fractured: true }] });
+  return data && (
+    <div className="s-flow"><div className="s-card">
+      <StartPicker data={data} baseId="TwoHand_Swords" level={82} runes={[]} pick={pick} left={[]} isWanted={() => true} onPick={setPick} />
     </div></div>
   );
 }
@@ -162,7 +187,7 @@ const GROUPED: CardItem = { goal: true, rarity: 'rare', name: 'Your target', bas
   ],
   slots: { prefixes: 2, maxPrefixes: 3, suffixes: 3, maxSuffixes: 3 } };
 
-const QUALITY = qualityPlan(qualitySource('Boots', [], {}), { want: 20, baseLimit: 20, limit: 20, level: 82, again: 1.2, omen: false }, { scrap: 3 });
+const QUALITY = qualityPlan(qualitySource('Boots', [], {}), { want: 20, baseLimit: 20, limit: 20, level: 82, omen: false }, { scrap: 3 });
 const exWords = (x: number): string => `${Math.round(x)} ex`;
 const MINI: readonly MiniLine[] = [
   { t: '35% increased Movement Speed', k: 'want', side: 'prefix', tier: 1, fractured: true },
@@ -223,7 +248,7 @@ function BuyDemo() {
   useEffect(() => { loadEngine().then(({ data: d }) => setData(d), () => undefined); }, []);
   if (!data) return <p className="s-muted">Loading the game data…</p>;
   return (
-    <BuyProvider stages={[{ result: { markov: BUY_PLAN }, spec: {} }]} first={1} finish={0} owned={false} data={data} baseId="Boots_dex_int"
+    <BuyProvider plan="both" stages={[{ result: { markov: BUY_PLAN }, spec: {} }]} first={1} finish={0} owned={false} data={data} baseId="Boots_dex_int"
       targets={[{ modId: 'Boots_dex_int/MovementVelocity', tierDisplay: 2 }]} caps={{ prefixes: 3, suffixes: 3 }} level={82} shown={SHOES}
       league="Standard" look={{ base: SHOES, ...(shoeArt ? { art: shoeArt } : {}), itemLevel: 82, wanted: () => ['30% increased Movement Speed'] }}
       money={(x) => formatCost(x)} divine={undefined} unit="exalt" onGo={() => undefined}>
@@ -258,17 +283,25 @@ function BasesDemo() {
   );
 }
 
-// "Which mod should be fractured?": the same boots and made-up answers.
-function FractureDemo() {
+// "Which base should you start with?": the same boots, with made-up worths and answers.
+const START_ROWS: readonly BaseRow[] = BASE_ROWS.map((r) => ({ ...r, kinds: ['plain', 'rare', 'fractured'] }));
+const START_COST = { keep: 90, first: 260, firstWhole: 240, already: 160, whole: 200 } as const;
+
+function StartDemo() {
   const [data, setData] = useState<PatchData | null>(null);
+  const [prices, setPrices] = useState<Record<string, TypedPrice>>({});
+  const [picked, setPicked] = useState<string | null>(null);
   useEffect(() => { loadEngine().then(({ data: d }) => setData(d), () => undefined); }, []);
   if (!data) return <p className="s-muted">Loading the game data…</p>;
   return (
-    <FractureChoice<null> rows={BASE_ROWS.map((r) => ({ ...r, self: true }))} data={data} baseId="Boots_dex_int" level={82} shown={SHOES} league="Standard" caps={{ prefixes: 3, suffixes: 3 }}
+    <StartChoice<string> rows={START_ROWS} data={data} baseId="Boots_dex_int" level={82} shown={SHOES} league="Standard" caps={{ prefixes: 3, suffixes: 3 }}
       look={{ base: SHOES, ...(shoeArt ? { art: shoeArt } : {}), itemLevel: 82, wanted: () => ['30% increased Movement Speed'] }}
-      rates={{ divine: 400, chaos: 10 }} money={(x) => formatCost(x)} now={{ cost: 353, bound: 'exact', from: 'white' }} basePrice={1} using={null} onUse={() => undefined}
+      rates={{ divine: 400, chaos: 10 }} money={(x) => formatCost(x)} canFracture form={{ cost: 353, bound: 'exact', own: false, fractures: false, price: '5 exalt' }}
+      prices={prices} setPrice={(k, p) => setPrices((m) => ({ ...m, [k]: p }))} worth={(_r, _kept, update) => { update({ plain: 214, rare: 120, fractured: 190 }); return Promise.resolve(); }}
+      picked={picked} onPick={(x) => setPicked(x === 'form' ? x : x.plan ?? null)} onStart={() => undefined}
       compare={(bases, update) => {
-        update(bases.map((base): BaseResult<null> => ({ base, shape: 'whole', way: 'first', first: base.price, state: 'done', cost: base.kind === 'self' ? (base.modId.endsWith('MovementVelocity') ? 310 : 420) : base.price + 160, plan: null })), 1);
+        update(bases.flatMap((base) => shapesOf(base.kind).map((shape): BaseResult<string> => ({ base, shape, way: shape === 'keep' ? 'none' : base.kind === 'fractured' ? 'already' : 'first', first: base.price,
+          state: 'done', cost: base.price * (shape === 'first' || shape === 'firstWhole' ? 4 : 2) + START_COST[shape], plan: `${base.modId}|${base.kind}|${shape}` }))), 1);
         return Promise.resolve();
       }} />
   );
@@ -496,11 +529,11 @@ export function DesignApp() {
           </div>
         </Section>
 
-        <Section id="quality" title="Quality" source="src/simple/QualityStep.tsx, qualityStep.css">
-          <p>The box a player types the quality they want in, with what it takes, and the step before the mods that raises the
-            base to it: the item before, the currency, the item after.</p>
+        <Section id="quality" title="Quality" source="src/simple/QualityStep.tsx, QualityCards.tsx, qualityStep.css">
+          <p>The box a player types the quality they want in, with what it takes, and the last step, after the mods,
+            that raises the finished item to it.</p>
           {QUALITY && <QualityBox text="" usual={20} source={QUALITY.source} limit={20} plan={QUALITY} money={exWords} onText={() => undefined} />}
-          {QUALITY && <QualityStepCard plan={QUALITY} base={SHOES} art={shoeArt} level={82} price={370} stats={() => undefined} money={exWords} />}
+          {QUALITY && <FinishCard quality={QUALITY} level={82} money={exWords} />}
         </Section>
 
         <Section id="mini" title="Step card item" source="src/simple/MiniCard.tsx, stepcard.css">
@@ -534,6 +567,16 @@ export function DesignApp() {
         </Section>
 
         <Section id="pricefield" title="A price box of the form" source="src/simple/PriceFieldBox.tsx, simple.css"><PriceFieldDemo /></Section>
+        <Section id="sockets" title="Sockets on the base" source="src/simple/SocketChoice.tsx, simple.css">
+          <p>Under the item level, for a white base that takes runes: the usual base, or the rarer one with a socket more, which
+            every trade search of the craft then asks for. A price typed for the other kind stays, and says so until it changes.</p>
+          <SocketsDemo />
+        </Section>
+        <Section id="startpicker" title="Mods already on the starting item" source="src/simple/StartPicker.tsx, startPicker.css">
+          <p>Under &ldquo;An item with mods&rdquo;, for an item not pasted: search or browse, then set each mod&rsquo;s tier and whether it
+            is fractured (framed gold), and say if the item is Magic or Rare where it could be either.</p>
+          <StartPickerDemo />
+        </Section>
         <Section id="fill" title="Fill in the price" source="src/simple/FillPrice.tsx, fillPrice.css">
           <p>Beside a trade link, for a player with the price add-on: one press runs that link&rsquo;s search and puts the
             average of the 5 cheapest listings in the box. Without the add-on the link stands alone. (This page answers in
@@ -548,10 +591,10 @@ export function DesignApp() {
           <div className="s-summary"><BasesDemo /></div>
         </Section>
 
-        <Section id="fracture" title="Which mod should be fractured?" source="src/simple/FractureChoice.tsx, fractureChoice.css">
-          <p>Under a finished plan&rsquo;s cost: tick the mods to fracture yourself, type a price for one bought fractured, and
-            &ldquo;Compare&rdquo; lists what the whole craft costs each way. (Costs made up.)</p>
-          <FractureDemo />
+        <Section id="start" title="Which base should you start with?" source="src/simple/StartChoice.tsx, startChoice.css">
+          <p>Under the form of a craft that weighs the Fracturing Orb: every base to start from, what each is worth, and once priced,
+            what the whole craft costs from it. Type a price and press &ldquo;Show my plan&rdquo;. (Costs made up.)</p>
+          <div className="s-summary"><StartDemo /></div>
         </Section>
 
         <Section id="ways" title="Three ways to get part 0" source="src/simple/StepZeroWays.tsx, stepZeroWays.css">

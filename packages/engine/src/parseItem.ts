@@ -360,7 +360,8 @@ export function parseItemText(text: string): ParsedItem | null {
       if (section.some((l) => l.trim() === 'Unmodifiable')) unmodifiable = true;
       continue;
     }
-    if (section.every((l) => PROPERTY.test(l))) {
+    // A modifier's header has a colon too ("(Tier: 1)"): over "Grants Skill: Decompose" alone, both lines looked like properties.
+    if (section.every((l) => PROPERTY.test(l)) && !section.some((l) => GROUP.test(l))) {
       for (const l of section) {
         const il = /^Item Level:\s*(\d+)/.exec(l);
         const q = readQualityLine(l);

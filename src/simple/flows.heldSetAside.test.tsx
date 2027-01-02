@@ -12,7 +12,7 @@ const RING = ['Item Class: Rings', 'Rarity: Rare', 'Doom Loop', 'Sapphire Ring',
   '+105 to maximum Life', '+32% to Fire Resistance', '+30 to Strength (fractured)'].join('\n');
 
 describe('a pasted item set aside at once', () => {
-  it('has its steps from the new white base, and raises that base, not the item', async () => {
+  it('has its steps from the new white base, and raises no quality first', async () => {
     const craft = { v: 1, m: 'p', b: 'Rings', lv: 82, st: RING, t: [['Rings/IncreasedLife', 4], ['Rings/FireResistance', 3], ['Rings/ColdResistance', 4]], sp: 1, o: 'a', fr: 0, wh: 0, bd: '0.01' };
     const user = await openSimple({ oneStep: true, url: `/simple.html?c=${Buffer.from(JSON.stringify(craft)).toString('base64url')}` });
     await answered();
@@ -27,8 +27,9 @@ describe('a pasted item set aside at once', () => {
     expect(results()).toHaveTextContent('Starts from a white base');
     expect(results()).not.toHaveTextContent('Starts from your item');
     expect([...results().querySelectorAll('.s-stop')][0]).not.toHaveTextContent(/Doom Loop|Strength/);
-    expect(results()).not.toHaveTextContent(/raise your item to/);
-    expect(results()).toHaveTextContent(/raise the (white )?base to 20% quality/);
+    // The finished ring is raised, and nothing before the mods (2027-01-02).
+    expect(screen.getByTestId('quality-fill')).toHaveTextContent(/from 0% to 20%/);
+    expect(results()).not.toHaveTextContent(/First: raise/);
     // The new base has none of the item's mods: its locked one was on every Rare card, past the side's last slot, and the
     // page broke on one of them. The recipe draws the plan's items one after another.
     await user.click(screen.getByRole('button', { name: 'Recipe' }));

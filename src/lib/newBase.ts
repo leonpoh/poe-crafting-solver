@@ -18,8 +18,8 @@ export function runesPrice(runes: readonly string[] | undefined, sheet: Sheet): 
 }
 
 /**
- * The quality a new base gets before its mods, at these prices. Not known to the solver until 2026-12-30: it took a cheap base
- * for one worth throwing away, and a Breach Ring on a 0.05 div base read 91 div, 84 of it catalysts, where it costs 25.
+ * The quality a request says each new base gets before its mods, at these prices. Only a plan solved from 2026-12-30 to 2027-01-02 says any:
+ * the finished item alone is raised since (qualityPlan.ts). Its answer holds it, so its saved request is priced with it.
  */
 export function perBasePrice(req: Pick<SolveRequest, 'perBase'> | undefined, sheet: Sheet): number {
   const p = req?.perBase;
@@ -27,7 +27,7 @@ export function perBasePrice(req: Pick<SolveRequest, 'perBase'> | undefined, she
 }
 
 /**
- * What starting a step over costs, the new item's quality included. A white base (from one, or a held item set aside for one: `orFresh`) needs the step's
+ * What starting a step over costs, and what a saved request says its quality takes. A white base (from one, or a held item set aside for one: `orFresh`) needs the step's
  * runes; an item that can be had again (`rebuyable`) says its own whole price, runes included (restartStep.ts `redoCost`).
  */
 export function startOverCost(req: SolveRequest, sheet: Sheet): number {

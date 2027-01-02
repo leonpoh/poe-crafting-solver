@@ -1,0 +1,22 @@
+/* "Mods already on it" (StartPicker.tsx). */
+.sp-or { margin: 18px 0 12px; color: var(--muted); }
+.sp { margin-top: 20px; display: grid; gap: 10px; }
+.sp > * { margin: 0; }
+.sp-title { font-weight: 600; color: var(--ink); font-size: 15px; }
+.sp-title + .s-fine { margin-top: -6px; }
+.sp-list { list-style: none; padding: 0; display: grid; gap: 8px; }
+.sp-list li { background: var(--well); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; display: grid; gap: 10px; }
+.sp-list li.sp-locked { border-color: var(--fractured); }
+.sp-top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; line-height: 1.35; }
+.sp-top .s-muted { font-size: 13px; margin-left: 4px; }
+.sp-top .s-x { flex: none; }
+.sp-set { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.sp-set select { flex: 1 1 150px; min-width: 0; min-height: 40px; }
+.sp-set .s-check { margin: 0; min-height: 40px; }
+.sp-set input[type='checkbox'] { width: 20px; height: 20px; margin: 0; }
+.sp-list .s-fine { margin: 0; }
+.sp .s-slots { margin-top: 6px; }
+.sp .s-tabs button[disabled] { opacity: 0.45; }
+.sp + .s-cardwrap { margin-top: 16px; }
+.s-itemprice { margin-bottom: 14px; }
+.s-itemprice .s-fine { margin: 6px 0 0; }

@@ -169,6 +169,18 @@ describe('every trade search, on a stand-in for the trade site', () => {
     expect(wrongs.splice(0)).toEqual([]);
   });
 
+  it('asks for the sockets only where the craft is on a base with one more than usual', () => {
+    for (const b of bases) {
+      const s = shell(b.id);
+      const white: Listing = { ...s, rarity: 'normal', mods: [] };
+      const search = whiteBaseSearch(data, b.id, LEVEL, s.base)!;
+      const found = (min: number | undefined): boolean[] => [0, 1, 2, 3].map((sockets) => finds(trade, tradeQuery({ ...search, minSockets: min }), { ...white, sockets }));
+      expect(found(undefined), b.id).toEqual([true, true, true, true]);
+      expect(found(3), b.id).toEqual([false, false, false, true]);
+    }
+    expect(tradeQuery({ baseName: 'Greatsword', stats: [], minSockets: undefined })).toEqual(tradeQuery({ baseName: 'Greatsword', stats: [] }));
+  });
+
   it('finds a base bought for one modifier: plain, fractured, to fracture, or to finish', () => {
     for (const b of mine) {
       const pool = modsOn(data, b.id);

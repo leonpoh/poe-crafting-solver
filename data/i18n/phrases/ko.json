@@ -818,7 +818,7 @@
  "≈1 in {n}": "약 {n}번 중 1번",
  "{n} million": "{n} 백만",
  "{n} billion": "{n} 십억",
- "Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item I already have” for a plan of its own.": "계획에 나오지 않는 결과입니다. 이런 결과가 나오면 아이템에 있는 원하는 옵션 수를 세어 같은 수이면서 비슷한 단계 카드를 찾거나, \"이미 가진 아이템\"에 아이템을 붙여넣어 전용 계획을 받으세요.",
+ "Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item with mods” for a plan of its own.": "계획에 나오지 않는 결과입니다. 이런 결과가 나오면 아이템에 있는 원하는 옵션 수를 세어 같은 수이면서 비슷한 단계 카드를 찾거나, \"모드가 있는 아이템\"에 아이템을 붙여넣어 전용 계획을 받으세요.",
  "{n} Exalted Orbs": "엑잘티드 오브 {n}개",
  "Then lock it in": "그다음 고정",
  "Your item: {what}": "내 아이템: {what}",

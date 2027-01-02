@@ -23,5 +23,5 @@ export function sellSearch(trade: GearTrade, data: PatchData, spec: SellSpec, ra
   const { slots, needs } = slotsWithNeeds(specTargets(spec));
   const { search, loose, classless } = gearSearch(trade, data, spec.base, slots, needs, spec.name, raise && raisedLow(raise));
   if (classless) return null;
-  return { url: tradeUrl({ league: spec.league, ...search, rarity: 'nonunique' }), loose };
+  return { url: tradeUrl({ league: spec.league, ...search, rarity: 'nonunique', minSockets: spec.sockets }), loose };
 }

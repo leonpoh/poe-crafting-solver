@@ -54,6 +54,8 @@ export interface ServerStatus {
    * it is shown, as an upper bound (`recostAnswer`, checkAnswer.ts).
    */
   reprice?: boolean;
+  /** The prices the server answers at (`PRICE_SHEET`): another sheet than this page's since a refresh it was open through. */
+  prices?: string;
 }
 
 /**
@@ -204,12 +206,18 @@ export async function lookUp(req: SolveRequest, wait = WAIT_MS): Promise<{ resul
 }
 
 /**
+ * The price sheet this page solves at, named as the server names its own (vite.config.ts). Said with every plan sent: a tab
+ * opened before a price refresh sends plans at the old prices, and kept as today's they were called wrong and dropped (2027-01-01).
+ */
+const PRICE_SHEET = import.meta.env.VITE_PRICE_SHEET;
+
+/**
  * A plan this tab solved goes up to the server (POST /api/solve/seed) for the next player. Every craft is solved in
  * the player's browser. Since 2026-12-16 the server checks no plan (server/solveServer.mjs `MAX_JOBS`): every plan
  * (`UNCHECKED_MIN_STATES`) is kept as sent, marked unchecked, and the next player's browser checks it before
  * showing it (`serverLookup`): nothing this tab sends is shown to anyone unchecked. Best effort: a failure is ignored.
  */
-export async function sendPlan(req: SolveRequest, result: SolveResult, max = PLAN_BODY_MAX, uncheckedMin = UNCHECKED_MIN_STATES): Promise<boolean> {
+export async function sendPlan(req: SolveRequest, result: SolveResult, max = PLAN_BODY_MAX, uncheckedMin = UNCHECKED_MIN_STATES, prices = PRICE_SHEET): Promise<boolean> {
   const routes = result.markov.routes;
   // Every step the server can check one plan of, held steps included (`seedable`); only a finished answer, never
   // a bound, whose plan a check (which never improves a sent plan) would refuse.
@@ -238,7 +246,7 @@ export async function sendPlan(req: SolveRequest, result: SolveResult, max = PLA
       await nextTask();
       const note = sentNote(req, result.markov);
       await nextTask();
-      sent = { req: sentReq, answer, states: keys.length, note };
+      sent = { req: sentReq, answer, states: keys.length, note, ...(prices ? { prices } : {}) };
     }
     const body = await gzipped(pack(sent));
     // Past the server's limit (solveServer.mjs SOLVE_PLAN_MAX) it would be refused unread: not sent, not kept.
@@ -273,7 +281,7 @@ async function gzipped(b: Uint8Array): Promise<ArrayBuffer | null> {
  * proved at older prices, which this waits for). null when there is none, or the server cannot be
  * reached within a few seconds: the craft is then solved in this browser.
  */
-export async function serverLookup(req: SolveRequest, wait = WAIT_MS): Promise<SolveResult | null> {
+export async function serverLookup(req: SolveRequest, wait = WAIT_MS, prices = PRICE_SHEET): Promise<SolveResult | null> {
   try {
     const res = await fetchText('/api/solve/peek', { method: 'POST', headers: { 'content-type': 'application/json' }, body: toServer(req) });
     if (!res.ok) return null;
@@ -298,7 +306,9 @@ export async function serverLookup(req: SolveRequest, wait = WAIT_MS): Promise<S
     // since a cheaper plan may exist at these prices. A plan that will not re-cost is solved here, never dropped:
     // it was right on its day.
     if (got.unchecked || s.unchecked === true) {
-      const recost = s.reprice === true;
+      // …or at other prices than this page's: the server's were refreshed while this tab was open, and the plan, right at
+      // those, is no reason to drop it for everyone.
+      const recost = s.reprice === true || (prices !== undefined && s.prices !== undefined && s.prices !== prices);
       const c = await checker(req, result, recost).catch((): null => null);
       if (!c) return null;
       // A refused shared plan is a bug somewhere (the solve that sent it, or this check): reported, so it is seen.

@@ -44,6 +44,27 @@ function Box({ at = url('Gold Amulet') }: { at?: string }) {
 }
 const box = (): string => screen.getByRole<HTMLInputElement>('textbox', { name: 'box' }).value;
 
+describe('listings in Orbs of Chance', () => {
+  const inChance = (...n: number[]): Answer => ({ ok: true, total: n.length, listings: n.map((amount) => ({ amount, currency: 'chance' })) });
+  const press = async (...n: number[]): Promise<string> => {
+    install(() => inChance(...n));
+    const at = url('Greatsword');
+    function Chance() {
+      const [v, setV] = useState('');
+      return <FillPrice url={at} rates={{ divine: 100, orbs: { chance: 11.6 } }} text={v} onFill={(p) => { setV(boxText(p)); return boxText(p); }}><a href={at}>Check on trade</a></FillPrice>;
+    }
+    render(<Chance />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Fill in the price' }));
+    return (await screen.findByText(/You can still change it/)).textContent;
+  };
+  it('says what they ask for, as no price box has that unit', async () => {
+    expect(await press(13, 13, 13, 13, 13)).toBe('Average of the 5 cheapest listings. They ask for 13 Orbs of Chance, about 1.51 div. You can still change it.');
+  });
+  it('gives the fewest and the most where they differ', async () => {
+    expect(await press(10, 13)).toMatch(/They ask for 10–13 Orbs of Chance, about 1\.33 div\./);
+  });
+});
+
 describe('the button', () => {
   it('is not there without the add-on: the link shows alone', async () => {
     render(<Box />);

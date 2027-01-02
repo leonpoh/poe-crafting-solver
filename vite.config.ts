@@ -8,7 +8,7 @@ import type { Plugin } from "vite"
 import { shipModsJson } from "./packages/engine/src/shipMods.ts"
 import { userGuidePlugin } from "./src/lib/guide/vitePlugin.ts"
 import { langPage, PAGE_LANGS } from "./src/lib/langPages.ts"
-import { solverVersion } from "./src/lib/solverVersion.ts"
+import { priceSheet, solverVersion } from "./src/lib/solverVersion.ts"
 import type { ModsFile } from "./packages/engine/src/indexPatch.ts"
 
 /** The emitted patch-data assets. One regex, because two plugins below both have to find them. */
@@ -191,7 +191,10 @@ export default defineConfig({
     ...(analyze ? [visualizer({ filename: "dist/stats.html", gzipSize: true, brotliSize: false })] : []),
   ],
   base: "./",
-  define: { "import.meta.env.VITE_SOLVER_VERSION": JSON.stringify(solverVersion(__dirname)) },
+  define: {
+    "import.meta.env.VITE_SOLVER_VERSION": JSON.stringify(solverVersion(__dirname)),
+    "import.meta.env.VITE_PRICE_SHEET": JSON.stringify(priceSheet(__dirname)),
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

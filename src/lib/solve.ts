@@ -96,9 +96,9 @@ interface ExcludingRequest {
    */
   readonly maxQuality?: number;
   /**
-   * What every new white base takes before its mods: its quality (qualityPlan.ts), as a price key and how many. Never a price,
-   * so an answer is keyed the same whatever the sheet says; a start over pays it (newBase.ts `startOverCost`). Absent on a
-   * request from before 2026-12-30, whose answer counts none.
+   * The quality every new white base took before its mods, as a price key and how many: what a start over pays (newBase.ts `startOverCost`).
+   * Only on requests from 2026-12-30 to 2027-01-02, kept so a saved plan still opens as it was solved: quality goes on the finished
+   * item since (qualityPlan.ts), and a new request names none.
    */
   readonly perBase?: { readonly key: string; readonly n: number };
   /**

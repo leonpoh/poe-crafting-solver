@@ -106,7 +106,7 @@ The browser talks to the engine through `src/lib/engine.ts`. Every solve goes
 
 ## What happens when a player asks for a craft
 
-1. **The page decides which plan shapes to try** (prefixes first, suffixes first, fracture first; from a
+1. **The page decides which plan shapes to try** (prefixes first, suffixes first; from a
    held item, the whole craft at once too). Each shape is one to three **steps**, and each step is one
    solve. (`orders.ts`, `SimpleApp.tsx`.)
 2. **For each step, the page looks for an answer someone already worked out**, in this order: this tab's

@@ -104,6 +104,23 @@ describe('the quick check of a plan solved elsewhere (markovCheckRoute.ts)', () 
     ]);
   });
 
+  it('calls a cost that does not add up unproven where the plan never gets there, and passes the plan', { timeout: 300_000 }, () => {
+    // An amulet's part 2 was refused, and dropped for everyone, for 810 locked items its plan never makes (2027-01-01).
+    const c = CRAFTS[1]!;
+    const { routes: t, cost } = solveOf(c);
+    const reached = new Set<number>([t.restartIdx]);
+    for (const i of reached) for (let e = t.outStart[i]!; e < t.outStart[i + 1]!; e++) reached.add(t.outTo[e]!);
+    const off = playing(t, (i) => !reached.has(i));
+    const r = check(c, tampered(t, (x) => { x.value[off] = x.value[off]! * 1.5; }));
+    expect(r.routeCheck).toMatchObject({ ok: true });
+    expect(r.expectedCost).toBeCloseTo(cost, 9);
+    expect(r.routeCheck?.ok && r.routeCheck.unproven).toContain(off);
+    expect(check(c, t).routeCheck).toMatchObject({ unproven: [] });
+    // One the plan does get to is still the whole plan's fault, however far from its start.
+    const on = playing(t, (i) => i !== t.restartIdx && reached.has(i));
+    expect(check(c, tampered(t, (x) => { x.value[on] = x.value[on]! * 1.5; })).routeCheck).toMatchObject({ ok: false, reason: 'the plan\'s cost does not add up' });
+  });
+
   it('refuses a Desecration\'s kept-offer odds read as one draw\'s', { timeout: 300_000 }, () => {
     const c = CRAFTS[2]!;
     const { routes: t } = solveOf(c);

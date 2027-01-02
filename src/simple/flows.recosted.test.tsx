@@ -10,6 +10,8 @@ import { recostAnswer } from '../lib/checkAnswer.ts';
 import { runSolve, type SolveRequest } from '../lib/solve.ts';
 
 const engine = shippedEngine();
+/** Every step looked up. */
+const asked: SolveRequest[] = [];
 /** The sheet the plan was worked out on: some orbs dearer than today, some cheaper. */
 const older = {
   ...engine,
@@ -19,6 +21,7 @@ vi.mock('../lib/engine.ts', async (orig) => ({ ...(await orig<typeof import('../
 vi.mock('./serverCache.ts', async (orig) => ({
   ...(await orig<typeof CacheModule>()),
   lookUp: (req: SolveRequest) => {
+    asked.push(req);
     const got = recostAnswer(engine, req, runSolve(older, req));
     return Promise.resolve(got.ok ? { result: got.answer, here: false } : null);
   },
@@ -42,5 +45,20 @@ describe('a plan from earlier prices, costed again at today\'s', () => {
     expect(r.getAllByRole('navigation', { name: 'Step navigation' }).length).toBeGreaterThan(0);
     // How its cost spreads was played out at the earlier prices: not said.
     expect(results().textContent).not.toMatch(/9 in 10/);
+  }, 300_000);
+
+  it('still weighs starting over in a craft of two steps', async () => {
+    // A part costed again was no step to start over from, nor to carry, so a craft opened after a refresh read dearer (2027-01-02).
+    asked.length = 0;
+    const user = await openSimple();
+    await want(user, 'movement speed');
+    await want(user, 'cold resistance');
+    await findIt(user);
+    await answered();
+    await settled();
+    expect(asked.some((r) => r.kind === 'lab' && r.rebuyable === true)).toBe(true);
+    const r = within(results());
+    expect(r.getAllByText(/At most/).length).toBeGreaterThan(0);
+    expect(r.getAllByText(/Step 2\.1/).length).toBeGreaterThan(0);
   }, 300_000);
 });

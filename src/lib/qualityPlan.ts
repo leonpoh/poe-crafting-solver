@@ -1,18 +1,19 @@
-// An item's quality as a step of the craft: what raises it, how far, how many it takes and what that costs. The base is
-// raised BEFORE its mods (the maintainer's call, 2026-12-27), so every new white base a plan starts over on is raised
-// again. Pure, with the data passed in: the page and the server's library and shared-plan costs count it the same way.
+// An item's quality as a step of the craft: what raises it, how far, how many it takes and what that costs. The finished item
+// is raised, once, AFTER its mods (the maintainer's call, 2027-01-02: an Omen of Catalysing Exaltation would use it up; from
+// 2026-12-27 it came before them), so a base the plan throws away takes none. Pure, with the data passed in: the page and the
+// server's library and shared-plan costs count it the same way.
 //
 //  - A weapon or an armour takes a Whetstone, a Scrap or an Etcher; a ring or an amulet takes catalysts, of the type
 //    that raises the most wanted mods (a tie: the cheaper).
-//  - Past the base's own limit, the Essence of the Breach's "+20% to Maximum Quality" is a mod of the finished item, so
-//    that part waits for it; a Vaal Infuser goes last of all, since it can corrupt the item.
-//  - An Omen of Catalysing Exaltation uses the quality up. Its plan counts the catalysts each such Exalt needs in the move
-//    (markovCatalyst.ts), but the base is raised before its mods, so a base thrown away before its first such Exalt took them
-//    for nothing: those are counted here (the maintainer's call, 2026-12-30), and filling the finished item.
+//  - Past the base's own limit it takes the Essence of the Breach's "+20% to Maximum Quality", a mod of the finished item;
+//    a Vaal Infuser goes last of all, since it can corrupt the item.
+//  - An Omen of Catalysing Exaltation uses the quality up, and its plan counts the catalysts each such Exalt needs in the move
+//    itself (markovCatalyst.ts), whose card says to use them right before the Exalt, often of another type. So its finished
+//    item is filled from 0%, whatever a held one had.
 //
 // How much one currency adds at an item level is an ESTIMATE (quality.json `perUse`), said so wherever it is shown.
 import {
-  CATALYSTS, type Catalyst, DEFAULT_MAX_QUALITY, INFUSER_KEY, INFUSER_NAME, INFUSER_PLUS, catalystPriceKey, catalystsToReach, qualityCurrencyOf, takesCatalysts,
+  CATALYSTS, DEFAULT_MAX_QUALITY, INFUSER_KEY, INFUSER_NAME, INFUSER_PLUS, catalystPriceKey, catalystsToReach, qualityCurrencyOf, takesCatalysts,
 } from '../../packages/engine/src/quality.ts';
 
 type Prices = Readonly<Record<string, number | undefined>>;
@@ -51,40 +52,20 @@ export const usualQuality = (s: QualitySource, limit: number): number => (s.cata
 export interface QualityAsk {
   /** The quality wanted; held to what the item can reach (`limit`, and an infuser's 10% on top). */
   readonly want: number;
-  /** The base's own limit, before any mod of the plan is on it. */
+  /** The base's own limit, without any mod of the plan. */
   readonly baseLimit: number;
   /** The finished item's limit: `baseLimit`, and the Essence of the Breach's 20% when the plan puts it on. */
   readonly limit: number;
   readonly level: number;
   /** The quality of that kind a held item already has. */
   readonly held?: number | undefined;
-  /** New white bases a finished craft starts over on, on average (`newBases`). */
-  readonly again: number;
-  /** The plan uses the quality up with an Omen of Catalysing Exaltation (`omenRaise`); `true`: with which catalyst isn't known. */
-  readonly omen: boolean | OmenRaise;
-  /** The quality of the omen's kind a held item already has. */
-  readonly heldForOmen?: number | undefined;
-  /** What the steps' own costs already hold of it: the price of one new base's quality (newBase.ts `perBasePrice`), and how many start overs paid it. */
+  /** The plan uses the quality up with an Omen of Catalysing Exaltation (`omenUsesUp`). */
+  readonly omen: boolean;
+  /**
+   * The quality of thrown-away bases that the steps' own costs hold: one new base's (newBase.ts `perBasePrice`), and how many start overs
+   * paid it. Only a plan solved from 2026-12-30 to 2027-01-02 has any, and nobody pays it now.
+   */
   readonly inSteps?: { readonly price: number; readonly times: number } | undefined;
-}
-
-/** What an Omen of Catalysing Exaltation's plan raises every base to, and how many of a craft's bases it gets to use it on. */
-export interface OmenRaise { readonly catalyst: Catalyst; readonly quality: number; readonly used: number }
-
-/** The omen's quality on every base, as counted. */
-export interface OmenFill {
-  readonly catalyst: Catalyst;
-  readonly quality: number;
-  /** What the first base takes, and each new one after it. */
-  readonly first: number;
-  readonly fresh: number;
-  /** How many the bases take in all, and the part of them no move counts: on bases thrown away before the omen. */
-  readonly all: number;
-  readonly extra: number;
-  /** `extra` per base the craft uses. */
-  readonly perBase: number;
-  readonly each?: number;
-  readonly again: number;
 }
 
 export interface QualityFill { readonly from: number; readonly to: number; readonly uses: number }
@@ -94,20 +75,16 @@ export interface QualityPlan {
   readonly want: number;
   /** One currency's price; undefined: the sheet has none. */
   readonly each?: number;
-  /** Before the mods. Absent when an omen's plan raises the base itself, or a held item is there already. */
-  readonly first?: QualityFill;
-  /** What a new white base takes, each time the plan starts over (`again`); 0 where nothing is raised before the mods. */
-  readonly fresh: number;
-  readonly again: number;
-  /** After the mods: the rest, once the essence's mod is on (`essence`) or the omen has used it all up (`omen`). */
-  readonly rest?: QualityFill & { readonly why: 'essence' | 'omen' };
-  /** The omen's quality, on every base before its mods; its `extra` is in `cost`, and in no other count here. */
-  readonly omen?: OmenFill;
+  /**
+   * On the finished item, after its mods; absent when a held one is there already. `why`: the essence's mod had to be on first
+   * (`essence`), the omen has used up what there was (`omen`), or neither (`end`).
+   */
+  readonly fill?: QualityFill & { readonly why: 'end' | 'essence' | 'omen' };
   /** Last of all, for quality past the item's limit. */
   readonly infuser?: { readonly name: string; readonly plus: number; readonly price?: number };
-  /** How many the whole craft uses on average, the infuser and the omen's aside. */
+  /** How many the finished item takes, the infuser aside. */
   readonly uses: number;
-  /** What it all costs on average; an unpriced currency adds nothing (its card says it has no price yet). */
+  /** What it all costs; an unpriced currency adds nothing (its card says it has no price yet). */
   readonly cost: number;
   /** `cost` without what the steps' costs already hold: what a total adds to them. */
   readonly toAdd: number;
@@ -118,43 +95,23 @@ export const topQuality = (limit: number): number => limit + INFUSER_PLUS;
 
 export function qualityPlan(source: QualitySource | undefined, a: QualityAsk, prices: Prices): QualityPlan | undefined {
   const want = source ? Math.max(0, Math.min(Math.floor(a.want), topQuality(a.limit))) : 0;
-  const omen = typeof a.omen === 'object' ? omenFill(a.omen, a, prices) : undefined;
-  if (!source || !(want > 0 || omen)) return undefined;
-  const fill = (from: number, to: number): QualityFill | undefined =>
-    (from >= to ? undefined : { from, to, uses: catalystsToReach(a.level, from, to) });
-  const held = a.held ?? 0;
-  const before = Math.min(want, a.baseLimit);
-  const first = a.omen ? undefined : fill(held, before);
-  const fresh = a.omen || before <= 0 ? 0 : catalystsToReach(a.level, 0, before);
-  const again = a.omen ? 0 : a.again;
-  const rest = fill(a.omen ? 0 : again > 0 ? before : Math.max(held, before), Math.min(want, a.limit));
-  const uses = (first?.uses ?? 0) + again * fresh + (rest?.uses ?? 0);
+  if (!source || want <= 0) return undefined;
+  const from = a.omen ? 0 : a.held ?? 0;
+  const to = Math.min(want, a.limit);
+  const uses = from >= to ? 0 : catalystsToReach(a.level, from, to);
   // A held item already past its limit had its infuser.
-  const past = want > a.limit && held < want;
-  if (uses === 0 && !past && !omen) return undefined;
+  const past = want > a.limit && (a.held ?? 0) < want;
+  if (uses === 0 && !past) return undefined;
   const each = prices[source.priceKey];
   const price = prices[source.infuser.key];
-  const cost = uses * (each ?? 0) + (past ? price ?? 0 : 0) + (omen ? omen.extra * (omen.each ?? 0) : 0);
+  const cost = uses * (each ?? 0) + (past ? price ?? 0 : 0);
   return {
-    source, want, fresh, again, uses,
+    source, want, uses,
     ...(each !== undefined ? { each } : {}),
-    ...(first ? { first } : {}),
-    ...(rest ? { rest: { ...rest, why: a.omen ? 'omen' as const : 'essence' as const } } : {}),
+    ...(uses > 0 ? { fill: { from, to, uses, why: a.omen ? 'omen' as const : to > a.baseLimit ? 'essence' as const : 'end' as const } } : {}),
     ...(past ? { infuser: { name: source.infuser.name, plus: INFUSER_PLUS, ...(price !== undefined ? { price } : {}) } } : {}),
-    ...(omen ? { omen } : {}),
     cost, toAdd: cost - (a.inSteps ? a.inSteps.price * a.inSteps.times : 0),
   };
-}
-
-/** The catalysts an omen's plan puts on its bases, and those no move's cost holds. */
-function omenFill(o: OmenRaise, a: QualityAsk, prices: Prices): OmenFill {
-  const held = a.heldForOmen ?? 0;
-  const fresh = catalystsToReach(a.level, 0, o.quality);
-  const first = held < o.quality ? catalystsToReach(a.level, held, o.quality) : 0;
-  const all = first + a.again * fresh;
-  const extra = Math.max(0, all - o.used * fresh);
-  const each = prices[catalystPriceKey(o.catalyst.id)];
-  return { catalyst: o.catalyst, quality: o.quality, first, fresh, all, extra, perBase: extra / (1 + a.again), again: a.again, ...(each !== undefined ? { each } : {}) };
 }
 
 /** A step's part in what quality costs, as the server's note of an answer keeps it (planNote.ts): the answer itself is too big to read. */
@@ -165,17 +122,12 @@ export interface BasesNote {
   readonly white: boolean;
   /** The step uses the quality up (`usesUpQuality`). */
   readonly omen: boolean;
-  /** …and with what, on how many of its items (`replay.raised`). Absent in a note from before 2026-12-30. */
-  readonly raised?: readonly Raised[] | undefined;
 }
-
-/** A catalyst and quality a step's Exalts with the omen use, and the share of its items that come as far as the first of them. */
-export interface Raised { readonly name: string; readonly quality: number; readonly share: number }
 
 /** What `newBases` reads off a solved step. `bases`: the same, noted, where the answer isn't at hand. */
 export interface PlayedStep {
   readonly bases?: BasesNote | undefined;
-  readonly replay?: { readonly movesPerCraft?: Readonly<Record<string, number>>; readonly spendByMove?: readonly { readonly label: string; readonly count?: number }[]; readonly raised?: readonly Raised[] } | undefined;
+  readonly replay?: { readonly movesPerCraft?: Readonly<Record<string, number>>; readonly spendByMove?: readonly { readonly label: string; readonly count?: number }[] } | undefined;
   readonly nodes?: readonly { readonly action?: string; readonly isRestart?: boolean; readonly rarity?: string }[];
 }
 
@@ -184,8 +136,7 @@ export interface PlayedStep {
  * step makes the steps before it again, so its bases multiply; a held item's plan that sets it aside for a white base
  * (an `isRestart` that is a white item) makes nothing before it again. A step 2 drawn from where step 1 really ends
  * (`carryOver`, SimpleApp) also has an `isRestart`, the Rare step 1 makes: that one makes step 1 again. `locked`: fracture
- * first's step 0 is among them, and is left out: its base is raised once its mod is locked in, so the ones it throws away
- * are never raised. A step with no played-out crafts counts none.
+ * first's step 0 is among them, and is left out: its start overs paid for no quality. A step with no played-out crafts counts none.
  */
 export function newBases(steps: readonly PlayedStep[], locked = false): number {
   let bases = 1;
@@ -202,9 +153,8 @@ const USES_UP_FROM = 0.5;
 
 /**
  * Whether a step uses its quality up: it plays an Exalt under the Omen of Catalysing Exaltation (`catalystPart`,
- * stateWords.ts) in at least every other craft. A plan can hold that Exalt for one craft in two hundred, and then the
- * base's quality is the finished item's, like any other's: until 2026-12-29 a ring's page said to raise it "for the omen"
- * before the mods and again after them, and the cost held only the second.
+ * stateWords.ts) in at least every other craft. A plan can hold that Exalt for one craft in two hundred, and then a held
+ * item's quality is still there at the end.
  */
 export const usesUpQuality = (m: PlayedStep): boolean => {
   if (m.bases) return m.bases.omen;
@@ -214,26 +164,8 @@ export const usesUpQuality = (m: PlayedStep): boolean => {
   return played.reduce((a, x) => a + (x.count ?? 1), 0) >= USES_UP_FROM;
 };
 
-/**
- * What the plan raises every base to for its Omen of Catalysing Exaltation: the catalyst and quality most of its bases use
- * first, and how many bases do (their catalysts are in the moves' cost). A later step's start over makes a step again, so its
- * items multiply as `newBases` counts them. `true` where the plan was not played out; `false`: no step uses the quality up.
- */
-export function omenRaise(steps: readonly PlayedStep[], locked = false): boolean | OmenRaise {
-  if (!steps.some(usesUpQuality)) return false;
-  let best: OmenRaise | undefined;
-  let times = 1;
-  for (const m of (locked ? steps.slice(1) : [...steps]).reverse()) {
-    const { again, white, raised } = m.bases ?? basesOf(m);
-    const items = times * (1 + Math.max(0, again));
-    for (const r of usesUpQuality(m) ? raised ?? [] : []) {
-      const catalyst = CATALYSTS.find((k) => k.name === r.name);
-      if (catalyst && r.share * items > (best?.used ?? 0)) best = { catalyst, quality: r.quality, used: r.share * items };
-    }
-    if (!white) times = items;
-  }
-  return best ?? true;
-}
+/** Whether a plan uses the quality up, in any of its steps. */
+export const omenUsesUp = (steps: readonly PlayedStep[]): boolean => steps.some(usesUpQuality);
 
 /** A solved step's `BasesNote`, read off its played-out crafts and its plan. */
 export function basesOf(m: PlayedStep): BasesNote {
@@ -241,6 +173,5 @@ export function basesOf(m: PlayedStep): BasesNote {
     again: m.replay?.movesPerCraft?.restart ?? 0,
     white: m.nodes?.some((x) => x.isRestart === true && x.rarity === 'normal') ?? false,
     omen: usesUpQuality(m),
-    ...(m.replay?.raised?.length ? { raised: m.replay.raised } : {}),
   };
 }

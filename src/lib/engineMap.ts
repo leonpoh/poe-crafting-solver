@@ -663,19 +663,6 @@ const leansOnAssumedOdds = (actions: Iterable<McAction>): boolean =>
 const assumedFromOf = (pool: boolean, desecrate: boolean): EngineResult['assumedFrom'] =>
   pool && desecrate ? 'both' : pool ? 'rune-pool' : desecrate ? 'desecration' : undefined;
 
-/** The items that came as far as an Exalt with the Omen of Catalysing Exaltation (`replay.raised`): of every one the step had, its start overs' too. */
-function raisedBy(replay: Extract<NonNullable<MarkovResult['replay']>, { readonly ok: true }>): Pick<NonNullable<EngineMarkovResult['replay']>, 'raised'> {
-  const items = 1 + (replay.movesPerCraft.restart ?? 0);
-  const by = new Map<string, { name: string; quality: number; share: number }>();
-  for (const { action: a, first } of replay.spendByMove) {
-    if (a.currency !== 'exalt' || !a.catalyst || !first) continue;
-    const k = `${a.catalyst.id}:${a.catalyst.quality}`;
-    const at = by.get(k) ?? { name: CATALYST_BY_ID.get(a.catalyst.id)?.name ?? a.catalyst.id, quality: a.catalyst.quality, share: 0 };
-    by.set(k, { ...at, share: at.share + first / items });
-  }
-  return by.size > 0 ? { raised: [...by.values()] } : {};
-}
-
 /** Map the from-item MDP result into UI shapes: mod-text node labels, human action names, layout depth. */
 export function mapMarkov(
   data: PatchData, res: MarkovResult, poolAssumed = false,
@@ -741,7 +728,6 @@ export function mapMarkov(
         // A Lock's own line is the Lock alone: the orb or fallback it led to is a line of its own (markovReplay.ts).
         spendByMove: res.replay.spendByMove.map((m) => ({ label: m.action.currency === 'lock' ? HINEKORA_LOCK : actionLabel(data, m.action), count: m.count, spent: m.spent, ...(m.rerolls !== undefined ? { rerolls: m.rerolls } : {}) })),
         ...(res.replay.sales ? { sales: res.replay.sales } : {}),
-        ...raisedBy(res.replay),
       } }
       : {}),
     ...(res.replay && !res.replay.ok ? { replayReason: res.replay.reason } : {}),

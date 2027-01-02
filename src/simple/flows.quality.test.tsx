@@ -1,4 +1,4 @@
-// The item's quality on the page (qualityPlan.ts, QualityStep.tsx): the "Quality you want" box, the step before the mods,
+// The item's quality on the page (qualityPlan.ts, QualityStep.tsx): the "Quality you want" box, the step after the mods,
 // the numbers with it on, and the link that carries it. On real solves, drawn in jsdom.
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, cleanup, within, waitFor } from '@testing-library/react';
@@ -66,39 +66,42 @@ describe('the quality box', () => {
 });
 
 describe('the quality step', () => {
-  it('Q3 — comes before the mods, is in the cost, and a new quality re-counts it without a new search', async () => {
+  it('Q3 — comes after the mods, never before them, is in the cost, and a new quality re-counts it without a new search', async () => {
     const errors = pageErrors();
     const user = await open(noOmen);
     await answered();
     await settled();
-    const step = within(results()).getByTestId('quality-first');
-    expect(step).toHaveTextContent('First: raise the base to 40% quality');
+    const step = within(results()).getByTestId('quality-fill');
+    expect(step).toHaveTextContent('Raise the quality from 0% to 40%');
+    expect(step).toHaveTextContent(/Do this last, on the finished item/);
+    expect(results()).not.toHaveTextContent(/First: raise/);
     expect(step).toHaveTextContent(/Buy about 2\d × Flesh Catalyst on the Currency Exchange/);
     expect(step).toHaveTextContent(/an estimate/);
-    const stage = results().querySelector('.s-stage') ?? results().querySelectorAll('section')[3]!;
-    expect(step.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(results()).toHaveTextContent(/Quality[\d.,]+ (div|ex)about 2\d × Flesh Catalyst/);
+    const cards = results().querySelectorAll('.s-best');
+    expect(cards.length).toBeGreaterThan(0);
+    for (const c of cards) expect(step.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(results()).toHaveTextContent(/After the mods · Raise the quality[\d.,]+ (div|ex)about 2\d × Flesh Catalyst/);
     const full = results().querySelector('.s-headline-cost')!.textContent;
 
     await type(user, '0');
-    expect(within(results()).queryByTestId('quality-first')).toBeNull();
+    expect(within(results()).queryByTestId('quality-fill')).toBeNull();
     expect(results()).not.toHaveTextContent(/× Flesh CatalystWhole craft/);
     expect(results().querySelector('.s-headline-cost')!.textContent).not.toBe(full);
     expect(results().querySelector('.s-stale-note')).toBeNull();
 
     await type(user, '50');
-    expect(within(results()).getByTestId('quality-first')).toHaveTextContent('raise the base to 40% quality');
+    expect(within(results()).getByTestId('quality-fill')).toHaveTextContent('from 0% to 40%');
     expect(within(results()).getByTestId('quality-infuser')).toHaveTextContent(/50% isn’t guaranteed/);
     expect(errors).toEqual([]);
   }, T);
 
-  it('Q3b — a plan that uses an Omen of Catalysing Exaltation raises the base for it, and fills the finished ring', async () => {
+  it('Q3b — a plan that uses an Omen of Catalysing Exaltation raises nothing up front, its step says when, and the finished ring is filled', async () => {
     await open(ring);
     await answered();
     await settled();
-    const step = within(results()).getByTestId('quality-first');
-    expect(within(step).getByTestId('quality-omen')).toHaveTextContent(/Omen of Catalysing Exaltation/);
-    expect(within(results()).getByTestId('quality-rest')).toHaveTextContent(/used the quality up. Raise it to 40% once more/);
+    expect(results()).not.toHaveTextContent(/First: raise/);
+    expect(results()).toHaveTextContent(/Omen of Catalysing Exaltation/);
+    expect(within(results()).getByTestId('quality-fill')).toHaveTextContent(/used the quality up. Raise it to 40% once more/);
   }, T);
 
   it('Q3c — what the craft really lands as counts the quality, as the item asked for does', async () => {
@@ -117,14 +120,13 @@ describe('the quality step', () => {
     expect(life.tiers.map((x) => x.range)).not.toContain(range);
   }, T);
 
-  it('Q4 — a bow: Whetstones, and its damage before and after', async () => {
+  it('Q4 — a bow: Whetstones, on the finished bow', async () => {
     await open({ ...ring, baseId: 'Bows', baseName: 'Warmonger Bow', targets: [{ modId: 'Bows/LocalAccuracyRating', tierDisplay: 5 }] });
     await answered();
     await settled();
-    const step = within(results()).getByTestId('quality-first');
-    expect(step).toHaveTextContent("Blacksmith's Whetstone");
-    expect(step).toHaveTextContent('56–84');
-    expect(step).toHaveTextContent('67–101');
+    const step = within(results()).getByTestId('quality-fill');
+    expect(step).toHaveTextContent(/Raise the quality from 0% to 20%: *about 12 × Blacksmith's Whetstone/);
+    expect(step).toHaveTextContent('Repeat until the item says Quality: +20%.');
   }, T);
 });
 

@@ -6,8 +6,8 @@
 // A bought way swaps step 0 and keeps the later steps as they were solved, so it is on the page at once. Those steps
 // start over at the price of ROLLING step 0 (`baseCost`). A bought item is cheaper, so following them costs that or
 // less: the plan's total is said as "at most" (`StageSpec.atMost`). FindBases.tsx solves a plan afresh instead.
-import type { PatchData } from '../../packages/engine/src/types.ts';
-import type { EnginePolicyNode, ExistingItem } from '../lib/engineTypes.ts';
+import type { PatchData, SideCounts } from '../../packages/engine/src/types.ts';
+import type { EngineMarkovResult, EnginePolicyNode, ExistingItem } from '../lib/engineTypes.ts';
 import { addedLines, gearSearch, readsLikeOthers, type GearTrade } from '../lib/gearTrade.ts';
 import { withGraph } from '../lib/leanPlan.ts';
 import type { SolveResult } from '../lib/solve.ts';
@@ -68,6 +68,25 @@ export function fractureSearch(
   return { search: { ...search, rarity: 'rare', minItemLevel: level, craftable: true, ...(require.length ? { require } : {}), without }, loose: loose || readsLikeOthers(trade, data, baseId, [want.modId]) };
 }
 
+/** The mods beside the wanted one on a Rare bought to be fractured, a side: as the search asks for them. */
+export function othersOnRare(side: 'prefix' | 'suffix', limits: SideCounts): SideCounts {
+  // An amulet of five prefixes and one suffix was drawn with two suffixes (2026-12-31).
+  const most = fourOn(limits);
+  return { prefixes: most.prefix - (side === 'prefix' ? 1 : 0), suffixes: most.suffix - (side === 'suffix' ? 1 : 0) };
+}
+
+/**
+ * The bought base as the one state of a roll (`rolled`) with nothing left to do: the lock-in's cards are drawn from it (LockIn.tsx).
+ * `cost`: what the orbs and the bases after the first come to.
+ */
+export function boughtRare(rolled: EngineMarkovResult, cost: number, side: 'prefix' | 'suffix', limits: SideCounts): EngineMarkovResult | null {
+  const end = rolled.nodes.find((n) => n.isGoal && n.present.length > 0);
+  if (!end) return null;
+  const others = othersOnRare(side, limits);
+  const node: EnginePolicyNode = { key: 'bought', present: end.present, blocked: [], junkPrefixes: others.prefixes, junkSuffixes: others.suffixes, rarity: 'rare', isStart: true, isGoal: true, expectedCost: 0, depth: 0, visitRate: 1 };
+  return withGraph(rolled, { nodes: [node], edges: [] }, { expectedCost: cost }, ['replay']);
+}
+
 interface Stage { readonly spec: StageSpec; readonly result: SolveResult }
 
 /**
@@ -95,14 +114,8 @@ export function boughtWayPlan(stages: readonly Stage[], way: BoughtWay, price: n
   const place = 'item' in from ? from.item : from;
   const wanted = [{ modId: want.modId, tierDisplay: want.tierDisplay }];
   const item: ExistingItem = { baseId: place.baseId, level: place.level, rarity: 'rare', prefixes: zero.side === 'prefix' ? wanted : [], suffixes: zero.side === 'suffix' ? wanted : [] };
-  // The bought base as the one state of a roll with nothing left to do: the lock-in's cards are drawn from it (LockIn.tsx).
-  const end = s0.result.markov.nodes.find((n) => n.isGoal && n.present.length > 0);
-  if (!end) return null;
-  // An amulet of five prefixes and one suffix was drawn with two suffixes (2026-12-31).
-  const most = fourOn(limits);
-  const side = { junkPrefixes: most.prefix - (zero.side === 'prefix' ? 1 : 0), junkSuffixes: most.suffix - (zero.side === 'suffix' ? 1 : 0) };
-  const node: EnginePolicyNode = { key: 'bought', present: end.present, blocked: [], ...side, rarity: 'rare', isStart: true, isGoal: true, expectedCost: 0, depth: 0, visitRate: 1 };
-  const markov = withGraph(s0.result.markov, { nodes: [node], edges: [] }, { expectedCost: bought.cost - price - rune }, ['replay']);
+  const markov = boughtRare(s0.result.markov, bought.cost - price - rune, zero.side, limits);
+  if (!markov) return null;
   return {
     first: price,
     stages: [{ spec: { ...s0.spec, bought: true, redo: 'bought', zero: { ...bought, text: zero.text, side: zero.side }, req: { ...s0.spec.req, from: { item }, rebuyable: true, baseCost: price + rune } }, result: { ...s0.result, markov } }, ...later],

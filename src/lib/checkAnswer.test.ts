@@ -64,6 +64,26 @@ describe('a browser checks an answer it did not solve (checkAnswer.ts)', () => {
     });
   }
 
+  it("costs a kept plan again at another price of a new base, a part 2 that starts over too", { timeout: 300_000 }, () => {
+    // A base typed in divines, or a start over that redoes part 1, costs other exalts at every price refresh (2027-01-02).
+    const name = 'a held item that can start over';
+    const req: SolveRequest = { kind: 'lab', from: { item: { baseId: 'Wands', level: 82, rarity: 'rare', prefixes: [prefix], suffixes: [] } }, targets: [prefix, suffix], effort, baseCost: 5, rebuyable: true };
+    const r = solveOf(name, req);
+    expect(r.markov.routes!.actions.some((a) => a.currency === 'restart')).toBe(true);
+    const dear = { ...req, baseCost: 5.5 } as SolveRequest;
+    const c = recostAnswer(eng, dear, forChecking(r));
+    expect(c).toMatchObject({ ok: true });
+    if (!c.ok) return;
+    const exact = solveOf(`${name}, dearer`, dear).markov.expectedCost;
+    expect(c.answer.markov).toMatchObject({ bound: 'upper', recosted: true });
+    expect(c.answer.markov.expectedCost).toBeGreaterThanOrEqual(exact * (1 - 1e-6));
+    expect(c.answer.markov.expectedCost).toBeLessThanOrEqual(exact * 1.1);
+    const over = (x: SolveResult) => x.markov.routes!.actions.flatMap((a) => (a.currency === 'restart' ? [a.cost] : []));
+    expect(over(c.answer)).toEqual(over(solveOf(`${name}, dearer`, dear)));
+    // The plain check still wants the price asked about.
+    expect(checkAnswer(eng, dear, forChecking(r))).toMatchObject({ ok: false });
+  });
+
   it('calls a plan wrong that finishes on one resistance twice, where two different ones are asked for', { timeout: 300_000 }, () => {
     // Held already: only a Flux makes such a pair, an essence can't add one beside the other.
     const [, white] = CRAFTS.find(([n]) => n.includes('any 2 of three'))!;

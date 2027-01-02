@@ -760,7 +760,7 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   price to start over at that is worked out by the page (`redoCost`, step 0's, a bought base's) holds it as a number.
   Serle's Triumph socketed last is needed only by items that reach that step (`runesUsed`). A held item's own runes are
   the player's; a white base it is set aside for needs them.
-  **And its own quality** (`perBase` on a request, 2026-12-30). Quality was added to finished plans only, so on a base worth
+  **And its own quality** (`perBase` on a request, 2026-12-30 to 2027-01-02; quality goes on the finished item since). Quality was added to finished plans only, so on a base worth
   next to nothing the solver threw bases away for free and the page then bought catalysts for each: a Breach Ring with Life
   and Cold Damage read 91 div on a 0.05 div base (84 of it catalysts) and 28 on a 1 div one, and a ring in the scan 31,058 ex
   against 11,279. A dearer base must never make a craft cheaper; that is the check to run after touching this. The request
@@ -960,7 +960,13 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   uncorrupted Breach Rings at 60% (40 + the essence's 20), Refined ones at 65%, and 70% and 75% (the highest) after a
   Vaal Catalysing Infuser's "+10%". Read a listed item before trusting a patch note's one line. The omen's boost is
   measured to 40% only and it uses all the quality up, so `fillLevels` never fills past 40% before a catalysing Exalt.
-- **Quality goes on before the mods** (2026-12-27, the maintainer's call, over the 2026-12-05 "after the mods"):
+- **Quality goes on last, on the finished item** (2027-01-02, the maintainer's call: a plan may use the Omen of Catalysing Exaltation). `qualityPlan.ts`
+  has one `fill`, from 0% (or what a held item has) to the quality wanted, in every plan; a new request names no `perBase`, so a start over pays for none.
+  How many a fill takes depends on the item level alone (`catalystsToReach`), never on rarity, so last costs no more than first. A plan solved from
+  2026-12-30 to 2027-01-02 holds its thrown-away bases' quality in its steps' costs, and its saved request still says so (`asSaved`): that comes off the
+  total (`toAdd`), on a line of its own in the cost card (`parts.qualityUnused`), and what a step card says stays the plan's. Answers kept under a key with `perBase` are
+  not found by a new request, as when it came in. The next entry is how it was until then.
+- **Quality went on before the mods** (from 2026-12-27, the maintainer's call, over the 2026-12-05 "after the mods"):
   `qualityPlan.ts`, shared by the page and the library's `finishItems.ts`. Every white base a plan uses is raised, so its
   cost is (1 + new bases) x one fill. New bases come from each step's played-out crafts (`movesPerCraft.restart`),
   multiplied through the steps, since a later step's start over makes the earlier ones again.
@@ -984,7 +990,15 @@ Enforced in `packages/engine` (mostly `probability.ts`).
   base first: a ring using 8.9 bases, of which few came as far as the omen, said about 1.9 div and costs 3.2. The moves hold one fill for
   each such Exalt, so what is added is every base's fill less the bases that come as far as their first one (`omenRaise`, `OmenFill`;
   the replay counts those, `replay.raised`, and a step's note keeps them). The card keeps its place (the maintainer's call,
-  2026-12-30: count them) and says what raising it just before that Exalt would save. A note from before then still counts none.
+  2026-12-30: count them) and says what raising it just before that Exalt would save. **Gone since 2027-01-01** (the maintainer's call): a plan with
+  the omen has no first quality step, so nothing is raised for the bases thrown away, and the counting (`omenRaise`, `replay.raised`) went with it.
+- **A new white base has its own limit, never the held item's** (2027-01-02). `maxQualityOf` with the held mods gives 40% for a Ruby Ring that
+  holds "+20% to Maximum Quality"; that number also went to the white rings a plan set it aside for (the quality step, its cost, the finished item's
+  card). `whiteQuality` / `whiteEnd` (SimpleApp) are the new base's, for a plan that sets the item aside.
+  The same ring showed a second fault: its mod is crafted and always fractured, so `lockedCrafted` keeps Essences out of its requests, and with `orFresh`
+  out of the new base's part of them. `mayBeDearer` reads that same table, so it could not see the cheaper plan: 1,848 ex beside 924 from a white
+  ring (Life tier 4, a base of 1 div; on a base that costs next to nothing no Essence is needed, and the two agree). Such an item always gets the white base's own plans weighed beside its own (`noEssence`), one more round of solves for it alone. Not where the locked mod is
+  a wanted one: whether a white base with an Essence for another mod is ever cheaper there has not been measured.
 - **Trade compares a mod as the item prints it, quality included** (read on trade, 2026-12-27: +160 or more to maximum Life on
   a ring, whose best roll is 139, matched over 2,000). So a ring's or an amulet's sell search asks for the raised rolls
   (`sellQuality.ts`). Its shared price keeps the old key at the usual quality and has one of its own at any other, which is
@@ -3206,8 +3220,10 @@ The craft solved all at once is never dearer, so the wrong step 2 was on screen 
 
 ## The app
 
-### Fracture first tries every mod it could lock (2026-12-27)
+### Fracture first tries every mod it could lock (2026-12-27; removed 2027-01-01)
 
+- **No new plan fractures from a white base** (see "Which base should you start with?"). `otherLocks.ts` and its rounds are gone; saved plans that do
+  still open (`lockOfPlan`).
 - Rarity alone picks the wrong mod: a lock is paid for about four times over, and what is left to craft around it matters
   as much. The rarest mod's plan is still shown first; the others are priced in the second round (`otherLocks.ts`).
 - Measured on the page, four cores, live prices, both orb options on, before and after: boots with six mods T3 or better
@@ -4133,20 +4149,28 @@ planner priced the ROLL of each mod, never a listing. `boughtBases.ts` (what can
   lost its prices and its "Go back" (caught by flows.findBases.test.tsx).
 - A price of 0, or orbs far cheaper than the base, makes throwing the item away the best move, so a test's plan has no cards to follow.
 
-### "Which mod should be fractured?" (2026-12-31)
+### "Which base should you start with?" (2027-01-01)
 
-`FractureChoice.tsx`, on the bought bases' own plans and solves (`boughtPlans.ts`, `compareBases.ts`). It was a tab of the card above, and
-players looking for it could not find it.
+`StartChoice.tsx`, on the bought bases' own plans and solves (`boughtPlans.ts`, `compareBases.ts`). Three cards stood under a plan, each with its own
+prices and answers, and a player could not tell which to follow: "Start from this item" jumped into the white base's plan, which went on to
+start over from white bases. One card now lists every start, and each cost is a plan solved from that start.
 
-- **A mod fractured by the player is a start of its own** (`StartKind` `'self'`): part 0 is fracture first's, then the rest is solved both one side at
-  a time and whole. Whole only, or split only, would favour one of the two kinds: a bought fractured base is solved both ways too.
-- **`each`**: the bases card drops a way once it has cost more than the best. Here every start's cost is the answer, so only a cheaper way of the
-  same start drops one.
-- **A pasted item's other plans set it aside** (`StageSpec.aside`), so nothing on the page takes them for work on that item. A plan that throws the
-  pasted item away at once (cheap bases) is not said to use its fractured mod (`tossesHeld`).
-- **"Anything except mods I don't want" has it too** (2027-01-01). It was left out as the bases card is, and a player who crossed mods out lost the
-  section. Every solve averages the okay mods itself (`averaged`), from a fractured item too, so nothing else was needed.
-- Off-list fractured mods were designed, measured and turned down by the maintainer (2026-12-31).
+- **The Fracturing Orb is left out of a white base's steps, the Forgemarks are not** (`OrbOptions.orb`): on a Solar Amulet they took it from about 187 div to 161.
+- **A Rare kept as it is** holds three stand-ins (`standIns`), plain mods of the base nobody asked for, so the plan pays for taking them off.
+- **`each`** (compareBases.ts): every start's cost is the answer, so a way is dropped only for a cheaper way of the same start, with and without the orb apart.
+- **"Worth it under"** (`baseWorth.ts`): the cost from a base is concave in its price (the cheapest of plans that each buy some number of them), so
+  a line through one solved point, its slope the bases that plan buys, never lies under the cost. Newton steps on it reach the break-even from below
+  in two or three solves, and stopping early only says a lower price. These solves are `small`: one that grows big is given up.
+  A Rare is sized kept as it is too (`worthKept`), after every Magic one: sized for fracturing alone, it read "Not worth buying" beside a 17 ex craft
+  against 436 from a white base. Where fracturing it is worth something, one solve at that price says whether keeping it is worth more.
+- **The gate** (`solved.gate`): on a craft worked out from the form, the card stands alone until a start is picked. Not for a saved or shared plan, which opens as it was.
+- **It shows while the white base's checks go on**, as soon as that base has a cost: on a Solar Amulet at 33 seconds, not past ten minutes. What the player
+  asks for runs ahead of those checks (`first`, parallel.ts). The card stays mounted when they end (`BuyProvider`'s `plan`, not its key): keyed by
+  the plan, a price being typed at that moment lost the rest of its digits.
+- **"Don't fracture" is not tried with the Forgemarks** (`unlocked`): 75 div against 77 on that amulet, in 45 seconds against 140. **A second way of a start
+  that has a cost is given up once it grows big** (`spare`), and every start gets a first figure before any is weighed to the end.
+- Before it, "Which mod should be fractured?" (2026-12-31) had the player's own fracturing from a white base as a start. Off-list fractured mods were
+  designed, measured and turned down by the maintainer (2026-12-31).
 
 ### Buying an item: whose quality, whose rune; and what step 0's roll leaves (2026-12-29)
 
@@ -4239,6 +4263,30 @@ The bought-base searches were first tried on the real trade site for a dagger wi
 
 - **A listing has no slot from a rune its seller never socketed** (`listedCaps`). With Serle's Triumph in the plan, "Fire Resistance and one
   other suffix" asked for two empty suffixes out of four: on a listing of three that is an item with no other suffix.
+
+### Picking the mods of the starting item (2027-01-02)
+
+`startPick.ts` writes the picked item as the game's own advanced copy (`pickText`) and the page reads that text as it reads a paste, so everything after
+part 1 (locks, twins, the solve, the share link) has one path and a picked item cannot mean something a pasted one does not. `pickOf` turns such a text
+back into a pick by writing it again and comparing, which is how a shared or kept craft opens in the picker. `PICK_SCAN=1 npx vitest run
+src/simple/startPick.test.ts` writes and reads back every mod of every base.
+
+- A roll is written in the middle of its tier; the card shows the whole range (`pickLines`), since the roll was never asked for.
+- Mods that only exist fractured are ticked for the player: read back unticked, they were another mod or none.
+- The scan found a section with only "Grants Skill: ..." under a modifier header read as properties (`parseItem.ts`).
+- The item's price is outside the solve (it changes no move) and added as `besides`. An item that costs more than a white base and what setting it
+  aside costs is always compared with the white base's own plans (`dearItem`): the usual trigger looks at the crafting cost alone.
+
+### The sockets a trade search asks for (2027-01-02)
+
+A player's 97 div for a white Greatsword was the cheapest one with three sockets; with two they began near 2 div. The trade site lists both under
+one name, and no search said which. `usualSockets` (`sockets.ts`) gives a class's usual limit and the form offers one more; the number goes as
+`minSockets` to every `tradeUrl` of the craft, and into the sell price's key only where it is set, so older saved prices keep theirs.
+
+- RePoE has no socket limits. They were read off the trade site (at how many sockets an uncorrupted Normal item's name turns "Exceptional") or guides.
+- A base whose own line sets its sockets ("Has 3 Sockets", "+1 to maximum Sockets") is not offered the choice: its limit was not traced.
+- "Usual" adds no filter on purpose: the cheapest listings are the usual ones anyway, and a dearer one with more sockets does no harm.
+- Orbs of Chance: the trade site's id is `chance`, as on poe.ninja. Neither `TRADE_CURRENCY` nor the price sheet had it, so the button read no price.
 
 ### Every trade search, scanned (2026-12-30)
 
@@ -4820,6 +4868,27 @@ browser's random id, and `/stats` draws it above the returning visitors (`StepsV
   Quarterstaff's step 2 it was slower than a fresh solve (fresh 44 min; seeded unfinished at 96 min): the solve
   builds the whole craft either way, and the gate's first solve, without the Fracturing Orb and Whittling, starts
   from a plan made with both (49,923 of 69,498 moves changed in its first round).
+- **Why a saved plan was solved again, three ways** (2027-01-02, a player's question: an amulet of six mods in up to three parts
+  took 37 minutes, and was worked out again at the next opening). Nothing was wrong with the storing. (1) *A right plan refused.* The part that can
+  start over, with the Fracturing Orb, came out of the split solve (`markovSplit.ts` step 5) with 810 of its 287,352
+  kept states costed too high, every one a locked item, none within reach of its start. Its cost was right (13,861.76 ex), but the
+  check failed the whole plan on any state, and a failed check drops it for everyone. A cost that does not add up
+  is now judged as a move with no outcomes is: the plan's fault where its start depends on it, else unproven and never shown.
+  (2) *A plan never found again.* `baseCost` was in the key of the plans kept for good, in exalts: a base typed in
+  divines, and every part 2 that starts over by redoing part 1, had a new key at every refresh (6 of the 9 parts).
+  `server/keptPlan.mjs` keys it by a band of base prices (`NEAR_BASE`, 1.25 wide), looks in the bands beside it too, and takes the
+  nearest; the browser costs it again at its own price. What the new base costs is no part of a move's identity any more (`idOf`), it is
+  checked as its price. Why 1.25 is safe: a plan's cost is a straight line in the base's price, so the cheapest
+  plan's cost is concave and rising in it, and a plan from within that ratio is at most that ratio dearer. Measured
+  within 0.1% at 10%. Only for a craft of 150,000 states or more: below, a fresh solve takes as long as re-pricing (8 s against
+  18 s, 4 against 13, 22 against 23) and is exact. (3) *A plan kept under the wrong day's prices.* The server stamped
+  each upload with its own sheet, where a tab opened before a refresh solves at the old one; the next browser called it wrong and dropped it.
+  A page now says its sheet (`VITE_PRICE_SHEET`, the server's own `priceHash`), and one from another sheet, or that says none, is kept to
+  be costed again. The other way round too: a tab handed a plan at newer prices than its own costs it again, and never drops it.
+  With that, a part costed again (`recosted`) is carried into the next, started over from, and taken over a dearer one (`costed`,
+  carry.ts): its table says what its own moves cost. Any other ceiling still is not.
+  The shared link's preview and the library add a plan up apart from the page (`cheapestShown`, fillCore.mjs): they now ask the page's own
+  `cheaperStage`, as a copy of its rule there kept the dearer part 2.
 - **What the page's own thread does as a step lands is cut into turns** (2026-12-27, a player's report: the page would
   not scroll and "Fill in the price" stayed on "Asking trade…"). A white Greatsword with six modifiers stood still for
   4.6 s in one go, profiled in Chromium: `sendPlan`'s note walked step 1's endings at once. `knownEndings` had the same

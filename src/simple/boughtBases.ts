@@ -15,8 +15,10 @@
 // A Bloodforged mod (a Bloodvial's) is fractured from the moment it is made, so it is bought already fractured or not at
 // all; and a craft that wants one can have no other mod fractured (`kindsOf`).
 //
-// One the player fractures THEMSELVES (`self`, "Which mod should be fractured?") starts white: part 0 as fracture first makes it,
-// then the rest one side at a time (`first`) or all at once (`whole`), as from one bought fractured, so the two compare fairly.
+// Since 2027-01-01 "Which base should you start with?" (StartChoice.tsx) asks the same of every start, white base included, and
+// each start twice: without a Fracturing Orb at all (`keep`) and with one. A Rare bought to be fractured (`rare`) holds the mod
+// and three others: the orb goes on at once (`first`, then one side at a time; `firstWhole`, then all at once). No plan
+// fractures a mod on a white base any more: an item with the mod drops, or is bought (the maintainer's call).
 //
 // What `whole` did is read off its plan (`wayOf`), never assumed: that 152 div plan spends about one Fracturing Orb a
 // craft, partway through, and 211 div is the cheapest without one.
@@ -28,21 +30,21 @@ import { magicLimits } from '../../packages/engine/src/item.ts';
 import type { Caps } from './StateStrip.tsx';
 import { parsePrice } from '../lib/startingItem.ts';
 
-/** `plain`: a Magic item with only the mod. `fractured`: a Rare with the mod fractured, whatever else is on it. */
-export type BaseKind = 'plain' | 'fractured';
-/** How a plan's first item is got: bought, or made on a white base and fractured by the player (FractureChoice.tsx). */
-export type StartKind = BaseKind | 'self';
+/** `plain`: a Magic item with only the mod. `rare`: a Rare with the mod and three others. `fractured`: a Rare with the mod fractured, whatever else is on it. */
+export type BaseKind = 'plain' | 'rare' | 'fractured';
 export interface WantedBase { readonly modId: string; readonly tierDisplay: number }
 /** A base the player priced: `price` in exalted orbs. */
-export interface BoughtBase extends WantedBase { readonly kind: StartKind; readonly price: number }
+export interface BoughtBase extends WantedBase { readonly kind: BaseKind; readonly price: number }
 
 /** How a plan uses the base: no Fracturing Orb, one partway through, one before anything else, or bought fractured. */
 export type Way = 'none' | 'later' | 'first' | 'already';
 /** What is solved for a base: see the top of this file. */
-export type Shape = 'whole' | 'first' | 'already';
+export type Shape = 'keep' | 'whole' | 'first' | 'firstWhole' | 'already';
 
 /** `forged`: the craft wants a Bloodforged mod, so a base without it is never fractured. */
-export const shapesOf = (kind: StartKind, forged = false): readonly Shape[] => (kind === 'fractured' ? ['already', 'whole'] : forged ? ['whole'] : ['first', 'whole']);
+export const shapesOf = (kind: BaseKind, forged = false): readonly Shape[] => (kind === 'fractured' ? ['already', 'whole'] : forged ? ['keep'] : kind === 'rare' ? ['keep', 'first', 'firstWhole'] : ['keep', 'first', 'whole']);
+/** What "Start from a bought base?" (FindBases.tsx) tries a Magic base by: the orb wherever it pays, or before anything else. */
+export const findShapes = (forged: boolean): readonly Shape[] => (forged ? ['whole'] : ['first', 'whole']);
 
 /**
  * The Annulment Orbs that clear a base bought already fractured. A Fracturing Orb needs four modifiers, so a listing
@@ -70,7 +72,7 @@ export function wantsForged(targets: readonly Wanted[], sourceOf: (modId: string
  * How a base with this mod can be bought. A Bloodforged mod is always fractured. Beside a wanted one (`forged`), no
  * other mod can be: a Bloodvial takes no item with a fractured mod (`bloodmarksOffered`), nor a Fracturing Orb one it made.
  */
-export const kindsOf = (source: string | undefined, forged: boolean): readonly BaseKind[] => (source === 'bloodforged' ? ['fractured'] : forged ? ['plain'] : ['plain', 'fractured']);
+export const kindsOf = (source: string | undefined, forged: boolean): readonly BaseKind[] => (source === 'bloodforged' ? ['fractured'] : forged ? ['plain'] : ['plain', 'rare', 'fractured']);
 
 /**
  * The trade search for a base with this mod at its tier or better. `plain`: Magic, with nothing else on it (the trade
@@ -80,7 +82,7 @@ export const kindsOf = (source: string | undefined, forged: boolean): readonly B
  * Undefined where the trade site can't be asked: no search for the item's class, or no id for the mod in that form.
  */
 export function baseSearch(
-  trade: GearTrade, data: PatchData, baseId: string, want: WantedBase, kind: BaseKind, level: number, shown?: string, caps?: Caps,
+  trade: GearTrade, data: PatchData, baseId: string, want: WantedBase, kind: Exclude<BaseKind, 'rare'>, level: number, shown?: string, caps?: Caps,
 ): { readonly search: Omit<TradeSearch, 'league'>; readonly loose: boolean } | undefined {
   const { search, loose, classless } = gearSearch(trade, data, baseId, [[{ modId: want.modId, tierDisplay: want.tierDisplay }]], [], shown, undefined, true);
   if (classless || search.stats.length === 0) return undefined;
@@ -118,10 +120,11 @@ export function fracturesPerCraft(m: EngineMarkovResult): number {
   return done > 0 ? orbs / done : 0;
 }
 
-/** What a solved shape does with the orb, read off its plan. A base bought fractured takes none; one the player fractures, first. */
-export function wayOf(shape: Shape, m: EngineMarkovResult, kind: StartKind = 'plain'): Way {
+/** What a solved shape does with the orb, read off its plan. A base bought fractured takes none. */
+export function wayOf(shape: Shape, m: EngineMarkovResult, kind: BaseKind = 'plain'): Way {
   if (kind === 'fractured') return 'already';
-  if (kind === 'self') return 'first';
+  if (shape === 'keep') return 'none';
+  if (shape === 'firstWhole') return 'first';
   if (shape !== 'whole') return shape;
   return fracturesPerCraft(m) >= USES_FROM ? 'later' : 'none';
 }

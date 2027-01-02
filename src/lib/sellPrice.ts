@@ -20,6 +20,9 @@ export interface SellSpec {
   /** A ring's or an amulet's quality in percent, where it is not the item's usual one (sellQuality.ts). Without it the
    *  key is the one it always was. */
   readonly quality?: number;
+  /** The item's rune sockets, where it has one more than usual (sockets.ts): it sells for more. Without it the key is the one
+   *  it always was. */
+  readonly sockets?: number;
 }
 
 const MAX_MODS = 16;
@@ -52,6 +55,7 @@ export function cleanSpec(x: unknown): SellSpec | null {
   if (typeof o.base !== 'string' || !ID.test(o.base)) return null;
   if (o.name !== undefined && (typeof o.name !== 'string' || !NAME.test(o.name))) return null;
   if (o.quality !== undefined && (!Number.isInteger(o.quality) || (o.quality as number) < 0 || (o.quality as number) > 999)) return null;
+  if (o.sockets !== undefined && (!Number.isInteger(o.sockets) || (o.sockets as number) < 1 || (o.sockets as number) > 9)) return null;
   if (typeof o.league !== 'string' || o.league.length === 0 || o.league.length > 60 || [...o.league].some((c) => c.charCodeAt(0) < 32)) return null;
   if (!Array.isArray(o.mods) || o.mods.length === 0 || o.mods.length > MAX_MODS) return null;
   const mods: [string, number, number, number][] = [];
@@ -88,11 +92,11 @@ export function cleanSpec(x: unknown): SellSpec | null {
   });
   const renumber = new Map(byContents.map(([s], i) => [s, i + 1]));
   const out = sortMods(mods.map(([id, t, s, n]) => [id, t, s === 0 ? 0 : renumber.get(s)!, s === 0 ? 0 : Math.max(1, n)] as [string, number, number, number]));
-  return { base: o.base, league: o.league, mods: out, ...(typeof o.name === 'string' ? { name: o.name } : {}), ...(typeof o.quality === 'number' ? { quality: o.quality } : {}) };
+  return { base: o.base, league: o.league, mods: out, ...(typeof o.name === 'string' ? { name: o.name } : {}), ...(typeof o.quality === 'number' ? { quality: o.quality } : {}), ...(typeof o.sockets === 'number' ? { sockets: o.sockets } : {}) };
 }
 
 /** The one text a spec is keyed by. */
-export const specText = (s: SellSpec): string => JSON.stringify([s.base, s.league, s.mods, ...(s.name || s.quality !== undefined ? [s.name ?? ''] : []), ...(s.quality !== undefined ? [s.quality] : [])]);
+export const specText = (s: SellSpec): string => JSON.stringify([s.base, s.league, s.mods, ...(s.name || s.quality !== undefined ? [s.name ?? ''] : []), ...(s.quality !== undefined ? [s.quality] : []), ...(s.sockets !== undefined ? [{ sockets: s.sockets }] : [])]);
 
 /** The page's currency rates: a price typed in divine orbs is read with the divine rate. */
 export interface ListingRates {

@@ -80,19 +80,17 @@ estimate label, "at most", "at least"). See [copy-audit.md](copy-audit.md).
 
 - **Sockets.** A rune is assumed to have a free socket. The rune note prices the Artificer's Orb that adds one
   beside the rune, but no plan adds it to its cost: how many sockets your base already has isn't known.
+  "Sockets on the base" changes the trade searches and the price you type, never the plan. The usual limit of each item class was read by hand
+  (`data/trade/sockets.json`), and "Usual" finds the rarer bases with a socket more too. Bases that set their own sockets ("Has 3 Sockets") have no choice.
 - **Catalyst quality** (rings and amulets). Every Exalt under the Omen of Catalysing Exaltation is priced as if the
   item had no quality, so it buys the catalysts to refill from 0% each time (the omen uses the quality up). A held
-  item's own quality is read but not credited there. The base is raised before its mods, so the ones thrown away before that Exalt are counted
-  too, by a start over's cost in the search. A base that does reach that Exalt is then counted twice in the search, never in
-  the total, so such a plan can start over a little too seldom (up to 2.1% dearer on the rings and amulets measured). How much one catalyst adds at an item level, and the omen's
+  item's own quality is read but not credited there. How much one catalyst adds at an item level, and the omen's
   multiplier between the two measured points (x5 at 20%, x7.5 at 40%), are estimates. Catalyst quality is not
   modelled on jewels (Refined catalysts).
-- **The quality step.** Quality goes on the base before its mods, so its cost is counted for the first base and for every new
-  white base the plan starts over on, on average. The search weighs it since 2026-12-30: a start over costs the new base's
-  quality too, always the usual one (20%, a ring's or amulet's own limit), so a quality a player types changes the cost and not
-  the plan. With no base price typed, and quality on thrown-away bases more than half the cost, the cost card says so and asks
-  for a base price. How much a Whetstone, a Scrap, an
-  Etcher or a catalyst adds at an item level is an estimate (the original game's table), and a white item is counted like
+- **The quality step.** Quality goes on the finished item, once, so a typed one changes the cost and not the plan. A plan saved from
+  2026-12-30 to 2027-01-02 was worked out with every new base raised too: it opens as it was saved, that part comes off its cost, and a new
+  search may find a cheaper one. How much a Whetstone, a Scrap, an
+  Etcher or a catalyst adds at an item level is an estimate (the original game's table), and a Rare item is counted like
   any other. An infuser is counted once, though it may add less than 10% or corrupt the item. The library's costs count the
   usual quality (20%, a ring's or amulet's own limit), not one a player typed. Belts, quivers, jewels and traps have none.
 - **Granted skills.** The Absent Amulet's skill card does not read a pasted amulet's skill or its level, so it
@@ -158,10 +156,10 @@ estimate label, "at most", "at least"). See [copy-audit.md](copy-audit.md).
   or library plan before it is worked out again, a craft by the mods you don't want, an item you hold, or a one-mod craft, nor for
   "any of" mods or mods that only an essence, a bone or an emotion gives. A shared link opens the plan from a white base. A big
   craft (six mods) can take several minutes a base. 
-- **Which mod should be fractured?** compares only mods on the player's list. A base bought already fractured is counted with
-  three other mods to annul (an estimate; a listing can hold more). It is hidden until the plan is worked out, on a shared or
-  library plan drawn at another day's prices, and with fewer than two mods. "Any of" mods
-  and mods that only an essence, a bone or an emotion gives are not on it. A shared link opens the plan the player had before.
+- **Which base should you start with?** lists only mods on the player's list. A base bought already fractured is counted with
+  three other mods to annul, and a Rare's three others are taken to be ones the player doesn't want (estimates, both said on the card).
+  "Worth it under" is a safe floor: a base can be worth a little more. "Any of" mods
+  and mods that only an essence, a bone or an emotion gives are not on it. A shared link opens the plan from the form's own start.
 - **Profit crafts**: "Worn by N of the top M" counts characters on poe.ninja's build ladder on the day it was read
   (shown), wearing an item with all of the craft's mods on that exact base, at any tier. A craft worn with one more
   mod still counts; one worn on another base of the same kind does not. Items holding a mod the reader can't place, and

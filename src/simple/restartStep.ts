@@ -28,6 +28,7 @@
 // can follow or share the plan on screen meanwhile.
 
 import type { SolveRequest, SolveResult } from '../lib/solve.ts';
+import { costed } from './carry.ts';
 
 /**
  * Whether the second round runs: from a white base, on every split's step 2 once it is back, or stopped because its
@@ -76,13 +77,14 @@ export function restartable(step2: SolveRequest, redo: number): SolveRequest | n
 }
 
 /**
- * Which step 2 the plan keeps: the one able to start over only when it is exact and cheaper. A negative cost is no
+ * Which step 2 the plan keeps: the one able to start over only when it is exact and cheaper, or a kept plan costed again at
+ * today's prices and cheaper (`costed`: it can be followed at that cost). A negative cost is no
  * craft's (every move costs at least nothing): a solver fault, never kept (a white Shrine Sceptre's, 2026-12-03).
  */
 export function cheaperStage(primary: SolveResult, alt: SolveResult | undefined): 'primary' | 'alt' {
   if (!alt) return 'primary';
   const a = alt.markov;
-  return a.feasible && a.bound === 'exact' && Number.isFinite(a.expectedCost) && a.expectedCost >= 0
+  return a.feasible && costed(a) && Number.isFinite(a.expectedCost) && a.expectedCost >= 0
     && a.expectedCost < primary.markov.expectedCost ? 'alt' : 'primary';
 }
 

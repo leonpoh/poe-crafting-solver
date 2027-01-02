@@ -17,7 +17,7 @@ describe('a Bloodvial in part 2', () => {
     await openSimple({ url: `/simple.html?${SHARE_PARAM}=${encodeCraft({
       startMode: 'white', baseId: 'Spears', baseName: 'Winged Spear', level: 82, startText: '',
       targets: [{ modId: 'Spears/LocalPhysicalDamagePercent', tierDisplay: 3 }, { modId: 'Spears/Blood_SpearCorruptedBlood1', tierDisplay: 1 }],
-      runes: [], baseDiv: '0.05', budgetDiv: '', spare: true, split: 'prefixes', fracture: true, whittle: false })}` });
+      runes: [], baseDiv: '0.05', budgetDiv: '', spare: true, split: 'prefixes', fracture: false, whittle: false })}` });
     await answered(500_000);
     await settled();
     const text = results().textContent ?? '';

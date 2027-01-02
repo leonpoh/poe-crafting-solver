@@ -1,8 +1,7 @@
-// A pasted item whose plan goes through new white bases, each raised with catalysts: it never costs more than the same craft
-// from a white base (it read 2.1 div until 2026-12-29, and 1.2 from a white base), and the solver counts each new base's
-// catalysts (1.8 div both ways until 2026-12-30, 0.8 since).
+// A pasted item whose plan goes through new white bases: it never costs more than the same craft from a white base (it read 2.1 div
+// until 2026-12-29, and 1.2 from a white base), and only the finished ring takes catalysts (2027-01-02), at 20 ex each about 247 ex.
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen } from '@testing-library/react';
 import { withPrices, openSimple, answered, settled, results } from '../test/simplePage.tsx';
 
 // A dear catalyst for Life, and a base worth next to nothing: throwing bases away looked free to the solver.
@@ -30,21 +29,19 @@ describe('a pasted item beside cheap bases and dear catalysts', () => {
     expect(results()).toHaveTextContent(/the plan sets your item aside/);
     expect(results()).toHaveTextContent(/this is what it costs from new white bases/);
     expect(results().querySelector('ol.lv .fl-from')).toHaveTextContent(/White/);
-    // The base it starts on is what gets the catalysts, never the item.
-    expect(results()).toHaveTextContent(/raise the (white )?base to 20% quality/);
-    await waitFor(() => expect(screen.queryByText(/raise your item to/)).toBeNull());
+    expect(screen.getByTestId('quality-fill')).toHaveTextContent(/from 0% to 20%: *about 12 × Flesh Catalyst/);
+    expect(results()).not.toHaveTextContent(/First: raise/);
     cleanup();
     const white = await costOf({ m: 'w' });
     expect(pasted).toBeLessThanOrEqual(white * 1.001);
-    // 1,188 ex before the solver counted the catalysts of the bases it throws away.
-    expect(white).toBeLessThan(800);
+    // 1,188 ex while every base thrown away took catalysts too.
+    expect(white).toBeLessThan(500);
   }, 600_000);
 });
 
-// The same quality counted in a white base's own choice: this ring read 7.7 div, 7.0 of it catalysts for bases thrown away;
-// 4.8 once the page weighed a part 2 that never starts over, and 4.2 since the solver counts them (2026-12-30); 4.6 on 2026-12-31, when a bone's offers changed.
+// This ring read 7.7 div until 2026-12-30, 7.0 of it catalysts for bases thrown away, and 4.6 with the solver sparing those bases.
 describe('a white ring beside cheap bases and dear catalysts', () => {
-  it('throws away no more bases than their quality is worth', async () => {
+  it('pays for the quality of one ring, not of the bases thrown away', async () => {
     const cost = await costOf({ m: 'w', t: [['Rings/ColdDamage', 5], ['Rings/LightningResistance', 5]], bd: '0.02' });
     expect(results()).toHaveTextContent(/Part 2/);
     expect(cost / engine.prices.currency['divine']!).toBeLessThan(4.7);

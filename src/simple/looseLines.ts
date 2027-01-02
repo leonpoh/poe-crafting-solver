@@ -61,13 +61,19 @@ const NEXT_ITEM = /(?<=\S)\s*item class:.*$/i;
 const ADD_LEVEL = /^add(?:s|ed)?\s+(?=levels?\s+(?:to|of)\b)/i;
 /** A list's "#% increased Slowing Potency": the game only has it reduced. With a number it would say the opposite, so only for "#". */
 const SLOWING = /^#% increased (?=slowing potency of debuffs on you$)/i;
+/** A tier list's own word behind a modifier: "+2 to Level of all Attack Skills highest available". */
+const HIGHEST = /\s*\(?highest available\)?$/i;
+/** "Onslaught on Kill", the short way to say the one Onslaught a weapon can have; a stray letter stood behind it in the paste. */
+const ON_KILL = /(?<=\bonslaught on )killi?$/i;
+/** "+20-30 Maximum Impales": the game puts words around it. */
+const IMPALES = /^(\+?[#\d(][#\d()\s–—-]*)maximum impales$/i;
 /** `41-45%` or `41% - 45%`, a range written without the game's brackets. */
 const BARE_RANGE = /(^|[\s+])\+?(\d+(?:\.\d+)?)%?\s*[-–—]\s*(\d+(?:\.\d+)?)(%?)(?=\s)/;
 
 /** One pasted line with what a site or a person puts around a modifier taken off. */
 export function bareLine(line: string): string {
-  let l = line.trim().replace(BULLET, '').replace(NEXT_ITEM, '').replace(OR_BETTER, '').replace(PRIORITY, '').replace(ADD_LEVEL, '').replace(SLOWING, '#% reduced ');
-  l = l.replace(SIDE_LABEL, '').replace(TIER_BEFORE, '').replace(TIER_AFTER, '').replace(LOCAL, '').replace(MARK_AFTER, ' ($1)').replace(X_TO_Y, '# to #');
+  let l = line.trim().replace(BULLET, '').replace(NEXT_ITEM, '').replace(OR_BETTER, '').replace(HIGHEST, '').replace(PRIORITY, '').replace(ON_KILL, 'Killing Hits with this Weapon').replace(ADD_LEVEL, '').replace(SLOWING, '#% reduced ');
+  l = l.replace(SIDE_LABEL, '').replace(TIER_BEFORE, '').replace(TIER_AFTER, '').replace(LOCAL, '').replace(MARK_AFTER, ' ($1)').replace(X_TO_Y, '# to #').replace(IMPALES, 'You can apply $1Maximum Impales on targets');
   return l.replace(BARE_RANGE, (_m, before: string, lo: string, hi: string, unit: string) => `${before}(${lo}-${hi})${unit}`).trim();
 }
 
@@ -103,7 +109,7 @@ export function looseItem(data: PatchData, text: string): LooseItem {
   // Only a listing's labels say whose line they are: this page's own target list prints them too, behind the line.
   const level = listingOf(text) !== undefined;
   for (const raw of level ? labelsBehind(split) : split) {
-    const line = raw.replace(/[\u200b\u2060\ufeff]/g, '').replace(/\u00a0/g, ' ').trim();
+    const line = raw.replace(/[\u200b\u2060\ufeff]/g, '').replace(/\u00a0/g, ' ').replace(NEXT_ITEM, '').trim();
     if (!line || /^```/.test(line)) continue;
     const exact = names.get(squash(line).replace(/^(?:superior|exceptional) /, ''));
     if (exact !== undefined && baseName === undefined) {

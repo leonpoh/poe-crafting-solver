@@ -28,6 +28,8 @@ export const MEANS: Readonly<Record<string, readonly string[]>> = {
   faster: ['faster', 'speed'], pyh: ['physical'],
   // 2027-01-01. "energy she": "sheild", half typed.
   allied: ['allies'], pys: ['physical'], pjy: ['physical'], she: ['shield'],
+  // 2027-01-02.
+  chrit: ['critical'], pgy: ['physical'], psy: ['physical'], py: ['physical'], sir: ['spirit'],
 };
 /** Words that say nothing about which modifier: they never rule one out. */
 export const FILLER = new Set(['flat', 'the', 'a', 'an', 'of', 'to', 'with', 'and', 'or', 'for', 'on', 'in', 'my', 'more', 'increased', 'increase', 'inc',
@@ -45,6 +47,10 @@ export function queryWords(query: string): string[] {
     // "as" alone is attack speed; here it is the game's own word.
     .replace(/\brecouped as\b/g, 'recouped')
     .replace(/\bdamage as (?=(?:life|mana|extra)\b)/g, 'damage ')
+    // "add to melee": the "+#" of the game, not its "Adds # to #".
+    .replace(/^\s*add(?:ed)? to\s+/, '')
+    // The mark a page prints behind a modifier, copied glued onto it: "maximum Lifedesecrated".
+    .replace(/(?<=[a-z]{3})(?:desecrated|fractured|crafted)$/, '')
     // What a mod database writes after a weapon's own modifier.
     .replace(/\(local\)/g, ' ')
     .replace(/[+-]?\d+(?:[.,]\d+)?/g, ' ')
@@ -113,8 +119,9 @@ function pair(word: string, known: ReadonlySet<string>): readonly [string, strin
   return undefined;
 }
 
-/** Latin letters without their accents: "degats" is typed for "dégâts". */
-const unaccented = (s: string): string => s.replace(/[\u00c0-\u017f]/g, (c) => c.normalize('NFD').replace(/\p{M}/gu, ''));
+/** Latin letters without their accents: "degats" is typed for "dégâts"; and hiragana as katakana: a Japanese keyboard shows "すぴ" until the word is turned into "スピ". */
+const unaccented = (s: string): string => s.replace(/[\u00c0-\u017f]/g, (c) => c.normalize('NFD').replace(/\p{M}/gu, ''))
+  .replace(/[\u3041-\u3096]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
 
 const has = (hay: string, words: readonly string[], phrase: string): boolean =>
   phrase.split(/[ ,]+/).every((w) => (w.length <= 3 ? words.includes(w) : hay.includes(w)));
@@ -189,8 +196,8 @@ const UNSAID = new Set(['maximum', 'items', 'found', 'rate', 'recovery', 'hit', 
 /** Where "maximum" makes a modifier of its own ("+#% to Maximum Fire Resistance" beside "+#% to Fire Resistance"), it has to be said. */
 const OWN_MAXIMUM = /maximum .*(?:Resistances?|Block chance)$/i;
 
-/** Always a share, so its number needs no "%": "fire res 40", "30 movement speed", "52 more spell damage", "35 armour also applies to elemental damage". */
-const ALWAYS_SHARE = /(?:Resistances?|Speed|also applies to Elemental Damage|more Spell Damage)$/;
+/** Always a share, so its number needs no "%": "fire res 40", "30 movement speed", "52 more spell damage", "35 armour also applies to elemental damage", "18 mana cost efficiency". */
+const ALWAYS_SHARE = /(?:Resistances?|Speed|also applies to Elemental Damage|more Spell Damage|Mana Cost Efficiency)$/;
 /** What "add cold" and "increased phys" stand for: the "Damage" (and a glove's "to Attacks") may be left out, beside "add" or "increased" alone. */
 const ADDS_DAMAGE = /^Adds .* (?:Physical|Fire|Cold|Lightning|Chaos) Damage(?: to Attacks)?$/i;
 const INCREASED_DAMAGE = /increased (?:Physical|Fire|Cold|Lightning|Chaos|Elemental|Spell) Damage$/i;

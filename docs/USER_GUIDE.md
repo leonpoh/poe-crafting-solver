@@ -877,6 +877,13 @@ that socket.
 note prices the Artificer's Orb that adds one beside the rune, but it is not in the plan's cost: add it yourself
 if your base has no free socket.
 
+**An item with mods** (the simple page, part 1) starts the craft from an item that is not blank. Paste it from the game, or pick its base and item
+level and add every mod it has, also the ones you don't want: the plan has to know what is in the way. Each mod takes the exact tier that is on the item and a
+Fractured tick. In part 3, **This item costs** adds its price to the craft; leave it empty if you already own it.
+
+**Sockets on the base** (the simple page, under the item level) is about buying: pick the extra socket, and every trade search of the craft
+asks for a base with one socket more than usual. Those are rarer and can cost far more, so check the base's price again after you switch.
+
 Six more runes each **add a pool of modifiers** the base cannot otherwise roll. Tick one and its
 modifiers appear in the pickers and in every plan; untick it and they leave again.
 

@@ -105,6 +105,7 @@ import { answerOfNote, goalsOf, noteOf } from './goals.mjs';
 import { pack, packHead } from '../src/lib/pack.ts';
 import { SHARE_ID, isSharedPlan, shareStore } from './shares.mjs';
 import { dataHash, libraryKey, libraryStore, priceHash, seedableCraft, seedOfResult } from './library.mjs';
+import { keptPlan, planKeys } from './keptPlan.mjs';
 import { recipeGrades, recipePricer } from './recipePrices.mjs';
 import { sharePages } from './sharePreview.mjs';
 import { creatorIds, visitCounter } from './creatorVisits.mjs';
@@ -329,6 +330,9 @@ const doneOf = (key, note) => ({
   key, status: 'done', bound: note.bound, expectedCost: note.expectedCost ?? Infinity, bytes: note.bytes, answer: `/api/solve/${key}/answer`,
   ...(note.unchecked === true ? { unchecked: true } : {}),
   ...(note.reprice === true ? { reprice: true } : {}),
+  // The prices this server answers at: a tab opened before a refresh still has the sheet of its day, and costs the
+  // answer again at it rather than calling it wrong (src/simple/serverCache.ts).
+  prices: PRICE_HASH,
 });
 
 async function statusOf(key) {
@@ -493,15 +497,13 @@ async function servedToReprice(key, file) {
  * it); at older prices, served to be re-costed (`reprice`), which the browser shows as an upper bound.
  */
 async function fromBigPlans(key, solveReq) {
-  const kept = await bigPlans.get(libraryKey(solveReq, DATA_HASH));
-  if (!kept) return null;
-  let m;
-  try { m = (await headOf(kept.file))?.answer?.markov; } catch { m = null; }
-  if (!m || typeof m.expectedCost !== 'number' || !Number.isFinite(m.expectedCost)) return null;
+  const found = await keptPlan(solveReq, bigPlans, headOf, DATA_HASH, PRICE_HASH);
+  if (!found) return null;
+  const { kept, m, today } = found;
   // The note its sender worked out (`noteOf`), kept beside it as its carry: worth reading only at the same prices.
   const { goals, bases, ...carry } = kept.carry ?? {};
-  const sent = kept.prices === PRICE_HASH && Array.isArray(goals) ? noteOf({ goals, carry, bases }) : null;
-  await answers.put(key, kept.file, { bound: 'exact', expectedCost: m.expectedCost, unchecked: true, ...(kept.prices === PRICE_HASH ? sent ?? {} : { reprice: true }) });
+  const sent = today && Array.isArray(goals) ? noteOf({ goals, carry, bases }) : null;
+  await answers.put(key, kept.file, { bound: 'exact', expectedCost: m.expectedCost, unchecked: true, ...(today ? sent ?? {} : { reprice: true }) });
   const now = await answers.get(key);
   return now ? doneOf(key, now.note) : null;
 }
@@ -710,7 +712,10 @@ createServer(async (req, res) => {
       const was = await answers.get(drop[1]);
       const sentFor = was?.note?.unchecked === true ? await headOf(was.file).then((h) => solveRequestOf(tagged(h?.req ?? null)), () => null) : null;
       const dropped = await answers.dropUnchecked(drop[1]);
-      if (dropped && sentFor) await bigPlans.remove(libraryKey(sentFor, DATA_HASH));
+      if (dropped && sentFor) {
+        const [own, ...others] = planKeys(sentFor, DATA_HASH);
+        for (const k of new Set([own, others.at(-1) ?? own])) await bigPlans.remove(k);
+      }
       if (dropped) console.log(`dropped unchecked: ${drop[1]}`);
       send(res, 200, { key: drop[1], dropped });
       return;
@@ -905,15 +910,22 @@ createServer(async (req, res) => {
           const m = whole.markov;
           if (statesOf(whole) < UNCHECKED_MIN_STATES) { send(res, 400, { status: 'error', message: 'a plan this size is checked here: send its moves' }); return; }
           if (!m || m.bound !== 'exact' || m.feasible !== true || typeof m.expectedCost !== 'number' || !(m.expectedCost >= 0)) { send(res, 400, { status: 'error', message: 'not a finished plan' }); return; }
+          // The prices it was solved at, as its page says (the sheet it was built with): a tab opened before a refresh solves
+          // at the old ones. Kept as today's, its plan was called wrong by the next browser and dropped (2027-01-01).
+          // One that doesn't say (a page from before then) is kept as an older one, which is always safe.
+          const sheet = typeof head.prices === 'string' && /^[0-9a-f]{16}$/.test(head.prices) ? head.prices : 'unknown';
+          const today = sheet === PRICE_HASH;
           const st = await statusOf(key);
           // A plan from older prices (`reprice`) gives way to one solved at today's.
           if ((st.status === 'done' && st.reprice !== true) || st.status === 'running' || checks.includes(key)) { send(res, 200, { key, used: false }); return; }
+          const [own] = planKeys(solveReq, DATA_HASH);
+          if (!today && (await bigPlans.get(own))?.prices === PRICE_HASH) { send(res, 200, { key, used: false }); return; }
           // What the sender's browser worked out from the whole answer (src/simple/planNote.ts): the recipe library's
           // costs read it (`todayAnswer`). Its word, as the cost is (the maintainer's call, 2026-12-16).
           const sentNote = noteOf(head.note);
-          await answers.put(key, file, { bound: 'exact', expectedCost: m.expectedCost, unchecked: true, ...(sentNote ?? {}) });
+          await answers.put(key, file, { bound: 'exact', expectedCost: m.expectedCost, unchecked: true, ...(today ? sentNote ?? {} : { reprice: true }) });
           // Kept for good too, to be re-costed or re-priced at later prices in the next player's browser (`bigPlans`).
-          try { await bigPlans.put(libraryKey(solveReq, DATA_HASH), PRICE_HASH, file, sentNote ? { ...sentNote.carry, goals: sentNote.goals, bases: sentNote.bases } : undefined); } catch { /* the fast cache has it */ }
+          try { await bigPlans.put(own, sheet, file, sentNote ? { ...sentNote.carry, goals: sentNote.goals, bases: sentNote.bases } : undefined); } catch { /* the fast cache has it */ }
           console.log(`kept unchecked: ${key} (${statesOf(whole)} states or so)`);
           send(res, 202, { key, used: true, unchecked: true });
           return;

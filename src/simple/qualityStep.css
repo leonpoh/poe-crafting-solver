@@ -1,4 +1,4 @@
-/* The "Quality you want" box and the quality step before the mods (QualityStep.tsx). */
+/* The "Quality you want" box (QualityStep.tsx) and how to raise the finished item (QualityCards.tsx). */
 .qs-box { display: grid; gap: 8px; margin: 12px 0; }
 .qs-in { display: flex; align-items: center; gap: 8px; }
 .qs-in input { flex: 1 1 auto; min-width: 0; }
@@ -9,28 +9,11 @@
 .s-flow .qs-way, .qs-way { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; margin: 8px 0 0; }
 .s-flow .qs-way input, .qs-way input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; }
 
-.qs-flow { display: grid; grid-template-columns: minmax(0, 1fr) 190px minmax(0, 1fr); gap: 18px; align-items: start; margin-top: 12px; }
-.qs-mid { align-self: center; display: grid; gap: 6px; justify-items: center; text-align: center; }
-.qs-mid img { object-fit: contain; }
-.qs-mid b { color: var(--accent); }
-.qs-arrow { color: var(--muted); font-size: 24px; line-height: 1; }
 .qs-how { display: grid; gap: 8px; margin: 14px 0; padding: 0; list-style: none; counter-reset: h; }
 .qs-how li { counter-increment: h; display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
 .qs-how li::before { content: counter(h); border: 1px solid var(--line-2); border-radius: 50%; width: 24px; height: 24px; display: grid; place-items: center; font-size: 13px; color: var(--accent); }
-.qs-cost { display: grid; gap: 4px; margin: 10px 0; }
-.qs-cost div { display: flex; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); padding: 5px 0; }
-.qs-cost div:last-child { border: 0; font-weight: 700; }
-.qs-cost dt, .qs-cost dd { margin: 0; }
-.qs-cost dd { flex: none; text-align: right; }
 
 .s-flow .qs-toggle, .qs-toggle { display: flex; flex-direction: row; gap: 10px; align-items: flex-start; margin: 0 0 10px; }
 .s-flow .qs-toggle input, .qs-toggle input { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; }
 .qs-after { display: block; font-size: 13px; color: var(--good); margin-top: 3px; }
 .qs-after.qs-same { color: var(--faint); }
-
-@media (max-width: 700px) {
-  .qs-flow { grid-template-columns: 1fr; }
-  /* The item with the quality on says it all on a phone; the bare one before it is left out. */
-  .qs-flow > :first-child { display: none; }
-  .qs-arrow { transform: rotate(90deg); }
-}

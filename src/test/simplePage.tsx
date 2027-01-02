@@ -8,6 +8,8 @@
 //
 // What stays in the browser (e2e/): layout and sizes, sideways scrolling, CSS animations, the CSP, the real Worker and
 // WebAssembly, cross-origin isolation, the solve server and the price check extension.
+import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { render, screen, waitFor, within, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, vi } from 'vitest';
@@ -122,10 +124,10 @@ export async function want(user: User, q: string, row?: RegExp): Promise<void> {
   await user.click(rows[0]!);
 }
 
-/** Pastes a held item on the "An item I already have" tab. */
+/** Pastes a held item on the "An item with mods" tab. */
 export async function holdItem(user: User, text: string): Promise<void> {
-  await user.click(screen.getByRole('tab', { name: 'An item I already have' }));
-  const box = screen.getByPlaceholderText(/Hover your item in game/);
+  await user.click(screen.getByRole('tab', { name: 'An item with mods' }));
+  const box = screen.getByPlaceholderText(/Paste it from the game/);
   await user.clear(box);
   await act(async () => { await user.click(box); await user.paste(text); });
 }
@@ -172,4 +174,16 @@ export async function tryExample(user: User, id: string, examples: readonly stri
   const spy = vi.spyOn(Math, 'random').mockReturnValueOnce((at + 0.5) / examples.length);
   await user.click(screen.getByRole('button', { name: 'Try an example' }));
   spy.mockRestore();
+}
+
+/**
+ * A plan saved on 2027-01-01, before new ones stopped fracturing from a white base (orbOptions.ts `orb`): boots wanting movement speed and fire
+ * resistance, both splits' answers raised so that fracturing the resistance first is the cheapest. Solved on the frozen prices, a Fracturing Orb at 2
+ * and an Orb of Annulment at 1. Old links hold such plans for good: no page makes one any more.
+ */
+export function savedFracturePlan(): { readonly text: string; readonly url: string; readonly routes: NonNullable<OpenOptions['routes']> } {
+  const text = gunzipSync(readFileSync('src/test/plans/fracture-first.json.gz')).toString('utf8');
+  const id = 'AbCdEfGhIjKlMnOpQrStUv';
+  return { text, url: `/?c=eyJ2IjoxLCJtIjoidyIsImIiOiJCb290c19kZXhfaW50IiwibHYiOjgyLCJ0IjpbWyJCb290c19kZXhfaW50L01vdmVtZW50VmVsb2NpdHkiLDRdLFsiQm9vdHNfZGV4X2ludC9GaXJlUmVzaXN0YW5jZSIsNF1dLCJiZCI6IjEiLCJzcCI6MSwibyI6ImEiLCJmciI6MSwid2giOjB9&p=${id}`,
+    routes: [[new RegExp(`/api/share/${id}$`), () => new Response(text, { status: 200 })]] };
 }

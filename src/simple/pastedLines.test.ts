@@ -212,6 +212,15 @@ describe('lines players pasted', () => {
     expect(read('#% reduced slowing potency of debuffs on you', 'Boots_str').unread).toEqual([]);
     // With a number it says the opposite of what the modifier does.
     expect(read('20% increased slowing potency of debuffs on you', 'Boots_str').unread).toHaveLength(1);
-    expect(read('25% chance to gain onslaught on killiitem class: daggers', 'Daggers').unread).toEqual([]);
+    // Until 2027-01-02 this line was dropped without a word.
+    expect(read('25% chance to gain onslaught on killiitem class: daggers', 'Daggers')).toEqual({ mods: ['PerfectEssence_Onslaught'], unread: [] });
+  });
+
+  it('reads a tier list’s "highest available", impales and mana cost efficiency said short (2027-01-02)', () => {
+    expect(read('+2 to level of all attack skills highest available', 'Bows')).toEqual(read('+2 to level of all attack skills', 'Bows'));
+    expect(read('+2 to level of all attack skills highest available', 'Bows').unread).toEqual([]);
+    for (const l of ['+20–30 maximum impales', '+20–30 maximum impales highest available']) expect(read(l, 'Daggers').unread, l).toEqual([]);
+    expect(read('18 mana cost efficiency', 'Foci')).toEqual(read('18% increased Mana Cost Efficiency', 'Foci'));
+    expect(read('18 mana cost efficiency', 'Foci').unread).toEqual([]);
   });
 });

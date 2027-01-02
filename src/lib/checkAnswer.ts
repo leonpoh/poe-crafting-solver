@@ -56,7 +56,7 @@ export function checkAnswer(engine: Engine, asked: SolveRequest, answer: SolveRe
     const value = Float64Array.from(again?.value ?? t.value);
     for (const i of verdict.unproven) value[i] = NaN;
     const { rolls: _sent, ...plan } = t;
-    const routes: RouteTable = { ...plan, value, ...(again ? { actCost: again.actCost } : {}), ...(verdict.rolls ? { rolls: verdict.rolls } : {}) };
+    const routes: RouteTable = { ...plan, value, ...(again ? { actCost: again.actCost, actions: startingOverAt(t.actions, startOverCost(req, eng.prices.currency)) } : {}), ...(verdict.rolls ? { rolls: verdict.rolls } : {}) };
     const cost = again ? verdict.expectedCost : m.expectedCost;
     const start = verdict.start === undefined ? -1 : t.keys.indexOf(verdict.start);
     const drawn = start < 0 ? null : routeFor(eng, { ...m, expectedCost: cost, routes }, verdict.start!, req.targets);
@@ -72,6 +72,10 @@ export function checkAnswer(engine: Engine, asked: SolveRequest, answer: SolveRe
     return { ok: false, reason: e instanceof Error ? e.message : String(e), ms: Date.now() - t0 };
   }
 }
+
+/** A plan's moves with its start over at `cost`: another base's price, or that price on another day, is the same move. */
+const startingOverAt = (actions: RouteTable['actions'], cost: number): RouteTable['actions'] =>
+  actions.map((a) => (a.currency === 'restart' ? { ...a, cost } : a));
 
 /**
  * The RE-COST of a big plan solved at older prices (markovRecostRoute.ts, 2026-11-30, the maintainer's call): checked

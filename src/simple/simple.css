@@ -249,8 +249,6 @@ button:disabled { opacity: .45; cursor: default; }
 .s-headline-label { margin: 0; color: var(--muted); font: 600 1.05rem var(--display); letter-spacing: .03em; }
 .s-headline-cost { margin: 2px 0 4px; font-size: 2.2rem; line-height: 1.1; }
 .s-headline-cost b { color: var(--rare); }
-/* A long note never widens its side of the card: the buttons stay beside it. */
-.s-quality-high { width: 0; min-width: 100%; }
 .s-start { font-size: 1.1rem; padding: 14px 28px; }
 .s-summary > .s-headline { flex: 2 1 420px; }
 /* ── What the craft and each part cost ──────────────────────────────────── */
@@ -743,6 +741,8 @@ button:disabled { opacity: .45; cursor: default; }
 .s-slots { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; font-size: 14px; }
 .s-tabs-even { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 0; }
 .s-tabs-even button { min-height: 44px; }
+.s-sockets .s-fine { margin: 2px 0 0; }
+.s-oldprice { margin: 8px 0 0; }
 .s-extras h3 { margin: 18px 0 0; }
 .s-extras .s-slots { margin-top: 10px; }
 .s-extras .s-fine { margin: 2px 0 0; }

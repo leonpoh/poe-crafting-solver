@@ -18,8 +18,8 @@ const catalysed = (data: PatchData, base: string): string | undefined => {
  * The craft's spec on the shared price list, with its quality where that is not the item's usual one (its limit): a
  * ring at 60% is not the ring at 40% its price would be read for. At the usual one the spec is the one it always was.
  */
-export function craftSpec(data: PatchData, base: string, league: string, targets: Parameters<typeof specOf>[2], name?: string, quality?: number): SellSpec {
-  const spec = specOf(base, league, targets, name);
+export function craftSpec(data: PatchData, base: string, league: string, targets: Parameters<typeof specOf>[2], name?: string, quality?: number, sockets?: number): SellSpec {
+  const spec: SellSpec = { ...specOf(base, league, targets, name), ...(sockets !== undefined ? { sockets } : {}) };
   if (quality === undefined || catalysed(data, base) === undefined || quality === usualOf(spec)) return spec;
   return { ...spec, quality };
 }

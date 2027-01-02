@@ -1068,9 +1068,16 @@ function noteReader(note: CarryNote | undefined, ends: readonly Ending[]): Reade
     ...(over && over.chance.length === note.values.length ? { over: { clean: over.clean, chance: read(new Map(note.values.map(([k], i) => [k, over.chance[i] ?? NaN]))) } } : {}) };
 }
 
+/**
+ * Are a step's costs the real costs of its plan, to carry from and into? An exact answer's are, and so are a kept plan's costed again
+ * at today's prices (`recosted`): a cheaper plan may exist, but every item in its table costs what that plan pays from it. A bound's are not.
+ */
+export const costed = (m: { readonly bound?: string; readonly recosted?: boolean | undefined }): boolean => m.bound === 'exact' || m.recosted === true;
+
 /** A step's answer as far as carrying it goes: its table, or the note the server kept in its place. */
 export interface CarrySide {
   readonly bound?: string;
+  readonly recosted?: boolean | undefined;
   readonly routes?: RouteTable | undefined;
   readonly carry?: CarryNote | undefined;
   readonly flux?: StepFlux | undefined;
@@ -1091,7 +1098,7 @@ export interface Carried { readonly cost: number; readonly restart?: TrueRestart
  * `read`: step 1's endings as step 2 is to read them, where that is not as they are (`okayEndings`).
  */
 export function carriedStep(s1: CarrySide, s2: CarrySide, read?: readonly Ending[]): Carried | null {
-  if (s1.bound !== 'exact' || s2.bound !== 'exact') return null;
+  if (!costed(s1) || !costed(s2)) return null;
   let ends: readonly Ending[] | null | undefined;
   let values: number[] | null = null;
   let over: { readonly clean: number; readonly chance: readonly (number | undefined)[] } | undefined;

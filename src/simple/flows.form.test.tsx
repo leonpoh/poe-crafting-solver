@@ -288,10 +288,10 @@ describe('Find waits for what it needs, and says so', () => {
     const user = await openSimple();
     await want(user, 'maximum life');
     expect(findButton()).toBeEnabled();
-    await user.click(screen.getByRole('tab', { name: 'An item I already have' }));
+    await user.click(screen.getByRole('tab', { name: 'An item with mods' }));
     expect(findButton()).toBeDisabled();
-    expect(findButton()).toHaveAccessibleDescription('Paste your item in part 1 first.');
-    const box = screen.getByPlaceholderText(/^Hover your item in game/);
+    expect(findButton()).toHaveAccessibleDescription('Add the mods on your item in part 1, or paste it.');
+    const box = screen.getByPlaceholderText(/^Paste it from the game/);
     await user.click(box);
     await user.paste('not an item at all');
     expect(findButton()).toBeDisabled();

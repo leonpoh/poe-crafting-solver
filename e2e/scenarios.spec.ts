@@ -75,35 +75,6 @@ test('S09 — every popular craft, now in the craft library, opens into the plan
   }
 });
 
-test('S17 — fracture first: a white-base craft also works out the Fracturing Orb plan and prices it beside the others', async ({ page }) => {
-  // Fracture first (fractureFirst.ts) locks the rarest wanted mod with a Fracturing Orb on step 0. It is the cheapest
-  // way only on crafts too slow for a browser test; here it is worked out and priced in "Which plan is cheaper", and
-  // the plan it draws when it wins is SimpleApp.fracture.test.tsx's.
-  // Its steps are queued last, and skipped once another plan costs less than its step 0 alone (SimpleApp `otherBest`,
-  // exact: nothing after step 0 makes it cheaper). At the shipped prices (a Fracturing Orb is several divines, and step
-  // 0 buys a new base each time the orb hits the wrong mod) that is true of this craft, so whether its line showed
-  // depended on which solves finished first: on a two-core machine (GitHub's runners, one solver lane, emulated here)
-  // never. So the orbs step 0 needs are priced at 1 ex and the base at nothing: step 0 is then cheaper than any
-  // other plan, and fracture first is worked out whatever the order.
-  test.setTimeout(300_000);
-  const errors = pageErrors(page);
-  await page.addInitScript(() => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 2 }));
-  // The shipped sheet is fetched once and every request answered from that copy: each solver thread asks for the prices as
-  // it starts, up to the moment the test ends, and a fetch of its own then lost its answer to the closing page and failed the test.
-  let sheet: Promise<{ prices: Record<string, number> }> | undefined;
-  await page.route(/\/prices-[^/]*\.json$/, async (r) => {
-    sheet ??= r.fetch().then((got) => got.json()).then((s) => ({ ...s, prices: { ...s.prices, fracturing: 1, annul: 1 } }));
-    await r.fulfill({ json: await sheet });
-  });
-  await page.route(/repoe-fork/, (r) => r.abort());
-  await openSimple(page);
-  await page.getByRole('textbox', { name: 'A new base costs' }).fill('0');
-  await tryExample(page, 'caster-wand');
-  await answered(page, 240_000);
-  await expect(results(page).getByText(/^Fracture first \(lock .+\): (about|at most|at least) /).first()).toBeVisible({ timeout: 240_000 });
-  expect(errors).toEqual([]);
-});
-
 test('S14 — the answer at phone width: nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await openSimple(page);

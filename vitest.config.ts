@@ -2,11 +2,14 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { userGuidePlugin } from './src/lib/guide/vitePlugin.ts';
+import { priceSheet } from './src/lib/solverVersion.ts';
 
 export default defineConfig({
   // The guide page renders `virtual:user-guide`, so the tests need the same plugin the build
   // uses — that way they assert against the real docs/USER_GUIDE.md, not a fixture of it.
   plugins: [react(), userGuidePlugin(__dirname)],
+  // As the build says it (vite.config.ts): the prices a plan sent to the solve server was solved at.
+  define: { 'import.meta.env.VITE_PRICE_SHEET': JSON.stringify(priceSheet(__dirname)) },
   test: {
     globals: true,
     environment: 'jsdom',

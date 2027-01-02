@@ -39,6 +39,8 @@ export interface PriceCheckProps {
   readonly targets: readonly { readonly modId: string; readonly tierDisplay: number; readonly slot?: number; readonly need?: number }[];
   /** A ring's or an amulet's quality once finished, in percent. */
   readonly quality?: number | undefined;
+  /** The item's rune sockets, where the craft is on a base with one more than usual (sockets.ts). */
+  readonly sockets?: number | undefined;
   /** The league the price sheet is from: the search and the shared list are that league's. */
   readonly league: string | undefined;
   /** The divine orb's rate, for a price typed in divine orbs. */
@@ -71,10 +73,10 @@ function percentilesOf(costs: readonly number[]): number[] {
   return Array.from({ length: 101 }, (_, i) => costs[Math.min(costs.length - 1, Math.round((i * (costs.length - 1)) / 100))]!);
 }
 
-export default function PriceCheck({ data, baseId, baseName, targets, quality, league, rates, money, cost, bound, costs, owned, onShare, describe }: PriceCheckProps) {
+export default function PriceCheck({ data, baseId, baseName, targets, quality, sockets, league, rates, money, cost, bound, costs, owned, onShare, describe }: PriceCheckProps) {
   const T = useI18n();
   const { t } = T;
-  const spec: SellSpec | null = useMemo(() => (league && targets.length > 0 ? craftSpec(data, baseId, league, targets, baseName, quality) : null), [data, baseId, baseName, league, targets, quality]);
+  const spec: SellSpec | null = useMemo(() => (league && targets.length > 0 ? craftSpec(data, baseId, league, targets, baseName, quality, sockets) : null), [data, baseId, baseName, league, targets, quality, sockets]);
   const specKey = spec ? JSON.stringify(spec) : '';
   const [search, setSearch] = useState<{ key: string; url: string; loose: boolean } | null>(null);
   const [shared, setShared] = useState<{ key: string; s: SellSummary } | null>(null);

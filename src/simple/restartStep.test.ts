@@ -59,6 +59,10 @@ describe('letting a split craft\'s step 2 start over', () => {
     expect(cheaperStage(held, solved(80, 1))).toBe('alt');
     expect(cheaperStage(held, solved(120, 1))).toBe('primary');
     expect(cheaperStage(held, solved(80, 1, 'lower'))).toBe('primary');
+    // A kept plan costed again at today's prices can be followed at that cost; any other ceiling is not taken.
+    const again = solved(80, 1, 'upper');
+    expect(cheaperStage(held, again)).toBe('primary');
+    expect(cheaperStage(held, { ...again, markov: { ...again.markov, recosted: true } })).toBe('alt');
     expect(cheaperStage(held, undefined)).toBe('primary');
     // A negative cost is a solver fault, never a cheaper craft (a white Shrine Sceptre's step 2, 2026-12-03).
     expect(cheaperStage(held, solved(-4.7e18, 1))).toBe('primary');

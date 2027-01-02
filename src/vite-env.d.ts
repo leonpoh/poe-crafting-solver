@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly MODE: string
   /** A hash of the solver's sources, set by vite.config.ts (`solverVersion`); absent in the tests. */
   readonly VITE_SOLVER_VERSION?: string
+  /** The price sheet this build ships, set by vite.config.ts and vitest.config.ts (`priceSheet`). */
+  readonly VITE_PRICE_SHEET?: string
   readonly VITE_SOLVE_SECONDS?: string
 }
 

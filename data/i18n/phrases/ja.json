@@ -818,7 +818,7 @@
  "≈1 in {n}": "約{n}回に1回",
  "{n} million": "{n} 百万",
  "{n} billion": "{n} 十億",
- "Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item I already have” for a plan of its own.": "プランに載っていない結果です。出た場合は、アイテムの目標Modの数を数えて同じ数で似ているステップカードを探すか、「すでに持っているアイテム」に貼り付けて専用のプランを出してください。",
+ "Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item with mods” for a plan of its own.": "プランに載っていない結果です。出た場合は、アイテムの目標Modの数を数えて同じ数で似ているステップカードを探すか、「Mod付きのアイテム」に貼り付けて専用のプランを出してください。",
  "{n} Exalted Orbs": "高貴なオーブ{n}個",
  "Then lock it in": "その後固定する",
  "Your item: {what}": "あなたのアイテム: {what}",

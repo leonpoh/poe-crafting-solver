@@ -5,7 +5,7 @@
 // Without the add-on (phones, and players who haven't installed it) the link shows alone, exactly as before; where a
 // store has it, a line says so once per page (`GetFiller`).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { averageOfListings, type ReadRates } from '../lib/listingPrice.ts';
+import { averageOfListings, type ListingsPrice, type ReadRates } from '../lib/listingPrice.ts';
 import { checkWithHelper, watchHelper } from '../lib/priceHelper.ts';
 import { searchOfUrl } from '../lib/tradeLink.ts';
 import { STORE_LINKS } from './extensionStores.ts';
@@ -22,7 +22,7 @@ export function useFiller(): boolean {
 type Problem = { readonly k: 'none' | 'unpriced' | 'blocked' | 'failed' } | { readonly k: 'rate'; readonly s: number };
 type State = { readonly k: 'idle' } | { readonly k: 'busy' }
   /** `text`: what the box read once filled; a player's own number there is no longer the listings' average. */
-  | { readonly k: 'found'; readonly used: number; readonly text: string }
+  | { readonly k: 'found'; readonly used: number; readonly text: string; readonly chance?: ListingsPrice['chance']; readonly about: string }
   | { readonly k: 'problem'; readonly problem: Problem };
 
 export interface FillPriceProps {
@@ -50,7 +50,7 @@ export const inBestUnit = (exalts: number, divine: number | undefined): { readon
   (divine !== undefined && divine > 0 && exalts >= divine ? { text: boxText(exalts / divine), unit: 'divine' } : { text: boxText(exalts), unit: 'exalt' });
 
 export function FillPrice({ url, rates, onFill, text, what, children }: FillPriceProps) {
-  const { t } = useI18n();
+  const { t, tp, num } = useI18n();
   const on = useFiller();
   const [state, setState] = useState<State>({ k: 'idle' });
   const run = useRef<AbortController | null>(null);
@@ -74,7 +74,8 @@ export function FillPrice({ url, rates, onFill, text, what, children }: FillPric
       return;
     }
     const read = averageOfListings(r.listings, rates);
-    setState(read ? { k: 'found', used: read.used, text: latest.current(read.price) }
+    const about = read && inBestUnit(read.price, rates.divine ?? rates.orbs?.divine);
+    setState(read && about ? { k: 'found', used: read.used, text: latest.current(read.price), chance: read.chance, about: `${about.text} ${about.unit === 'divine' ? 'div' : 'ex'}` }
       : { k: 'problem', problem: { k: r.listings.length === 0 ? 'none' : 'unpriced' } });
   };
 
@@ -90,7 +91,8 @@ export function FillPrice({ url, rates, onFill, text, what, children }: FillPric
         {children}
       </span>
       <span role="status">
-        {state.k === 'found' && state.text === text && <span className="fp-found">{state.used === 1 ? t('fill.foundOne') : t('fill.found', { n: state.used })} {t('fill.change')}</span>}
+        {state.k === 'found' && state.text === text && <span className="fp-found">{state.used === 1 ? t('fill.foundOne') : t('fill.found', { n: state.used })} {state.chance && <>{tp('fill.chance', state.chance.high, {
+          n: state.chance.low === state.chance.high ? num(state.chance.high) : `${num(state.chance.low)}–${num(state.chance.high)}`, price: state.about })} </>}{t('fill.change')}</span>}
         {state.k === 'problem' && (
           <span className="fp-bad">
             {state.problem.k === 'rate' ? t('fill.rate', { s: state.problem.s }) : t(`fill.${state.problem.k}`)}

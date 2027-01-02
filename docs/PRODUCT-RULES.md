@@ -30,6 +30,8 @@ rule changes, change it here, with the date.
   free is refused). A cost that is only a floor ("at least") never lists. A listed craft that stops paying stays, its
   loss shown (never hidden, 2026-12-07); anyone can type a newer price on its row. 30 listings a day per address.
   No poe.ninja reading, no background searches.
+- **Trade searches ask for the sockets the player picked** (2027-01-02): "Usual" or one more, on the form of a craft from a white base. A
+  price typed for the other kind stays and is flagged, never cleared.
 - **"Fill in the price"** (the maintainer's call, 2026-12-26): a browser add-on (`extension/`) puts a trade price in the box
   beside each trade link: a new base, a half-made item to buy, "Sell it?", tablets, and "Price changed?" on Profit crafts. It
   searches only on a press, never by itself, one search a press, and fills the average of the 5 cheapest listings. The player can type over it,
@@ -43,10 +45,12 @@ rule changes, change it here, with the date.
   hold a wanted mod, not fractured yet. The solver knows what a mod costs to roll, not what a base with it
   sells for. Every priced base is worked out with and without the Fracturing Orb, even when the craft has it off, and the
   plan on the page changes only on "Use this plan". Prices come from the player, or the add-on on a press.
-- **"Which mod should be fractured?"** (the maintainer's call, 2026-12-31): a section by itself, because players could not find it inside
-  "Start from a bought base?". Only mods on the player's own list, never another one. Hidden until the plan is worked out, with no
-  message in its place; then shown for every plan, a pasted item's, a fracture-first one and one by the mods the player doesn't want too. Every way's whole cost is shown,
-  dearer ones too. A price is typed, or filled in by the add-on, one search a press.
+- **"Which base should you start with?"** (the maintainer's call, 2027-01-01): on a craft that weighs the Fracturing Orb, one card for
+  every start, top to bottom: the white base at the form's price, then a Magic, a Rare and an already fractured one for each wanted mod.
+  The solver works the rest out first and says what each is worth; then the player prices at least one (or goes on from white), and every priced start shows
+  its whole cost, without and with the orb. The cheapest is picked; any other can be, as often as the player likes, and the plan below
+  becomes that one. It never goes away, and it stands in for "Start from a bought base?", "Or skip the start" and "Which mod should be fractured?"
+  (the last one is gone). Only mods on the player's own list.
 - **"Buy this item instead"** (the maintainer's call, 2026-12-28): on every step card whose item is worth buying, junk mods or
   not, and the two that save the most in the cost card. Buy when a listing costs less than the crafting it saves; where the
   next move can ruin the item, count every one the player would have to buy.
@@ -57,18 +61,18 @@ rule changes, change it here, with the date.
 
 ## Plan shapes
 
-- **From a white base, only prefixes first, suffixes first, or fracture first.** Never the whole craft at
-  once (2026-11-21). With Serle's Triumph socketed and its fourth suffix needed, also **the rune socketed
+- **From a white base, only prefixes first or suffixes first.** Never the whole craft at
+  once (2026-11-21), and never a Fracturing Orb (the maintainer's call, 2027-01-01: an item with the mod drops in the game for free, so
+  fracturing starts from a Magic or Rare one with it). Plans saved before then open as they were saved. With Serle's Triumph socketed and its fourth suffix needed, also **the rune socketed
   last**, from either side first: the prefixes and every wanted suffix but one, then the rune and the last
   suffix (2026-12-05).
-- **Quality goes on the base first, before its mods** (the maintainer's call, 2026-12-27; it was after them before), and says how
-  to get it. With an Omen of Catalysing Exaltation too: every white base's catalysts are counted (2026-12-30). A Perfect Flux still comes after the mods, once.
+- **Quality goes on last, on the finished item, in every plan** (the maintainer's call, 2027-01-02, since a plan may use the Omen of Catalysing
+  Exaltation, which uses the quality up; it came before the mods from 2026-12-27), and the page says how to get it. So a base the plan throws
+  away takes none. That omen's own step still says which catalysts to use just before it. A Perfect Flux comes after the mods too, once.
 - **A step that a later step's Desecration depends on ends with no desecrated mod on the item** (Serle's
   Triumph last: step 2 may desecrate, but whatever a bone placed is off again before step 3).
 - **A two-step craft saves the Desecration for step 2** where a bone can land one of step 2's mods.
-- **Fracture first tries the rarest mod the player must have, then every other one it could lock** in the background,
-  and keeps the cheapest. Only one lock's plan is kept or saved. Step 0 rolls that mod plus up to three
-  others to reach four, fractures, then annuls the rest.
+- **Fractured first, from a bought item**: a Magic one is filled to four mods, a Rare has them, then the orb, then the rest is annulled.
 - **Forgemarks (2026-12-12).** A mark goes on one mod; the bench turns it into a random new mod, fractured, as a
   prefix or suffix wherever there is room (the side is not kept), and the replaced mod can come back. The bench is
   free. The basic marks (Crimson Iron, Scarlet Hide, Vermilion Gold) work only on items of item level 64 or lower;
@@ -124,6 +128,10 @@ rule changes, change it here, with the date.
 - **A new game patch wipes every saved solve and the library.** Old links still open and are marked as from
   the old patch.
 - **Every library recipe opens already solved**, from the server's cache.
+
+## The item a craft starts from
+
+- **A player can pick its mods, not only paste it, and give it a price** (2027-01-02). Empty means it is already theirs and costs nothing.
 
 ## Building features
 

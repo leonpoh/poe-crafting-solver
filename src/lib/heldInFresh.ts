@@ -201,8 +201,6 @@ export function replaySetAside(r: NonNullable<EngineMarkovResult['replay']>, cos
     meanCost: r.meanCost + cost,
     costPercentiles: r.costPercentiles.map((c) => c + cost),
     movesPerCraft: { ...r.movesPerCraft, restart: again + 1 },
-    // Counted of one item more, the held one, which never comes as far as the omen (2026-12-30: a start over read as using its catalysts).
-    ...(r.raised ? { raised: r.raised.map((x) => ({ ...x, share: (x.share * (1 + again)) / (2 + again) })) } : {}),
     spendByMove: known
       ? r.spendByMove.map((m) => (m.label === START_OVER ? { ...m, count: m.count + 1, spent: m.spent + cost } : m))
       : [...r.spendByMove, { label: START_OVER, count: 1, spent: cost }],

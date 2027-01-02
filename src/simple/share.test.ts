@@ -43,6 +43,13 @@ describe('a craft as a link', () => {
     expect(decodeCraft(wire(old), data)?.craft).toMatchObject({ fracture: true, whittle: true });
   });
 
+  it('carries the base with a socket more, and reads anything else there as the usual base', () => {
+    expect(decodeCraft(encodeCraft({ ...craft, extraSocket: true }), data)?.craft.extraSocket).toBe(true);
+    const w = JSON.parse(atob(encodeCraft(craft).replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>;
+    expect('es' in w).toBe(false);
+    for (const es of [0, 2, true, '1', [1]]) expect(decodeCraft(wire({ ...w, es }), data)?.craft).not.toHaveProperty('extraSocket');
+  });
+
   it('carries the list of mods the player does not want, and drops from it what this base does not have', () => {
     const avoid = { tier: 3, no: [suf.id], also: [], own: { [suf2.id]: 2 } };
     expect(decodeCraft(encodeCraft({ ...craft, avoid }), data)?.craft.avoid).toEqual(avoid);
@@ -63,6 +70,14 @@ describe('a craft as a link', () => {
       expect(read?.baseDiv).toBe('0.1');
       expect(read?.baseTyped).toBeUndefined();
     }
+  });
+
+  it('keeps what the starting item costs, only where there is one, and drops a broken price', () => {
+    const own: SharedCraft = { ...craft, startMode: 'paste', startText: 'Rarity: Magic\nBladed Shoes', startDiv: '0.5', startTyped: { text: '200', unit: 'exalt' } };
+    expect(decodeCraft(encodeCraft(own), data)?.craft).toEqual(own);
+    expect(decodeCraft(encodeCraft({ ...own, startMode: 'white' }), data)?.craft.startDiv).toBeUndefined();
+    const w = JSON.parse(atob(encodeCraft(own).replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>;
+    for (const pd of ['<script>', 7, [], '-5']) expect(decodeCraft(wire({ ...w, pd }), data)?.craft.startDiv).toBeUndefined();
   });
 
   it('keeps a pasted starting item, accents and all', () => {

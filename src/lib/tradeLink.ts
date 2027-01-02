@@ -21,6 +21,7 @@
 //   a count group       counts the FILTERS an item passes: a modifier asked for in two forms can count twice.
 //   the pseudo counts   (fractured, crafted, desecrated, unrevealed modifiers, empty slots) are no stat at all at zero.
 //   "35% reduced"       on a stat worded "increased" is -35.
+//   rune_sockets        ("Total Augment Sockets", an equipment filter; 2027-01-02) counts an item's sockets, filled or empty.
 //   quality             "at most 0" keeps the items with none; a ring's or an amulet's catalysts count in every number.
 
 /** One modifier's trade ids, as `trade-stats.json` records them. */
@@ -66,6 +67,8 @@ export interface TradeSearch {
    * number: a tier 2 Life of 101 reads 121 at 20% quality and passed a search for tier 1 (seen there, 2026-12-30).
    */
   readonly noQuality?: boolean;
+  /** Only items with at least this many rune sockets: a base with one more than usual sells far dearer (sockets.ts). */
+  readonly minSockets?: number | undefined;
   /** Stats no listing may have: at any roll, or only in the range given. */
   readonly without?: readonly (string | { readonly id: string; readonly value: NonNullable<TradeStat['value']> })[];
 }
@@ -129,7 +132,7 @@ export function tradeResultsUrl(league: string, searchId: string): string {
 }
 
 /** The search itself, as the trade site takes it: in a link's `q`, or as the body of its search API (the helper). */
-export function tradeQuery({ baseName, category, rarity, require = [], stats, minItemLevel, craftable, noQuality, without = [] }: Omit<TradeSearch, 'league'>): TradeQueryBody {
+export function tradeQuery({ baseName, category, rarity, require = [], stats, minItemLevel, craftable, noQuality, minSockets, without = [] }: Omit<TradeSearch, 'league'>): TradeQueryBody {
   const filter = (s: TradeStat, i: number) => {
     const value = s.values?.[i] ?? s.value;
     return { id: s.ids[i]!, ...(value ? { value } : {}), disabled: false };
@@ -162,6 +165,7 @@ export function tradeQuery({ baseName, category, rarity, require = [], stats, mi
       stats: groups,
       filters: {
         ...(Object.keys(typeFilters).length > 0 ? { type_filters: { filters: typeFilters } } : {}),
+        ...(minSockets !== undefined ? { equipment_filters: { filters: { rune_sockets: { min: minSockets } } } } : {}),
         misc_filters: { filters: miscFilters },
       },
     },

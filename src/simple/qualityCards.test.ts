@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadShippedPatch } from '../../packages/engine/src/loadPatch.ts';
-import type { EngineMarkovResult } from '../lib/engineTypes.ts';
 import { catalystPart, CATALYSING_OMEN_NAME } from '../lib/stateWords.ts';
-import { qualityStart, skillStart } from './qualityCards.ts';
+import { skillStart } from './qualityCards.ts';
 import { actionWords, effectOf, itemsOf, shoppingList } from './words.ts';
 
 const data = loadShippedPatch('data/patches/0.5.0');
@@ -25,23 +24,6 @@ describe('a catalysing Exalt, in words', () => {
 
   it('says what the omen does, as an estimate', () => {
     expect(effectOf(LABEL)).toBe('Adds a random mod (suffixes only), Fire mods about 5x likelier at 20% quality (an estimate)');
-  });
-});
-
-describe('the quality cards', () => {
-  const node = (key: string, action?: string, extra: object = {}) => ({
-    key, present: [], blocked: [], junkPrefixes: 0, junkSuffixes: 0, rarity: 'rare', depth: 0, expectedCost: 1, visitRate: 1,
-    ...(action ? { action } : {}), ...extra,
-  });
-  it('raises the base with the catalyst the plan plays', () => {
-    const m = {
-      nodes: [node('a', LABEL, { isStart: true }), node('b', undefined, { isGoal: true })],
-      edges: [{ from: 'a', to: 'b', prob: 1 }],
-    } as unknown as EngineMarkovResult;
-    const q = qualityStart(m)!;
-    expect(q.catalyst.id).toBe('xophs');
-    expect(q.quality).toBe(20);
-    expect(q.uses).toBe(24);
   });
 });
 

@@ -1,7 +1,7 @@
 # How a craft is planned
 
 The planning logic in plain words: what question the solver answers, what moves it weighs, the plan
-shapes the home page tries (prefixes first, suffixes first, fracture first), how a two-step craft is put
+shapes the home page tries (prefixes first, suffixes first), how a two-step craft is put
 together, and how the answers are checked. Each section names the code and the
 [engineering-notes.md](engineering-notes.md) section that holds the details and the measurements.
 
@@ -14,7 +14,7 @@ together, and how the answers are checked. Each section names the code and the
 3. [The true cost: playing the craft well from any item](#the-true-cost-playing-the-craft-well-from-any-item)
 4. [The moves the solver weighs](#the-moves-the-solver-weighs)
 5. [Expensive moves are weighed only where they could pay](#expensive-moves-are-weighed-only-where-they-could-pay)
-6. [Plan shapes: one side at a time, or fracture first](#plan-shapes-one-side-at-a-time-or-fracture-first)
+6. [Plan shapes: one side at a time](#plan-shapes-one-side-at-a-time)
 7. [Joining step 1 to step 2](#joining-step-1-to-step-2)
 8. [Letting step 2 start over](#letting-step-2-start-over)
 9. [Crafts too big to solve whole](#crafts-too-big-to-solve-whole)
@@ -131,7 +131,7 @@ waiting.
   be finished. Such an item can only start over. Where the craft can't start over (a held item), a
   Fracturing Orb that could land such a lock is not played.
 
-## Plan shapes: one side at a time, or fracture first
+## Plan shapes: one side at a time
 
 A craft that wants mods on both sides is often cheaper done **in steps**. The home page tries these
 shapes and shows the cheapest (`src/simple/orders.ts`, `SimpleApp.tsx`):
@@ -141,14 +141,9 @@ shapes and shows the cheapest (`src/simple/orders.ts`, `SimpleApp.tsx`):
 - **Prefixes first.** Step 1 crafts the wanted prefixes, ignoring suffixes. Step 2 adds the wanted
   suffixes to the item step 1 made.
 - **Suffixes first.** The same, the other way round.
-- **Fracture first** (`fractureFirst.ts`). Step 0 makes a clean rare with one wanted mod **fractured**
-  and nothing else: roll the mod (up to three others may be on the item, on either side), add mods until it holds four, use the Fracturing Orb (it locks one
-  at random; a lock on anything else means starting over on a new base), then annul the rest. Step 1
-  crafts the side without the fractured mod, and step 2 finishes the fractured mod's side. The mod locked
-  is first the rarest one the player must have; once a plan is on screen, every other mod it could lock is priced
-  in the background (`otherLocks.ts`), and the cheapest replaces it. A lock is stopped as soon as its finished
-  steps cost as much as the best plan already found. Shown only where it is cheaper than the other shapes. Where the fractured mod
-  is the only one wanted on its side, there is no step 2.
+
+The Fracturing Orb is never used from a white base (the maintainer's call, 2027-01-01): an item that already has the mod is free when it
+drops and cheap to buy. Until then a third shape, **fracture first**, rolled and locked one mod from white; plans saved with it still open.
 
 - **Serle's Triumph socketed last** (`runeLast.ts`), only when Serle's Triumph is socketed and the wanted
   suffixes need the fourth slot it adds, from either side first. Steps 1 and 2 craft the prefixes and every
@@ -169,9 +164,10 @@ From a white base the page **does not** solve the whole craft at once (the maint
 whole craft at once, the Fracturing Orb allowed wherever it pays, and fractured first. Every start over buys another at the
 price typed. The whole craft is solved here because one side at a time made a bought base look far dearer than it is (336 div against 152 on one amulet).
 
-**With a chosen mod fractured** ("Which mod should be fractured?", the same `boughtPlans.ts`): for each mod the player ticks, the
-item is rolled and fractured from a white base as in "fracture first", then the rest is made both one side at a time and all at
-once, and the cheaper counts. One bought already fractured starts at step 1, after its other mods are annulled. Beside a pasted
+**With the Fracturing Orb weighed** ("Which base should you start with?", the same `boughtPlans.ts`, `startChoice.ts`): every wanted mod can be
+bought on a Magic item, on a Rare with three other mods, or already fractured. Each priced one is worked out without the orb (the whole
+craft at once), and with it (fractured first, then one side at a time and all at once; the cheaper counts). Before any price is typed,
+`baseWorth.ts` finds the price at which each costs what the white base does, from a few small solves. Beside a pasted
 item these are plans that set the item aside.
 
 **From a held item:** the whole craft at once is always tried, since it is the one plan that keeps every

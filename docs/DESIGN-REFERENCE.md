@@ -30,9 +30,10 @@ items. Nothing on it is redrawn by hand, so it cannot drift: change a component 
 | Step card item: wanted, junk, new, removed | `MiniCard.tsx`, `stepcard.css` |
 | Step card, one step at a time, with real orb pictures and tinted results | `LevelLadder.tsx`, `stepcard.css` |
 | What a craft lands as ("You'll probably get something better") and "Sell it?" on a picked result | `LikelyResult.tsx`, `SellPicks.tsx`, `average.css` |
+| Mods already on the starting item: search, a tier and a Fractured tick per mod, Magic or Rare | `StartPicker.tsx`, `startPicker.css` |
 | "Fill in the price" beside a trade link (players with the price add-on) | `FillPrice.tsx`, `fillPrice.css` |
 | "Start from a bought base?": a price per wanted mod, the answer, everything compared | `FindBases.tsx`, `findBases.css` |
-| "Which mod should be fractured?": fracture it or buy it fractured, per wanted mod, and what each way costs | `FractureChoice.tsx`, `fractureChoice.css` |
+| "Which base should you start with?": every start, what it is worth, its costs, and the one picked | `StartChoice.tsx`, `startChoice.css` |
 | Step 0's three ways: roll it, buy and fracture, buy fractured, each with its cost | `StepZeroWays.tsx`, `stepZeroWays.css` |
 | What the craft costs, a line per part, and each part's own list, dearest first | `PartCosts.tsx`, `simple.css` |
 | Buying a half-made item: in the cost card, and "Buy this item instead" on a step card | `BuyInstead.tsx`, `stepcard.css`, `buyItem.css` |

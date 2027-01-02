@@ -103,8 +103,8 @@ Item Level: 82
     const r = within(results());
     expect(r.getByTestId('flux-finish')).toHaveTextContent(/Blazing Flux/);
     // A Breach Ring's quality goes to 40%, and Fire quality raises the wanted Fire Resistance.
-    const quality = r.getByTestId('quality-first');
-    expect(quality).toHaveTextContent(/raise your item to 40% quality/);
+    const quality = r.getByTestId('quality-fill');
+    expect(quality).toHaveTextContent(/Raise the quality from 20% to 40%/);
     // The ring already holds 20% Fire quality: fewer catalysts than the about 24 a ring with none takes to 40% at
     // item level 82 (qualityPlan.ts `held`).
     const uses = Number(/Buy about (\d+) × Xoph's Catalyst/.exec(quality.textContent ?? '')?.[1]);
@@ -121,7 +121,7 @@ Item Level: 82
     await findIt(user);
     await answered();
     await settled();
-    expect(within(results()).getByTestId('quality-first')).toHaveTextContent(/raise your item to 60% quality/);
+    expect(within(results()).getByTestId('quality-fill')).toHaveTextContent(/raise the quality from 20% to 60%/i);
     expect(errors).toEqual([]);
   }, T);
 

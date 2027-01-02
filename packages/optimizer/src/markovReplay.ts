@@ -177,11 +177,9 @@ export interface ReplayResult {
    * times a craft plays it on average and what it spends on it — an Echoes omen counted when it is
    * actually spent. Sums to `meanCost` less what finishing and selling add. For a line-by-line bill. A move
    * behind Hinekora's Lock is billed twice: its `lock` action for the Lock alone, and the orb or fallback used.
-   * `first`, on an Exalt with the Omen of Catalysing Exaltation: how many of them were the first such Exalt on their item,
-   * so how many bases came as far as using the quality they were raised to.
    * `rerolls`, on a Desecration with an Omen of Abyssal Echoes: how many of them threw the offer back, which is when the omen is spent.
    */
-  readonly spendByMove: readonly { readonly action: McAction; readonly count: number; readonly spent: number; readonly first?: number; readonly rerolls?: number }[];
+  readonly spendByMove: readonly { readonly action: McAction; readonly count: number; readonly spent: number; readonly rerolls?: number }[];
 }
 
 /** A replay, or why there is none. It declines rather than guesses: see `play`. */
@@ -723,20 +721,13 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
   let shown = 0;
   const costs: number[] = [];
   const moveCount = new Map<string, number>();
-  const spendBy = new Map<string, { action: McAction; count: number; spent: number; first?: number; rerolls?: number }>();
-  /** This item has had an Exalt with the Omen of Catalysing Exaltation; a start over begins another. */
-  let catalysed = false;
+  const spendBy = new Map<string, { action: McAction; count: number; spent: number; rerolls?: number }>();
   /** One move played and what it spent — the line-by-line bill (`spendByMove`). */
   const tally = (a: McAction, spent: number, extra = 0): void => {
     const k = JSON.stringify(a);
     let e = spendBy.get(k);
     if (e) { e.count++; e.spent += spent; } else spendBy.set(k, e = { action: a, count: 1, spent });
     if (a.currency === 'desecrate' && a.echoes) e.rerolls = (e.rerolls ?? 0) + (extra > 0 ? 1 : 0);
-    if (a.currency === 'restart') catalysed = false;
-    else if (a.currency === 'exalt' && a.catalyst) {
-      if (!catalysed) e.first = (e.first ?? 0) + 1;
-      catalysed = true;
-    }
   };
   // The sell rule: priced entries, and what starting over is worth — both fixed for the whole replay.
   const sellAt = opts.sell && valueOf && restartCost !== undefined ? opts.sell : undefined;
@@ -791,7 +782,6 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
     }
     let item = opts.from ?? start;
     unknown = false;
-    catalysed = false;
     let cost = 0;
     let moves = 0;
     const seen = new Uint8Array(watch.length);
@@ -965,7 +955,7 @@ export function replayPolicy(ctx: ReplayContext, opts: ReplayOptions): ReplayRep
     costPercentiles: percentiles(costs),
     ...(sellAt ? { sales: { revenue: revenue / played, perEntry: sold.map((n) => n / played) } } : {}),
     movesPerCraft: Object.fromEntries([...moveCount].map(([k, n]) => [k, n / played])),
-    spendByMove: [...spendBy.values()].map((e) => ({ action: e.action, count: e.count / played, spent: e.spent / played, ...(e.first ? { first: e.first / played } : {}), ...(e.rerolls !== undefined ? { rerolls: e.rerolls / played } : {}) })),
+    spendByMove: [...spendBy.values()].map((e) => ({ action: e.action, count: e.count / played, spent: e.spent / played, ...(e.rerolls !== undefined ? { rerolls: e.rerolls / played } : {}) })),
   };
 }
 

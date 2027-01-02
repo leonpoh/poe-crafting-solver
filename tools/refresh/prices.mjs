@@ -61,6 +61,8 @@ const CURRENCY = {
   exalt_perfect: 'perfect-exalted-orb',
   annul: 'annul',
   vaal: 'vaal',
+  // No craft uses one: cheap bases are listed for them on the trade site, and "Fill in the price" reads those (listingPrice.ts).
+  chance: 'chance',
   divine: 'divine',
   // The page's "Fracture here?" check prices one orb against the four outcomes it can lock.
   fracturing: 'fracturing-orb',

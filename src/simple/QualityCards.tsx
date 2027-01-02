@@ -1,10 +1,11 @@
-// The base step of a base that grants a skill (qualityCards.ts), and the finish after the mods. The quality step before
-// the mods is QualityStep.tsx's.
+// The base step of a base that grants a skill (qualityCards.ts), and the finish after the mods. The quality goes on there,
+// never before the mods (the maintainer's call, 2027-01-02).
 import { ItemCard, type CardItem } from './ItemCard.tsx';
 import { useI18n } from './I18n.tsx';
 import { currencyArtUrl } from './art.ts';
 import type { SkillStart } from './qualityCards.ts';
 import type { QualityPlan } from '../lib/qualityPlan.ts';
+import { qualityLine } from './QualityStep.tsx';
 
 function Pic({ name }: { name: string }) {
   const src = currencyArtUrl(name);
@@ -41,10 +42,11 @@ export function BaseStepCard({ base, art, level, price, owned, held, skill, mone
   );
 }
 
-/** The finish, after the mods: a Perfect Flux, the quality only the finished item can take, and a Vaal Infuser last of all. */
-export function FinishCard({ skill, quality, money }: { skill?: SkillStart | undefined; quality?: QualityPlan | undefined; money: (x: number) => string }) {
+/** The finish, after the mods: a Perfect Flux, the item's quality, and a Vaal Infuser last of all. */
+export function FinishCard({ skill, quality, level, money }: { skill?: SkillStart | undefined; quality?: QualityPlan | undefined; level: number; money: (x: number) => string }) {
   const { t } = useI18n();
-  const rest = quality?.rest;
+  const fill = quality?.fill;
+  const count = Math.max(1, Math.round(fill?.uses ?? 0));
   const infuser = quality?.infuser;
   return (
     <section className="s-card s-quality" data-testid="quality-finish">
@@ -55,12 +57,20 @@ export function FinishCard({ skill, quality, money }: { skill?: SkillStart | und
           {skill.flux.price !== undefined ? <> · {money(skill.flux.price)}</> : <> · {t('skill.noPrice')}</>}
         </p>
       )}
-      {quality && rest && (
-        <p className="s-quality-use" data-testid="quality-rest"><Pic name={quality.source.name} />
-          <b>{t(rest.why === 'omen' ? 'quality.restOmen' : 'quality.restEssence', { from: rest.from, to: rest.to })}</b>{' '}
-          {t('quality.count', { count: Math.max(1, Math.round(rest.uses)), currency: quality.source.name })}
-          {quality.each !== undefined ? <> · {money(rest.uses * quality.each)}</> : <> · {t('skill.noPrice')}</>}
-        </p>
+      {quality && fill && (
+        <div data-testid="quality-fill">
+          <p className="s-quality-use"><Pic name={quality.source.name} />
+            <b>{t(fill.why === 'omen' ? 'quality.restOmen' : fill.why === 'essence' ? 'quality.restEssence' : 'quality.end', { from: fill.from, to: fill.to })}</b>{' '}
+            {t('quality.count', { count, currency: quality.source.name })}
+            {quality.each !== undefined ? <> · {money(fill.uses * quality.each)}</> : <> · {t('skill.noPrice')}</>}
+          </p>
+          <p className="s-muted">{quality.source.catalyst && <>{t('quality.whyType', { type: quality.source.catalyst.type, currency: quality.source.name })} </>}{t('quality.endWhy')}</p>
+          <ol className="qs-how">
+            <li><span>{t('quality.how1', { count, currency: quality.source.name })}</span></li>
+            <li><span>{t('quality.how2', { currency: quality.source.name, line: qualityLine(quality.source, fill.to) })}</span></li>
+          </ol>
+          <p className="s-fine">{t('quality.estimate', { count, level })}</p>
+        </div>
       )}
       {quality && infuser && (
         <div data-testid="quality-infuser">

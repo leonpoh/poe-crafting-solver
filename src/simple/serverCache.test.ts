@@ -114,6 +114,23 @@ describe('a big plan the server kept from older prices', () => {
   });
 });
 
+describe('a plan kept at other prices than this tab was opened with', () => {
+  it('is re-costed, not called wrong and dropped for everyone', async () => {
+    const asked: (boolean | undefined)[] = [];
+    const setChecker = useCheckerForTests; // a test seam, not a React hook
+    setChecker(((_r: SolveRequest, _a: SolveResult, recost?: boolean) => { asked.push(recost); return Promise.resolve({ ok: false, ms: 1, reason: 'no' }); }) as never);
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn((url: string) => { urls.push(url); return url.endsWith('/answer') ? packed({ req: req(32), answer }) : url.endsWith('/drop') ? reply({}) : reply({ ...done('k32'), unchecked: true, prices: 'new' }); }));
+    expect(await serverLookup(req(32), undefined, 'old')).toBeNull();
+    expect(asked).toEqual([true]);
+    expect(urls.some((u) => u.endsWith('/drop'))).toBe(false);
+    // At the same prices it is checked as ever, and a wrong one is dropped.
+    expect(await serverLookup(req(33), undefined, 'new')).toBeNull();
+    expect(asked).toEqual([true, false]);
+    expect(urls.some((u) => u.endsWith('/drop'))).toBe(true);
+  });
+});
+
 describe('a re-costed plan asked for again in the same tab', () => {
   it('is taken from the tab, not fetched and re-costed again (a minute or more on a big step)', async () => {
     const recosted = { kind: 'item', markov: { bound: 'upper', expectedCost: 9 } } as unknown as SolveResult;
@@ -237,6 +254,13 @@ describe('a plan solved here, sent up for the next player', () => {
     expect(body.note.carry.values).toBeNull();
     // How often it starts over, which a library card's quality is counted on (qualityPlan.ts `basesOf`).
     expect(body.note.bases).toEqual({ again: 3, white: false, omen: false });
+  });
+
+  it('says which prices it was solved at', async () => {
+    const posts: ArrayBuffer[] = [];
+    vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => { posts.push(init?.body as ArrayBuffer); return reply({ key: 'k', used: true }, 202); }));
+    await sendPlan({ ...white, baseCost: 3 } as SolveRequest, plan, undefined, undefined, '0123456789abcdef');
+    expect(read(posts[0]!)).toMatchObject({ prices: '0123456789abcdef' });
   });
 
   it('sends a held step too', async () => {

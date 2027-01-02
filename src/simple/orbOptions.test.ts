@@ -21,6 +21,14 @@ describe('optionsOf', () => {
   it('reads back the options a request was built with', () => {
     for (const o of ALL) expect(optionsOf(withOrbOptions(req, o))).toEqual(o);
   });
+  it('tells a white base\'s step, which leaves only the orb out, and its words name the Forgemarks', () => {
+    const o = { fracture: true, whittle: false, orb: false } as const;
+    expect(optionsOf(withOrbOptions(req, o))).toEqual({ fracture: false, whittle: false, orb: false });
+    for (const k of [weighingKey('res.preview', optionsOf(withOrbOptions(req, o))), gatedKey(false, optionsOf(withOrbOptions(req, o)))]) {
+      expect(said(k)).toContain('Forgemarks');
+      expect(said(k)).not.toContain('Fracturing Orb');
+    }
+  });
   it('a request without exclusions weighs both (a craft saved before the options)', () => {
     expect(optionsOf(req)).toEqual({ fracture: true, whittle: true });
   });

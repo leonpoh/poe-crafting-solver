@@ -11,6 +11,7 @@ import { carriedStep, endingsOf, spreadFrom, startsOf } from '../../src/simple/c
 import { askedQuality, finishItems, finishPrice } from '../../src/lib/finishItems.ts';
 import { startOverCost } from '../../src/lib/newBase.ts';
 import { basesOf } from '../../src/lib/qualityPlan.ts';
+import { cheaperStage } from '../../src/simple/restartStep.ts';
 
 /**
  * The game data the finish reads (finishItems.ts): each base's category and each mod's tags, read once from the
@@ -172,7 +173,7 @@ export function stepZeroCost(m, baseCost, sheet) {
  * The rules the page applies when it opens a saved plan (SimpleApp `run` with a preset), so the card's cost is
  * the one opening shows:
  *  - A step 2 able to start over (a rebuyable Lab step from the same item as a step 2 of its way) replaces that
- *    step 2 only where it is exact and cheaper (`cheaperStage`); the plan saves the replaced one too, after it.
+ *    step 2 only where it is cheaper, and exact or a kept plan costed again (`cheaperStage`); the plan saves the replaced one too, after it.
  *  - Step 2 is carried from step 1's endings (carry.ts `carriedStep`, SimpleApp `carryOver`): from the answers'
  *    route tables where they have them, from the server's notes of them (`carry`) where it has only those.
  *  - Fracture first (a way from a white base holding a fractured mod later) counts its step 0 as the page does:
@@ -217,8 +218,8 @@ export function cheapestShown(stages, resultOf = (st) => st?.result, today = und
       }
       const alt = x.st?.req?.kind === 'item' ? alts.find((a) => key(itemOf(a.st.req)) === key(x.st.req.item)) : undefined;
       const a = alt ? resultOf(alt.st, alt.i) : undefined;
-      const am = a?.markov;
-      const takeAlt = !stay && !!am && am.feasible && am.bound === 'exact' && Number.isFinite(am.expectedCost) && am.expectedCost < (r?.markov?.expectedCost ?? Infinity);
+      // The page's own choice (restartStep.ts): a copy of it here missed the kept plans costed again, which the page takes since 2027-01-02.
+      const takeAlt = !stay && !!a?.markov && cheaperStage(r?.markov ? r : { markov: { expectedCost: Infinity } }, a) === 'alt';
       if (x === zero) zeroAt = shown.length;
       shown.push(takeAlt ? a : r);
     }
@@ -240,7 +241,7 @@ export function cheapestShown(stages, resultOf = (st) => st?.result, today = und
       shown[i] = { ...shown[i], markov: { ...m2, expectedCost: carried.cost, ...(bases ? { bases } : {}), ...(spread ? { replay: { ...m2.replay, costPercentiles: spread } } : {}) } };
       if (i + 1 < shown.length) {
         const starts = m1.routes && m2.routes ? startsOf(m1.routes, m2.routes) : null;
-        side = { bound: m2.bound, routes: m2.routes, carry: m2.carry, flux: m2.flux, more: carried.cost - m2.expectedCost, ...(starts ? { starts } : {}) };
+        side = { bound: m2.bound, recosted: m2.recosted, routes: m2.routes, carry: m2.carry, flux: m2.flux, more: carried.cost - m2.expectedCost, ...(starts ? { starts } : {}) };
       }
     }
     let cost = 0;

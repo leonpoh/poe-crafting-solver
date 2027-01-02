@@ -1,7 +1,6 @@
 // Crafts that take a real solve of some size, once browser tests (e2e/scenarios.spec.ts S47, S50, S56, S57, S60,
 // S62, S65, S66), now drawn in jsdom. A browser test changed a price by rewriting the sheet the page fetched; here the
-// engine the page loads is given that sheet (`withPrices`). S17 (fracture first worked out live) stays in the browser:
-// here every solve runs on one thread in TypeScript, and it did not finish in 10 minutes.
+// engine the page loads is given that sheet (`withPrices`).
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor, cleanup, within } from '@testing-library/react';
 import {
@@ -145,6 +144,8 @@ describe('crafts that take a real solve', () => {
     await user.click(row.getByRole('radio', { name: 'Weigh them' }));
     expect(row.getByRole('radio', { name: 'Weigh them' })).toHaveAttribute('aria-checked', 'true');
     await findIt(user);
+    // With the orb weighed the plan waits for a start to be picked (StartChoice.tsx): the white base here.
+    await user.click(within(await screen.findByRole('radiogroup', { name: 'White base' }, { timeout: T })).getByRole('radio'));
     await answered(T);
     await waitFor(() => expect(text()).toMatch(/(Incurable|Undying) Hide/), { timeout: T });
     await settled(T);

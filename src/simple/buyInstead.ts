@@ -87,7 +87,10 @@ export function listable(n: EnginePolicyNode): boolean {
 
 /** What the finish holds that buying an item changes (both are part of `finish`). */
 export interface AlsoPaid {
-  /** What raising one white base's quality costs before its mods; an item bought is raised the same way (0: nothing is). */
+  /**
+   * What one start over's quality adds to its step's cost that nobody pays: less than nothing on a plan solved from 2026-12-30 to 2027-01-02
+   * (solve.ts `perBase`), 0 on any other.
+   */
   readonly quality: number;
   /**
    * The rune that allows one more suffix (Serle's Triumph): its price, and by stage the most suffixes an item holds

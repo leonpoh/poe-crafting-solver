@@ -50,8 +50,13 @@ code is one function, `api/feedback.ts`.
   part's cost**: a new thing a craft pays for goes in a part's list or in a line of `costRows`, never in a sentence beside them.
 - "Start from a bought base?" (`src/simple/FindBases.tsx`): prices typed for bases that hold a wanted mod (not fractured), compared with the plan
   from a white one: `boughtBases.ts` (what can be bought, searches), `boughtPlans.ts` (the plans), `compareBases.ts` (the solves).
-- "Which mod should be fractured?" (`src/simple/FractureChoice.tsx`): each wanted mod fractured by the player (`StartKind` `'self'`) or bought
-  fractured, its whole craft worked out by the same `boughtPlans.ts` / `compareBases.ts` (`each`: every start keeps its own cost). Only mods on the player's list.
+- "Sockets on the base" (`src/simple/SocketChoice.tsx`, `src/lib/sockets.ts`, limits in `data/trade/sockets.json`): a new trade search of a craft passes
+  the page's `sockets` as `minSockets` (`flows.sockets.test.tsx` reads every link).
+- "An item with mods" (`src/simple/StartPicker.tsx`, `startPick.ts`): the starting item's mods picked instead of pasted. A pick is written as the game's own copy and
+  read like a paste, never a second path; its price ("This item costs") is added beside the solve, in `costRows`.
+- "Which base should you start with?" (`src/simple/StartChoice.tsx`): in place of it and of the cost card's "Or skip the start" on a craft that weighs the
+  Fracturing Orb: every start (white, Magic, Rare, fractured), its worth (`baseWorth.ts`) and its whole cost; picking one puts its solved plan on the page.
+  No new plan fractures from a white base (`OrbOptions.orb`, 2027-01-01); saved ones still open.
 - Step 0's three ways (`StepZeroWays.tsx`, `stepZeroWays.ts`): on a fracture-first plan its item is rolled, bought to fracture, or bought fractured;
   a bought way keeps the later steps as solved, so its total is "at most" (`StageSpec.atMost`), and the bases card opens from there.
 - Buying a half-made item (`BuyInstead.tsx`, `buyInstead.ts`, `buyTries.ts`): "Buy this item instead" on every step card worth it, the two biggest
@@ -60,8 +65,8 @@ code is one function, `api/feedback.ts`.
   `src/lib/priceHelper.ts`, to run that link's own search (`searchOfUrl`) on a press, never by itself. `npm run package-extension` zips it.
 - `src/lib/finishes.ts` — what a solved plan really lands as (played out in a worker, `useFinishes.ts`), drawn by `LikelyResult.tsx`; a craft
   that can land better than asked is priced as one of its results, the player's pick of tiers (`SellPicks.tsx`, `sellPicks.ts`), any other at one (`PriceCheck.tsx`).
-- `src/lib/qualityPlan.ts` — the item's quality: raised on the base before its mods and on every new white base, added to a finished plan's
-  cost (never to a request's `baseCost`, which keys every answer). `QualityStep.tsx` draws it; `finishItems.ts` prices the library the same way.
+- `src/lib/qualityPlan.ts` — the item's quality: raised once, last, on the finished item (never before the mods: 2027-01-02), added to a finished plan's
+  cost (never to a request's `baseCost`, which keys every answer). `FinishCard` (`QualityCards.tsx`) draws it; `finishItems.ts` prices the library the same way.
 - `overlay-app/` — the in-game overlay (Windows, Electron): a thin always-on-top shell that loads a plan's link with
   `?overlay=1` and hands the page each item the game copies; `src/overlay/` matches the item to its step card.
   The installer is served from our server (`deploy/publish-overlay.sh`); the Tools page (`ToolsView.tsx`) offers both add-ons.
@@ -203,6 +208,8 @@ npm run lint && npm run type-check && npm run type-check:engine && npm run type-
   a plan the check finds wrong is dropped (`POST /api/solve/<key>/drop`), one it could not finish (`inconclusive`:
   out of time, a crashed or stale checker) is not; either way the step is solved there. After a price refresh the
   browser re-costs a kept plan ("at most") and re-prices it from its moves (`repriceHere`, under `REPRICE_MAX_STATES`).
+- **A plan is kept with the prices it was solved at, which its page says (`VITE_PRICE_SHEET`), and looked for by `planKeys` (`server/keptPlan.mjs`)**: never stamp
+  the server's own on it, and never key a kept plan by an exalt amount, which moves at every refresh. A kept plan at other prices is costed again, never dropped.
 - **Nothing that outlives a build may point into its scope**: a Rust space's host (read through a WeakRef, so kept until
   the whole solve returns), a result's getter, a cache. A retry runs after the attempt it replaces has returned
   (`solveOnce` → `UNTRACKED`). Measure with `scripts/leak-scan.mts` and a heap snapshot, not by guessing.

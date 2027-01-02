@@ -79,8 +79,10 @@ function remembered(make: Shared['link']): Shared['link'] {
   };
 }
 
-/** Keyed by the plan where it is used: a new plan starts with nothing bought or typed. */
-export function BuyProvider({ stages, first, finish, also, runeName, owned, away = false, data, baseId, targets, caps, level, shown, league, look, money, divine, rates, unit, onGo, children }: {
+/** Keyed by the craft where it is used, and `plan` by which of its plans is shown: a new one starts with nothing bought or typed. Not in the key:
+ *  the prices typed on "Which base should you start with?" stand inside, and a plan found while the player types one would take the box away. */
+export function BuyProvider({ plan, stages, first, finish, also, runeName, owned, away = false, data, baseId, targets, caps, level, shown, league, sockets, look, money, divine, rates, unit, onGo, children }: {
+  plan: string;
   stages: readonly BuyStageLike[]; first: number; finish: number;
   /** The parts of `finish` that buying an item changes. A fresh object each draw: read by its values. */
   also?: AlsoPaid | undefined;
@@ -91,6 +93,8 @@ export function BuyProvider({ stages, first, finish, also, runeName, owned, away
   away?: boolean;
   data: PatchData; baseId: string; targets: readonly BuyTarget[];
   caps: Caps; level: number; shown: string | undefined;
+  /** The least rune sockets each item to buy has (sockets.ts); absent: any. */
+  sockets?: number | undefined;
   league: string | undefined; look: ItemLook; money: (exalts: number) => string; divine: number | undefined;
   /** What a trade listing's price is read with, for "Fill in the price". */
   rates?: ReadRates;
@@ -113,6 +117,8 @@ export function BuyProvider({ stages, first, finish, also, runeName, owned, away
   const [typed, setTypedMap] = useState<ReadonlyMap<string, TypedPrice>>(new Map());
   const [open, setOpenSet] = useState<ReadonlySet<string>>(new Set());
   const [trade, setTrade] = useState<GearTrade | null>(null);
+  const [of, setOf] = useState(plan);
+  if (of !== plan) { setOf(plan); setBought(null); setTypedMap(new Map()); setOpenSet(new Set()); }
   useEffect(() => {
     if (all.length === 0 || !league) return;
     let live = true;
@@ -123,9 +129,9 @@ export function BuyProvider({ stages, first, finish, also, runeName, owned, away
     () => remembered((o) => {
       if (!trade || !league) return undefined;
       const found = buySearch(trade, data, baseId, o, targets, listedCaps(o, caps, rune), level, shown, stages[o.stage]?.spec.req?.targets);
-      return found && { url: tradeUrl({ league, ...found.search }), loose: found.loose };
+      return found && { url: tradeUrl({ league, ...found.search, minSockets: sockets }), loose: found.loose };
     }),
-    [trade, league, data, baseId, targets, caps, rune, level, shown, stages],
+    [trade, league, data, baseId, targets, caps, rune, level, shown, stages, sockets],
   );
   const offers = useMemo(() => bestOffers(all, pastGroup(data, targets)), [all, data, targets]);
   const at = useMemo(() => {

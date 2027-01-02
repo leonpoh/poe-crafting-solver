@@ -650,9 +650,6 @@ export interface EngineMarkovResult {
     /** The same, move by move as priced (strength and omens named): uses a craft and spend a craft. `rerolls`: of a Desecration's
      *  uses, how many spent their Omen of Abyssal Echoes; absent without one, and on a plan saved before 2026-12-30. */
     readonly spendByMove: readonly { readonly label: string; readonly count: number; readonly spent: number; readonly rerolls?: number }[];
-    /** Of the items this step works on, the share that come as far as their first Exalt with the Omen of Catalysing Exaltation, by the
-     *  catalyst and quality it uses: that quality's catalysts are in the move's cost (qualityPlan.ts `omenRaise`). */
-    readonly raised?: readonly { readonly name: string; readonly quality: number; readonly share: number }[];
   };
   readonly replayReason?: string;
   readonly nodes: readonly EnginePolicyNode[];

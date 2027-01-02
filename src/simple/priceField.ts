@@ -32,7 +32,7 @@ export function typedField(p: TypedPrice, per: Per): PriceField {
 const typedPart = (f: PriceField): TypedPrice | undefined => (f.unit === 'divine' || f.div === '' ? undefined : { text: f.text, unit: f.unit });
 
 /** What a craft keeps of the boxes besides their prices in divine: the text and the currency, for one not in divine. */
-export function typedParts(base: PriceField, budget: PriceField): { baseTyped?: TypedPrice; budgetTyped?: TypedPrice } {
-  const b = typedPart(base), g = typedPart(budget);
-  return { ...(b ? { baseTyped: b } : {}), ...(g ? { budgetTyped: g } : {}) };
+export function typedParts(base: PriceField, budget: PriceField, item?: PriceField): { baseTyped?: TypedPrice; budgetTyped?: TypedPrice; startTyped?: TypedPrice } {
+  const b = typedPart(base), g = typedPart(budget), i = item && typedPart(item);
+  return { ...(b ? { baseTyped: b } : {}), ...(g ? { budgetTyped: g } : {}), ...(i ? { startTyped: i } : {}) };
 }

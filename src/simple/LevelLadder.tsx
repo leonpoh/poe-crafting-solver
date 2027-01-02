@@ -951,7 +951,7 @@ function LevelBand({ view, own, nextPart, finishOf, onEnd, part, buy, idp, spots
                     <li className="fl-out fl-rest">
                       <div className="fl-pct">{pct(unlisted)}</div>
                       <div className="fl-next">
-                        Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item I already have” for a plan of its own.
+                        Rolls the plan doesn’t list. If you get one, count the wanted mods on your item and find the step card with as many that looks like it, or paste the item under “An item with mods” for a plan of its own.
                       </div>
                     </li>
                   )}
